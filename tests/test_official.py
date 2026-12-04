@@ -17,8 +17,8 @@ def test_knicks_official_and_calibrated_distribution():
     mdl = _mdl(); cs = _cands(mdl)
     cal, info = OFF.calibrate(mdl, cs, "basketball"); OFF.apply(cs, cal, "basketball")
     ml = {c["side"]: c for c in cs if c["market"] == "ML"}
-    assert abs(ml["home"]["p_final"] - 0.6215) < 0.0005          # 8.5% × 66.6% + 91.5% × 61.7%
-    assert abs(ml["home"]["ev"] - (-3.32)) < 0.05
+    assert abs(ml["home"]["p_final"] - 0.6199) < 0.0005          # 8.5% × 64.7% (66.6% recortado a ±3 pp) + 91.5% × 61.7%
+    assert abs(ml["home"]["ev"] - (-3.57)) < 0.05
     assert abs(cal["p_home"] - ml["home"]["p_final"]) < 1e-6      # la distribución reproduce la prob. oficial
     ov = next(c for c in cs if c["market"] == "Total" and c["side"] == "over")
     assert abs(cal["total"](219.5)[0] - ov["p_final"]) < 1e-6

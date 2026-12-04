@@ -29,23 +29,24 @@ def test_no_apostar_when_ev_le_0():
     assert CORE.stake_pct(0.50, -110) == 0
 
 
-# ---- pFinal n0=100, ±20 pp, pickState
+# ---- pFinal n0=100, ±3 pp (antes ±20), pickState por EV
 def test_pfinal_weight_n0_100_and_clamp():
     # n=0 → 100% mercado; n=50 → w=0.25; n>=100 → w=0.5
-    assert abs(CORE.p_final(0.70, 0.50, 0) - 0.50) < 1e-9
-    mid = CORE.p_final(0.70, 0.50, 50)
-    assert abs(mid - (0.25 * 0.70 + 0.75 * 0.50)) < 1e-9
-    full = CORE.p_final(0.70, 0.50, 100)
-    assert abs(full - (0.5 * 0.70 + 0.5 * 0.50)) < 1e-9
-    # clamp ±20 pp: modelo 0.90 vs mercado 0.50 → recortado a 0.70
-    clamped = CORE.p_final(0.90, 0.50, 100)
-    assert abs(clamped - (0.5 * 0.70 + 0.5 * 0.50)) < 1e-9
+    assert abs(CORE.p_final(0.52, 0.50, 0) - 0.50) < 1e-9
+    mid = CORE.p_final(0.52, 0.50, 50)
+    assert abs(mid - (0.25 * 0.52 + 0.75 * 0.50)) < 1e-9
+    full = CORE.p_final(0.52, 0.50, 100)
+    assert abs(full - (0.5 * 0.52 + 0.5 * 0.50)) < 1e-9
+    # clamp ±3 pp: modelo 0.70 vs mercado 0.50 → recortado a 0.53
+    clamped = CORE.p_final(0.70, 0.50, 100)
+    assert abs(clamped - (0.5 * 0.53 + 0.5 * 0.50)) < 1e-9
 
 def test_pick_state_thresholds():
-    assert CORE.pick_state(4, 0.02, "Media", 5) == "PICK"
-    assert CORE.pick_state(4, 0.02, "baja", 5) == "LEAN"
-    assert CORE.pick_state(2, 0.01, "Alta", 3) == "LEAN"
-    assert CORE.pick_state(0.5, 0.01, "Alta", 2) == "PASS"
+    # el estado sale del EV al precio pagado: PICK ≥ +2% (confianza no baja), LEAN ≥ +0.5%
+    assert CORE.pick_state(1, 0.02, "Media", 5) == "PICK"
+    assert CORE.pick_state(1, 0.02, "baja", 5) == "LEAN"
+    assert CORE.pick_state(0.5, 0.01, "Alta", 3) == "LEAN"
+    assert CORE.pick_state(4, 0.004, "Alta", 2) == "PASS"
     assert CORE.pick_state(8, 0.10, "Alta", 12) == "REVISAR"
 
 def test_divergence_high_sets_revisar():
@@ -131,7 +132,8 @@ def test_core_js_matches_python():
       pFinal50: pFinal(0.70, 0.50, 50),
       pFinal100: pFinal(0.70, 0.50, 100),
       pFinalClamp: pFinal(0.90, 0.50, 100),
-      statePick: pickState({edge:4, evVal:0.02, conf:'Media', gapPP:5}),
+      statePick: pickState({edge:1, evVal:0.02, conf:'Media', gapPP:5}),
+      statePass: pickState({edge:4, evVal:0.004, conf:'Alta', gapPP:2}),
       stateRev: pickState({edge:8, evVal:0.1, conf:'Alta', gapPP:12}),
       parlay: parlay([{odds:-110,pModel:0.55},{odds:120,pModel:0.48}]),
       detTags: det.tags,
@@ -146,7 +148,8 @@ def test_core_js_matches_python():
     assert abs(jsout["pFinal50"] - CORE.p_final(0.70, 0.50, 50)) < 1e-9
     assert abs(jsout["pFinal100"] - CORE.p_final(0.70, 0.50, 100)) < 1e-9
     assert abs(jsout["pFinalClamp"] - CORE.p_final(0.90, 0.50, 100)) < 1e-9
-    assert jsout["statePick"] == CORE.pick_state(4, 0.02, "Media", 5) == "PICK"
+    assert jsout["statePick"] == CORE.pick_state(1, 0.02, "Media", 5) == "PICK"
+    assert jsout["statePass"] == CORE.pick_state(4, 0.004, "Alta", 2) == "PASS"
     assert jsout["stateRev"] == "REVISAR"
     pl = CORE.parlay([{"odds": -110, "pModel": 0.55}, {"odds": 120, "pModel": 0.48}])
     assert jsout["parlay"]["american"] == pl["american"]

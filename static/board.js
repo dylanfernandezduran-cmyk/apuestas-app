@@ -78,7 +78,7 @@ function nbLab(r){
   const dn=(typeof donut==='function'&&co.hit_pct!=null)?donut(co.hit_pct/100,'Acierto',co.n+' calificados'):'';
   const kp=(l,v,sub,c='')=>`<div class="lk"><small>${l}</small><b class="mono ${c}">${v}</b>${sub?`<span class="sub">${sub}</span>`:''}</div>`;
   const f3=x=>x==null?SD:x.toFixed(3);
-  const kpis=`<div class="lkw">${dn}<div class="lkg">${kp('Brier',f3(co.brier),'mercado '+f3(co.brier_market),co.brier!=null&&co.brier_market!=null?(co.brier<=co.brier_market?'pos':'neg'):'')}${kp('Log loss',f3(co.logloss),'menor = mejor')}${kp('Máx. drawdown',pts.length?nbSign(mdd,2,'u'):SD,'pico → valle, por día',mdd<0?'neg':'')}${kp('CLV',mn.clv_avg==null?SD:nbSign(mn.clv_avg,2,'%'),'pick principal',mn.clv_avg>0?'pos':mn.clv_avg<0?'neg':'')}</div></div>`;
+  const kpis=`<div class="lkw">${dn}<div class="lkg">${kp('Brier',f3(co.brier),'mercado '+f3(co.brier_market),co.brier!=null&&co.brier_market!=null?(co.brier<=co.brier_market?'pos':'neg'):'')}${kp('Log loss',f3(co.logloss),'menor = mejor')}${kp('Máx. drawdown',pts.length?nbSign(mdd,2,'u'):SD,'pico → valle, por día',mdd<0?'neg':'')}${kp('CLV vs cierre',mn.clv_avg==null?SD:nbSign(mn.clv_avg,2,' pp'),mn.clv_beat==null?'pick principal · vs Pinnacle':`le ganó al cierre ${mn.clv_beat}% · n=${mn.clv_n}`,mn.clv_avg>0?'pos':mn.clv_avg<0?'neg':'')}</div></div>`;
   return `<div class="nb-lab"><div class="nb-h2">Performance Lab <small class="mut">unidades acumuladas · todos los picks con cuota</small></div>${kpis}${chart}${nbCalChart(r.calibration)}${mt}
     <div class="sub">Parlays: ${pl.n?`${pl.W}-${pl.L} · ${nbSign(pl.units,2,'u')} · ROI ${nbSign(pl.roi,1,'%')}`:'sin tickets calificados todavía'} · Props: sin picks de props calificados en el récord todavía.</div></div>`;
 }
@@ -89,7 +89,7 @@ function nbRec(r){
   const row=(lab,s)=>s?`<div class="nb-rrow"><div class="nb-rl">${lab}<small>${s.n} calificados</small></div>
     ${k('G-P-E',wlp(s))}${k('Acierto',s.hit_pct==null?SD:s.hit_pct.toFixed(1)+'%',s.hit_pct>=52.4?'pos':s.hit_pct!=null?'neg':'')}
     ${k('Unidades',s.units==null?SD:nbSign(s.units,2,'u'),s.units>0?'pos':s.units<0?'neg':'')}${k('ROI',s.roi==null?SD:nbSign(s.roi,1,'%'),s.roi>0?'pos':s.roi<0?'neg':'')}
-    ${k('CLV',s.clv_avg==null?SD:nbSign(s.clv_avg,2,'%'),s.clv_avg>0?'pos':s.clv_avg<0?'neg':'')}</div>`:'';
+    ${k('CLV',s.clv_avg==null?SD:nbSign(s.clv_avg,2,' pp')+(s.clv_beat!=null?` · ${s.clv_beat}% ✓`:''),s.clv_avg>0?'pos':s.clv_avg<0?'neg':'')}</div>`:'';
   return `<div class="nb-rec"><div class="nb-h2">Récord real <a class="more" href="#/record">Ver récord →</a></div>
     ${row('Coinciden y EV+',r.coincident_value)}${row('Coinciden (todos)',r.coincident)}${row('Pick principal',r.main)}
     ${r.last10?`<div class="nb-streak"><span>Últimos ${r.last10.length}</span>${[...r.last10].map(c=>`<i class="s-${c}">${c}</i>`).join('')}</div>`:''}

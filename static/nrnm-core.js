@@ -10,7 +10,7 @@ const stakePct = (p, o, { frac = 0.25, cap = 0.02 } = {}) => Math.min(cap, kelly
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 // Mezcla modelo + mercado: el peso del modelo (máx. maxW) crece con la muestra
-function pFinal(pModel, pMarket, nGames, { maxW = 0.5, n0 = 100, maxGap = 0.20 } = {}) {
+function pFinal(pModel, pMarket, nGames, { maxW = 0.5, n0 = 100, maxGap = 0.03 } = {}) {
   const w = maxW * Math.min(1, nGames / n0);
   const pm = clamp(pModel, pMarket - maxGap, pMarket + maxGap);
   return w * pm + (1 - w) * pMarket;
@@ -19,8 +19,10 @@ function pFinal(pModel, pMarket, nGames, { maxW = 0.5, n0 = 100, maxGap = 0.20 }
 const DIVERGENCE_MAX_PP = 10;
 function pickState({ edge, evVal, conf, gapPP }) {
   if (gapPP > DIVERGENCE_MAX_PP) return 'REVISAR';            // el modelo probablemente no ve algo
-  if (edge >= 3 && evVal >= 0 && conf !== 'baja') return 'PICK';
-  if (edge >= 1) return 'LEAN';
+  // el estado sale del EV al precio pagado (evVal en fracción), no del edge del modelo
+  if (edge == null || evVal == null) return 'PASS';
+  if (evVal >= 0.02 && conf !== 'baja') return 'PICK';
+  if (evVal >= 0.005) return 'LEAN';
   return 'PASS';
 }
 

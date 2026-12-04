@@ -126,7 +126,7 @@ def blend_weight(model, max_w=CORE.MAX_W, n0=CORE.N0):
         n_games = (model.get("sample") or 0) * n0
     return max_w * min(1.0, n_games / n0)
 
-MAX_GAP = 0.20   # el modelo no puede alejarse más de 20 pp del mercado (recorte de seguridad)
+from .config import MAX_GAP, EV_PICK, EV_LEAN, PRICE_MIN, PRICE_MAX, BLOCKED   # MAX_GAP: el modelo no se aleja más de 3 pp del mercado
 
 def _cand(market, side, label, price, p_model, p_nv, w, line=None):
     p_raw = p_model
@@ -144,17 +144,88 @@ def _cand(market, side, label, price, p_model, p_nv, w, line=None):
         pp = 1 / dec_min
         max_am = prob_to_am(pp)
     div = abs(p_raw - p_nv) * 100 if p_nv is not None and p_raw is not None else None
-    return dict(market=market, side=side, label=label, line=line, price=price, price_txt=fmt_am(price),
+    return dict(market=market, side=side, label=label, line=line, price=price, price_txt=fmt_am(price), w=w,
                 p_model=p_model, p_model_raw=p_raw, clipped=(abs(p_raw - p_model) > 1e-9), p_nv=p_nv, p_final=p_final, edge=edge, ev=(ev * 100 if ev is not None else None),
                 fair=fair, fair_txt=fmt_am(fair), max_price=max_am, max_txt=fmt_am(max_am),
                 implied_raw=(am_to_prob(price) if price is not None else None),
                 divergence=div, divergence_high=(div is not None and div > DIVERGENCE_HIGH * 100))
 
 def status_for(edge, ev):
+    """El estado sale del EV al precio que se paga (ev en %), no del edge del modelo: con el modelo limitado a ±3 pp,
+    el valor viene sobre todo de encontrar una cuota mejor que la justa de Pinnacle."""
     if edge is None: return "SIN_LINEA"
-    if edge >= EDGE_PICK and (ev or 0) >= 0: return "PICK"
-    if edge >= EDGE_LEAN: return "LEAN"
+    if ev is None: return "PASS"
+    if ev >= EV_PICK: return "PICK"
+    if ev >= EV_LEAN: return "LEAN"
     return "PASS"
+
+# ---------- precio sharp + mejor cuota + candados de precio ----------
+_MK = {"ML": "ml", "Spread": "spread", "Total": "total"}
+
+def _sharp_nv(mk, mkt, side, line):
+    """Prob. sin vig de Pinnacle para el lado; en hándicap/total sólo si Pinnacle tiene la MISMA línea."""
+    nv = (mk or {}).get("sharp_nv") or {}
+    m = nv.get(mkt)
+    if not m or m.get(side) is None: return None
+    if mkt == "ml": return m[side]
+    ln = m.get("line")
+    if ln is None or line is None: return None
+    ln = float(ln)
+    if mkt == "spread" and side == "away": ln = -ln       # la línea guardada es la del local
+    return m[side] if abs(ln - float(line)) < 1e-9 else None
+
+def _best_price(mk, mkt, side, line):
+    best = None
+    for b in (mk or {}).get("books") or []:
+        if b.get("kind") not in ("book", "sharp"): continue
+        if mkt == "ml": pr = (b.get("ml") or {}).get(side)
+        else:
+            cell = (b.get(mkt) or {}).get(side)
+            if not cell or line is None or cell.get("line") is None or abs(float(cell["line"]) - float(line)) > 1e-9: continue
+            pr = cell.get("price")
+        if pr is None: continue
+        if best is None or am_to_dec(pr) > am_to_dec(best[1]): best = (b.get("name"), int(pr))
+    return best
+
+def reprice(cands, mk):
+    """Base = Pinnacle sin vig; precio = la mejor cuota entre casas a la misma línea. Recalcula p_final/EV/edge/estado.
+    Si no hay Pinnacle para ese mercado, se queda la referencia anterior (consenso/DraftKings) con el mismo tope de ±3 pp."""
+    if not mk: return cands
+    for c in cands or []:
+        mkt = _MK.get(c.get("market"))
+        if not mkt: continue
+        pin = _sharp_nv(mk, mkt, c["side"], c.get("line"))
+        best = _best_price(mk, mkt, c["side"], c.get("line"))
+        p_nv = pin if pin is not None else c.get("p_nv")
+        price = best[1] if best else c.get("price")
+        if p_nv is None or price is None: continue
+        pm = c.get("p_off") if c.get("p_off") is not None else c.get("p_model_raw")
+        if pm is None: continue
+        x = _cand(c["market"], c["side"], c["label"], price, pm, p_nv, c.get("w", 0.5), line=c.get("line"))
+        for k in ("price", "price_txt", "p_model", "p_model_raw", "clipped", "p_nv", "p_final", "edge", "ev", "fair", "fair_txt",
+                  "max_price", "max_txt", "implied_raw", "divergence", "divergence_high"):
+            c[k] = x[k]
+        if best: c["book"] = best[0]
+        c["nv_src"] = "Pinnacle" if pin is not None else "mercado"
+        c["status"] = status_for(c["edge"], c["ev"])
+    return cands
+
+def block_reason(c, sport):
+    """Candados del récord real: precios y mercados que han perdido de forma consistente."""
+    pr = c.get("price")
+    if (sport, c.get("market")) in BLOCKED: return f"{(sport or '').upper()} {c.get('market')}: bloqueado por el récord (pierde de forma consistente)"
+    if pr is None: return None
+    if pr > PRICE_MAX: return f"Momio {pr:+d} más largo que +{PRICE_MAX}: underdogs así han perdido en el récord"
+    if pr < PRICE_MIN: return f"Momio {pr:+d} más caro que {PRICE_MIN}: favoritos así han perdido en el récord"
+    return None
+
+def apply_blocks(cands, sport):
+    for c in cands or []:
+        why = block_reason(c, sport)
+        if why:
+            c["blocked"] = why
+            if c.get("status") in ("PICK", "LEAN", "REVISAR"): c["status"] = "PASS"
+    return cands
 
 def build_candidates(model, odds, home_name, away_name):
     """Devuelve lista de candidatos (todos los mercados con precio)."""

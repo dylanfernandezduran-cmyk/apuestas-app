@@ -68,7 +68,7 @@ def _insert_stale(now=NOW, start=KICK):
         c.commit()
 
 
-def test_kcatl_stale_pending_reconciled_before_kickoff(db):
+def test_kcatl_stale_pending_reconciled_before_kickoff(db, unfrozen):
     PRED.save(kcatl_game(), kcatl_pred(), now=NOW)
     _insert_stale()
     before = C.pending_mismatches(now=NOW, since_ts=KICK - 10, only_open=True)
@@ -107,7 +107,7 @@ def test_kcatl_started_picks_are_not_rewritten(db):
     assert len(locked) == 3 and open_ == []
 
 
-def test_kcatl_actualizado_is_rechecked(db):
+def test_kcatl_actualizado_is_rechecked(db, unfrozen):
     """Tras un ACTUALIZADO a la línea de la predicción, el lado contrario sigue cancelándose."""
     PRED.save(kcatl_game(), kcatl_pred(), now=NOW)
     _insert_stale()
@@ -154,7 +154,7 @@ def test_pred_winner_is_pfinal_source():
     assert pred["spread"]["side"] == "home" and pred["spread"]["line"] == 3.0
 
 
-def test_slate_invariant_zero_open_mismatches(db):
+def test_slate_invariant_zero_open_mismatches(db, unfrozen):
     """Pizarra de varios deportes: tras reconciliar, cero desajustes pendientes abiertos."""
     PRED.save(kcatl_game(), kcatl_pred(), now=NOW)
     _insert_stale()

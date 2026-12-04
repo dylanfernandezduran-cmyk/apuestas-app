@@ -12,7 +12,8 @@ Reglas:
   · Las filas con source != 'live' serían de relleno retroactivo (no se genera ninguna: no hay cuotas pre-juego de juegos pasados)."""
 import time
 from . import history
-from .odds import am_to_dec
+from .odds import am_to_dec, am_to_prob
+from .config import FREEZE
 
 MKT = {"ML": "ml", "Spread": "spread", "Total": "total", "BTTS": "btts"}
 DONE = ("GANADO", "PERDIDO", "PUSH", "MEDIO_GANADO", "MEDIO_PERDIDO")
@@ -34,7 +35,8 @@ def _c():
             status TEXT DEFAULT 'PENDIENTE', units REAL, graded_at INTEGER, score_text TEXT, final_home REAL, final_away REAL, note TEXT,
             UNIQUE(league, eid, market, selection))""")
         for col, typ in (("open_line", "REAL"), ("open_odds", "INTEGER"), ("state", "TEXT"), ("moves", "TEXT"), ("updated_at", "INTEGER"),
-                         ("conf_level", "TEXT"), ("ev", "REAL"), ("signals_json", "TEXT"), ("why_json", "TEXT")):
+                         ("conf_level", "TEXT"), ("ev", "REAL"), ("signals_json", "TEXT"), ("why_json", "TEXT"),
+                         ("close_line", "REAL"), ("close_odds", "INTEGER"), ("clv", "REAL")):
             try: c.execute(f"ALTER TABLE picks ADD COLUMN {col} {typ}")
             except Exception: pass
         c.execute("UPDATE picks SET open_line=line, open_odds=odds WHERE open_line IS NULL AND open_odds IS NULL")
@@ -114,12 +116,12 @@ def extract(a, now=None):
                 return False
         if published and lean and MKT.get(lean.get("market")) and lean.get("side") and lean.get("price") is not None and _coherent(lean):
             out.append(mk(market=MKT[lean["market"]], selection=lean["side"], line=lean.get("line"), label=lean["label"], odds=lean.get("price"),
-                          book=(book if lean.get("price") is not None else None), p_model=lean.get("p_model"), p_final=lean.get("p_final"), p_nv=lean.get("p_nv"),
+                          book=((lean.get("book") or book) if lean.get("price") is not None else None), p_model=lean.get("p_model"), p_final=lean.get("p_final"), p_nv=lean.get("p_nv"),
                           edge=lean.get("edge"), basis="modelo", type="main"))
         elif pk.get("policy_block") and lean and MKT.get(lean.get("market")) and lean.get("side") and lean.get("price") is not None and _coherent(lean):
             # bloqueado por política: queda en la base y se califica (auditoría), nunca como principal
             out.append(mk(market=MKT[lean["market"]], selection=lean["side"], line=lean.get("line"), label=lean["label"], odds=lean.get("price"),
-                          book=book, p_model=lean.get("p_model"), p_final=lean.get("p_final"), p_nv=lean.get("p_nv"),
+                          book=(lean.get("book") or book), p_model=lean.get("p_model"), p_final=lean.get("p_final"), p_nv=lean.get("p_nv"),
                           edge=lean.get("edge"), basis="modelo", type="suggestion"))
         # sugerencias 1: del filtro (ya coherentes) o candidatos PICK/LEAN distintos del principal
         sugg = list(pk.get("suggestions") or [])
@@ -129,7 +131,7 @@ def extract(a, now=None):
             if c is lean or not MKT.get(c.get("market")) or c.get("status") not in ("PICK", "LEAN"): continue
             if c.get("price") is None: continue   # sin cuota no es pick
             if not _coherent(c): continue
-            out.append(mk(market=MKT[c["market"]], selection=c["side"], line=c.get("line"), label=c["label"], odds=c.get("price"), book=(book if c.get("price") is not None else None),
+            out.append(mk(market=MKT[c["market"]], selection=c["side"], line=c.get("line"), label=c["label"], odds=c.get("price"), book=((c.get("book") or book) if c.get("price") is not None else None),
                           p_model=c.get("p_model"), p_final=c.get("p_final"), p_nv=c.get("p_nv"), edge=c.get("edge"), basis="modelo", type="suggestion"))
         # sugerencias 2 (legado / sin filtro): briefs del mercado, sólo si no se filtró calidad y son coherentes
         if "published" not in pk:
@@ -148,7 +150,7 @@ def extract(a, now=None):
     for i, c in enumerate(a["picks"].get("official") or []):
         if not MKT.get(c.get("market")) or not c.get("side"): continue
         out.append(mk(market=MKT[c["market"]], selection=c["side"], line=c.get("line"), label=c["label"], odds=c.get("price"),
-                      book=(book if c.get("price") is not None else None), p_model=c.get("p_model"), p_final=c.get("p_final"), p_nv=c.get("p_nv"),
+                      book=((c.get("book") or book) if c.get("price") is not None else None), p_model=c.get("p_model"), p_final=c.get("p_final"), p_nv=c.get("p_nv"),
                       edge=c.get("edge"), basis="modelo", type="main" if i == 0 else "suggestion",
                       ev=c.get("ev"), conf_level=(a["picks"].get("confidence") or {}).get("level")))
     _stamp_conf_ev(out, a)
@@ -220,7 +222,7 @@ def enforce_pred(pred, key, now=None, sport=None):
     from . import consistency as C
     now = int(now or time.time())
     cnt = dict(cancelled=0, updated=0)
-    if not pred or not key:
+    if FREEZE or not pred or not key:      # congelado: el pick registrado no se cancela ni se re-alinea
         return cnt
     lg, eid = key
     with history._lock:
@@ -331,6 +333,16 @@ def reconcile(rows, now=None, key=None, pred=None):
         for pid, mk, sel, line, odds, oline, oodds, status, state, moves, label in cur.fetchall():
             mv = json.loads(moves) if moves else []
             f = fresh.get(mk)
+            if FREEZE:
+                # pick CONGELADO: se califica a la línea/cuota con la que se registró. Sólo se anota la última cuota vista
+                # del mismo lado (close_line/close_odds, para ver el movimiento); nunca se invierte, cancela ni reactiva.
+                if status == "PENDIENTE" and f and f["selection"] == sel:
+                    last = (mv[-1].get("line"), mv[-1].get("odds")) if mv else (line, odds)
+                    if (f.get("line"), f.get("odds")) != last:
+                        mv.append(dict(t=now, line=f.get("line"), odds=f.get("odds"), seen=True))
+                    c.execute("UPDATE picks SET close_line=?, close_odds=?, moves=?, updated_at=? WHERE id=?",
+                              (f.get("line"), f.get("odds"), json.dumps(mv), now, pid))
+                continue
             if f and f["selection"] == sel:
                 changed = (f.get("line") != line) or (f.get("odds") != odds)
                 if changed: mv.append(dict(t=now, line=f.get("line"), odds=f.get("odds")))
@@ -483,13 +495,52 @@ def dedupe_market(league, eid, market, now=None):
         return n
 
 def set_grade(pid, status, units, score_text, fh, fa, note, now=None):
-    """Escribe SÓLO columnas de resultado."""
+    """Escribe SÓLO columnas de resultado (y el CLV contra el cierre de Pinnacle)."""
     with history._lock:
         c = _c()
         if c is None: return
         c.execute("UPDATE picks SET status=?, units=?, graded_at=?, score_text=?, final_home=?, final_away=?, note=? WHERE id=?",
                   (status, units, int(now or time.time()), score_text, fh, fa, note, pid))
+        try:
+            r = c.execute("SELECT league, eid, start_ts, market, selection, line, odds FROM picks WHERE id=?", (pid,)).fetchone()
+            v = clv_pp(c, *r) if r else None
+            if v is not None: c.execute("UPDATE picks SET clv=? WHERE id=?", (v, pid))
+        except Exception: pass
         c.commit()
+
+_OTHER = {"home": "away", "away": "home", "over": "under", "under": "over"}
+
+def clv_pp(c, league, eid, start_ts, market, selection, line, odds):
+    """CLV en puntos porcentuales: prob. sin vig de Pinnacle al CIERRE (última foto antes del inicio) − prob. implícita de la cuota
+    registrada. Positivo = se consiguió mejor precio que el justo de cierre (la señal más confiable de que hay ventaja).
+    En hándicap/total sólo si Pinnacle cerró en la misma línea. None si no hay dato (nunca se estima)."""
+    if odds is None or market not in ("ml", "spread", "total") or selection not in _OTHER: return None
+    ts = c.execute("SELECT MAX(ts) FROM lines WHERE league=? AND eid=? AND book='pin' AND market=? AND side=? AND ts<?",
+                   (league, str(eid), market, selection, start_ts)).fetchone()[0]
+    if ts is None: return None
+    rows = c.execute("SELECT side, line, price FROM lines WHERE league=? AND eid=? AND book='pin' AND market=? AND ts=?",
+                     (league, str(eid), market, ts)).fetchall()
+    mine = next((r for r in rows if r[0] == selection), None); oth = next((r for r in rows if r[0] == _OTHER[selection]), None)
+    if not mine or not oth or mine[2] is None or oth[2] is None: return None
+    if market != "ml" and (mine[1] is None or line is None or abs(float(mine[1]) - float(line)) > 1e-9): return None
+    a, b = am_to_prob(int(mine[2])), am_to_prob(int(oth[2]))
+    return round((a / (a + b) - am_to_prob(int(odds))) * 100, 2)
+
+def backfill_clv(limit=2000):
+    """Calcula el CLV de picks calificados que aún no lo tienen (una vez; luego set_grade lo guarda al calificar)."""
+    n = 0
+    with history._lock:
+        c = _c()
+        if c is None: return 0
+        rows = c.execute("SELECT id, league, eid, start_ts, market, selection, line, odds FROM picks WHERE clv IS NULL AND graded_at IS NOT NULL "
+                         "AND market IN ('ml','spread','total') AND odds IS NOT NULL ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        for pid, *r in rows:
+            try: v = clv_pp(c, *r)
+            except Exception: v = None
+            # -999 = sin dato de cierre (para no recalcular siempre); se filtra en las consultas
+            c.execute("UPDATE picks SET clv=? WHERE id=?", (v if v is not None else -999, pid)); n += 1
+        c.commit()
+    return n
 
 def set_note(pid, note):
     with history._lock:
@@ -549,7 +600,9 @@ def summary(sport=None, typ=None, days=None, basis=None):
     if basis in ("modelo", "mercado"): w.append("basis=?"); a.append(basis)
     if days: w.append("start_ts>=?"); a.append(int(time.time() - days * 86400))
     since = _rows("SELECT MIN(created_at) m FROM picks")[0]["m"]
-    rows = _rows(f"SELECT status, odds, open_odds, units, source FROM picks WHERE {' AND '.join(w)}", tuple(a))
+    try: backfill_clv()
+    except Exception: pass
+    rows = _rows(f"SELECT status, odds, open_odds, units, source, clv FROM picks WHERE {' AND '.join(w)}", tuple(a))
     cnt = {s: 0 for s in STATUSES}
     units = 0.0; n_priced = 0; n_unpriced = 0; clvs = []
     imps = []
@@ -562,8 +615,8 @@ def summary(sport=None, typ=None, days=None, basis=None):
             else:
                 units += u; n_priced += 1; pc[r["status"]] += 1
                 if r["status"] in ("GANADO", "PERDIDO"): imps.append(1.0 / am_to_dec(int(r["odds"])))
-            v = clv_pct(r.get("open_odds"), r.get("odds"))
-            if v is not None: clvs.append(v)
+            v = r.get("clv")
+            if v is not None and v > -900: clvs.append(v)
     W = pc["GANADO"] + 0.5 * pc["MEDIO_GANADO"]
     L = pc["PERDIDO"] + 0.5 * pc["MEDIO_PERDIDO"]
     P = pc["PUSH"] + 0.5 * (pc["MEDIO_GANADO"] + pc["MEDIO_PERDIDO"])
@@ -574,7 +627,13 @@ def summary(sport=None, typ=None, days=None, basis=None):
                 win_pct=(W / (W + L) * 100 if (W + L) else None), units=round(units, 2), n_priced=n_priced, n_unpriced=n_unpriced,
                 roi=(units / n_priced * 100 if n_priced else None),
                 clv_avg=(round(sum(clvs) / len(clvs), 2) if clvs else None), clv_n=len(clvs),
+                clv_beat=(round(100 * sum(1 for v in clvs if v > 0) / len(clvs), 1) if clvs else None),
                 backfilled=sum(1 for r in rows if r["source"] != "live"), since=since)
+
+def clv_of(r):
+    """CLV (pp contra el cierre sin vig de Pinnacle) guardado en la fila; None si no hay dato."""
+    v = (r or {}).get("clv")
+    return float(v) if v is not None and v > -900 else None
 
 def clv_pct(open_odds, close_odds):
     """CLV en %: (dec_apertura / dec_cierre - 1) * 100. Positivo si la cuota de cierre se acortó (el mercado se movió a favor)."""
@@ -606,8 +665,8 @@ def _agg(rows):
         elif s == "ANULADO": void += 1
         if s in DONE and r.get("odds") is not None and r.get("units") is not None: u += r["units"]; npr += 1
         if s in DONE:
-            v = clv_pct(r.get("open_odds"), r.get("odds"))
-            if v is not None: clvs.append(v)
+            v = r.get("clv")
+            if v is not None and v > -900: clvs.append(v)
     return dict(W=W, L=L, P=P, pending=pend, void=void, n=len(rows), units=round(u, 2), n_priced=npr,
                 win_pct=(W / (W + L) * 100 if W + L else None), roi=(u / npr * 100 if npr else None),
                 clv_avg=(round(sum(clvs) / len(clvs), 2) if clvs else None), clv_n=len(clvs))
@@ -618,7 +677,7 @@ def days(sport=None, typ=None):
     if sport: w.append("sport=?"); a.append(sport)
     if typ in ("main", "suggestion"): w.append("type=?"); a.append(typ)
     by = {}
-    for r in _rows(f"SELECT {_DAY_SQL} AS d, status, units, odds, open_odds FROM picks WHERE {' AND '.join(w)}", tuple(a)):
+    for r in _rows(f"SELECT {_DAY_SQL} AS d, status, units, odds, open_odds, clv FROM picks WHERE {' AND '.join(w)}", tuple(a)):
         by.setdefault(r["d"], []).append(r)
     return [dict(date=d, **_agg(rs)) for d, rs in sorted(by.items(), reverse=True)]
 

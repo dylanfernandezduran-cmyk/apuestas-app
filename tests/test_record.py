@@ -30,7 +30,7 @@ def test_records_main_and_suggestions(db):
     assert sp["type"] == "suggestion" and sp["line"] == -3.5 and sp["odds"] == -105 and sp["book"] == "Pinnacle"
     assert all(r["start_ts"] == NOW + 3600 and r["home"] == "Utah" and r["away"] == "Portland" and r["source"] == "live" for r in rows)
 
-def test_line_move_updates_pick_and_keeps_opening(db):
+def test_line_move_updates_pick_and_keeps_opening(db, unfrozen):
     R.record_analysis(analysis(), now=NOW)
     n0 = len(R.game_rows("nba", "1"))
     # se vuelve a analizar con otra línea/cuota antes del inicio: no se duplica, se ACTUALIZA a la línea actual y se conserva la apertura
@@ -44,7 +44,7 @@ def test_line_move_updates_pick_and_keeps_opening(db):
     import json
     assert json.loads(sp["moves"])[-1]["line"] == -5.5
 
-def test_line_locked_at_kickoff_and_graded_on_closing(db):
+def test_line_locked_at_kickoff_and_graded_on_closing(db, unfrozen):
     R.record_analysis(analysis(start=NOW + 3600), now=NOW)
     R.record_analysis(analysis(start=NOW + 3600, spread_line=-4.5), now=NOW + 1800)              # se mueve antes del inicio
     R.record_analysis(analysis(start=NOW + 3600, spread_line=-9.5), now=NOW + 3700)              # ya empezó: bloqueado (cierre = -4.5)
@@ -52,7 +52,7 @@ def test_line_locked_at_kickoff_and_graded_on_closing(db):
     assert (sp["line"], sp["open_line"]) == (-4.5, -3.5)
     assert G.settle("spread", "home", sp["line"], dict(home=104, away=100)) == "PERDIDO"          # se califica contra la línea bloqueada (-4.5), no la de apertura (-3.5)
 
-def test_side_flip_marks_old_pick_inverted_and_records_new_side(db):
+def test_side_flip_marks_old_pick_inverted_and_records_new_side(db, unfrozen):
     R.record_analysis(analysis(), now=NOW)
     R.record_analysis(analysis(lean_side="away"), now=NOW + 60)        # el modelo cambia de lado en ML antes del inicio
     rows = R.game_rows("nba", "1")
@@ -65,7 +65,7 @@ def test_side_flip_marks_old_pick_inverted_and_records_new_side(db):
     rows = {(r["selection"]): r for r in R.game_rows("nba", "1") if r["market"] == "ml"}
     assert rows["home"]["status"] == "PENDIENTE" and rows["away"]["state"] == "INVERTIDO"
 
-def test_nfl_total_example_over_48_5_flips_to_under_at_40_5(db):
+def test_nfl_total_example_over_48_5_flips_to_under_at_40_5(db, unfrozen):
     """Caso de Dylan: abrió Over 48.5; antes del juego la línea es 40.5 y el modelo prefiere Under -> el Over queda INVERTIDO, se registra Under 40.5."""
     def an(side, line):
         g = dict(sport="nfl", league="nfl", id="9", state="pre", date=iso(NOW + 7200), home=dict(id="1", name="KC"), away=dict(id="2", name="LV"))
@@ -84,7 +84,7 @@ def test_nfl_total_example_over_48_5_flips_to_under_at_40_5(db):
     assert rows["over"]["state"] == "INVERTIDO" and rows["over"]["status"] == "ANULADO" and rows["over"]["line"] == 44.5
     assert rows["under"]["line"] == 40.5 and rows["under"]["status"] == "PENDIENTE"
 
-def test_market_without_value_is_cancelled(db):
+def test_market_without_value_is_cancelled(db, unfrozen):
     R.record_analysis(analysis(), now=NOW)
     a = analysis(); a["probs"]["markets"] = a["probs"]["markets"][:1]   # el hándicap ya no sale en el brief
     R.record_analysis(a, now=NOW + 60)
@@ -157,7 +157,7 @@ def test_summary_and_filters(db):
     assert len(R.query(limit=50)) == 5 and len(R.query(sport="nba", typ="suggestion")) == 2
 
 # ---------------- modo estricto (NRNM_STRICT=1): las piezas siguen funcionando aunque esté apagado por defecto
-def test_strict_mode_records_only_official_and_cancels(db):
+def test_strict_mode_records_only_official_and_cancels(db, unfrozen):
     a = analysis(); a["picks"]["official"] = [a["picks"]["lean"]]
     R.record_analysis(a, now=NOW)
     rows = R.game_rows("nba", "1")

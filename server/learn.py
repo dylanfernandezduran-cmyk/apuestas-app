@@ -14,7 +14,7 @@ from collections import defaultdict
 
 from . import history
 from .odds import am_to_dec
-from .record import clv_pct
+from .record import clv_pct, clv_of
 
 DONE = ("GANADO", "PERDIDO", "PUSH", "MEDIO_GANADO", "MEDIO_PERDIDO")
 MIN_N = 30
@@ -266,7 +266,7 @@ def summarize(rows, prior_roi=None, prior_hit=None):
         u = units_of(r)
         if u is not None:
             units.append(u)
-        v = clv_pct(r.get("open_odds"), r.get("odds"))
+        v = clv_of(r)
         if v is not None:
             clvs.append(v)
     n = len(rows)

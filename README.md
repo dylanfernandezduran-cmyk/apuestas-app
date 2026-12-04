@@ -109,9 +109,14 @@ Cada juego (pre-juego) tiene una sección **Probabilidades** con todos los resul
 - Deportes de margen: ratings SRS (40 iteraciones) con encogimiento por muestra, ventaja de local estimada con prior, distribución normal para ML/spread/total.
 - Fútbol: Poisson con fuerza de ataque/defensa suavizada → 1X2, hándicap, totales.
 - Tenis: logística sobre puntos de ranking (sin cuotas disponibles).
-- Prob. final = mezcla modelo/mercado (sin vig), peso según tamaño de muestra; el modelo se limita a ±20 pp del mercado.
-- Edge = final − sin vig; EV = final×decimal − 1; línea justa; precio máximo = EV +2%.
-- PICK: edge ≥3 pp y EV ≥0 (confianza Baja baja a LEAN). LEAN: edge ≥1 pp. PASS: sin edge (siempre se muestra la inclinación). SIN LÍNEA: no hay precio de mercado.
+- Prob. final = mezcla modelo/mercado, peso según tamaño de muestra (máx. 50%). **Base = Pinnacle sin vig** (si Pinnacle no tiene ese mercado o esa línea, consenso/DraftKings) y el modelo se limita a **±3 pp** del mercado (antes ±20). Motivo: en el récord real (595 picks, nov–dic 2026) el modelo tuvo peor Brier que el mercado sin vig en los 5 deportes (0.244 vs 0.229).
+- **Precio = la mejor cuota entre casas** a la misma línea (Pinnacle + las de Action Network); se registra la casa.
+- Edge = final − sin vig; EV = final×decimal − 1 (al mejor precio); línea justa; precio máximo = EV +2%.
+- PICK: **EV ≥ +2%** (confianza Baja baja a LEAN). LEAN: EV ≥ +0.5%. PASS: no paga. SIN LÍNEA: no hay precio de mercado. (Antes: edge ≥3 pp / ≥1 pp.)
+- **Candados del récord:** momios más largos que +150 (−28% ROI) o más caros que −200 (−19%) y ML de NFL (4-19) no se publican.
+- **Pick congelado:** una vez registrado se califica a esa línea/cuota; ya no se invierte, cancela ni re-alinea (`close_line`/`close_odds` guardan la última cuota vista). `NRNM_FREEZE=0` regresa al modo anterior.
+- **CLV** (`clv`, en pp) = prob. sin vig de Pinnacle al cierre − prob. implícita de la cuota registrada. Se calcula al calificar (y una vez para lo ya calificado) y se muestra en Rendimiento y en el récord con el % de picks que le ganó al cierre. Es la métrica para saber si hay ventaja real; el % de acierto con <1000 picks es casi puro ruido.
+- Umbrales por variable de entorno: `NRNM_MAX_GAP`, `NRNM_EV_PICK`, `NRNM_EV_LEAN`, `NRNM_PRICE_MIN`, `NRNM_PRICE_MAX`, `NRNM_FREEZE`.
 - No considera lesiones, descanso ni clima en la probabilidad (se muestran como información).
 
 ## Política de datos

@@ -777,6 +777,8 @@ def publish_reason(cand, analysis, conf, status):
     level = (conf or {}).get("level") if isinstance(conf, dict) else conf
     if not cand:
         return "sin candidato alineado con la predicción (pFinal)"
+    if cand.get("blocked"):
+        return cand["blocked"]
     if status == "REVISAR" or cand.get("status") == "REVISAR" or cand.get("divergence_high"):
         return "REVISAR (divergencia modelo vs mercado > 10 pp)"
     if ev is None:

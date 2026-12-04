@@ -4,7 +4,7 @@ import math
 DIVERGENCE_MAX_PP = 10
 MAX_W = 0.5
 N0 = 100
-MAX_GAP = 0.20
+from .config import MAX_GAP, EV_PICK, EV_LEAN   # MAX_GAP 0.03 (antes 0.20)
 
 def implied(o):
     o = float(o)
@@ -48,9 +48,12 @@ def pick_state(edge, ev_val, conf, gap_pp):
     conf_l = (conf or "").lower()
     if gap_pp is not None and gap_pp > DIVERGENCE_MAX_PP:
         return "REVISAR"
-    if edge is not None and edge >= 3 and (ev_val or 0) >= 0 and conf_l != "baja":
+    # el estado sale del EV al precio pagado (ev_val en fracción), no del edge del modelo
+    if edge is None or ev_val is None:
+        return "PASS"
+    if ev_val * 100 >= EV_PICK and conf_l != "baja":
         return "PICK"
-    if edge is not None and edge >= 1:
+    if ev_val * 100 >= EV_LEAN:
         return "LEAN"
     return "PASS"
 

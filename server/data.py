@@ -209,8 +209,10 @@ async def tennis_detail(league, mid):
     if g["state"] == "pre": res["probs"] = PR.build(g, mdl, odds, mk, w=(M.blend_weight(mdl) if mdl else None))
     if mdl and g["state"] == "pre":
         cands = M.build_candidates(mdl, odds, A["name"], B["name"]) if odds else []
+        M.reprice(cands, mk)
         conf = M.confidence(mdl, odds, {}, "tennis")
         M.apply_confidence(cands, conf)
+        M.apply_blocks(cands, "tenis")
         dec = M.decide(cands, mdl, A["name"], B["name"])
         if mk: MK.attach_signals(dec["candidates"], mk)
         lab = "Heurística por puntos de ranking (logística sobre ln de puntos)" + (" · ranking imputado" if mdl.get("imputed") else "")
@@ -510,9 +512,11 @@ async def _analyze(league, eid):
         from . import official as OFF
         mdl_cal, cal_info = OFF.calibrate(mdl, cands, fam)
         OFF.apply(cands, mdl_cal, fam)
+        M.reprice(cands, mk)                              # base Pinnacle sin vig + mejor cuota entre casas
         dec = M.decide(cands, mdl, H["name"], A["name"])
         conf = M.confidence(mdl, odds, flags, fam)
         M.apply_confidence(cands, conf)
+        M.apply_blocks(cands, game.get("sport"))          # candados de precio/mercado del récord
         dec = M.decide(cands, mdl, H["name"], A["name"])
         if mk: MK.attach_signals(dec["candidates"], mk)
         out["picks"] = dict(lean=dec["lean"], status=dec["status"], candidates=dec["candidates"], confidence=conf)

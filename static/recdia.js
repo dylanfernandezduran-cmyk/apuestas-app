@@ -35,7 +35,7 @@ function rdCumPick(d){
 function rdCumBlock(s, label){
   if(!s) return '';
   const kpi=(l,v,c='',ti='')=>`<div class="kpi"${ti}><div class="sub">${l}</div><div class="v mono ${c}">${v}</div></div>`;
-  const clv = s.clv_avg==null?SD:((s.clv_avg>0?'+':'')+Number(s.clv_avg).toFixed(1)+'%'+(s.clv_n?` · n=${s.clv_n}`:''));
+  const clv = s.clv_avg==null?SD:((s.clv_avg>0?'+':'')+Number(s.clv_avg).toFixed(1)+' pp'+(s.clv_beat!=null?` · ${s.clv_beat}% le ganó`:'')+(s.clv_n?` · n=${s.clv_n}`:''));
   const roi = s.roi==null?SD:((s.roi>0?'+':'')+Number(s.roi).toFixed(1)+'%');
   const rec = (s.W||s.L||s.P)?`${rdN(s.W)}-${rdN(s.L)}${s.P?'-'+rdN(s.P):''}`:SD;
   const lab = label || (RD.type==='suggestion'?'Sugerencias acumulado':RD.type===''?'Todos acumulado':'Pick principal acumulado');
@@ -46,7 +46,7 @@ function rdCumBlock(s, label){
   return `<div class="card rd-cum"><div class="sub">${lab}</div>
     <div class="kpis">${kpi('G-P-E',rec)}${kpi('% acierto',acc,s.win_pct>=52.4?'pos':s.win_pct!=null?'neg':'')}
     ${kpi('Unidades',unitsTxt,s.units>0?'pos':s.units<0?'neg':'')}${kpi('ROI',roi,s.roi>0?'pos':s.roi<0?'neg':'')}
-    ${kpi('CLV promedio',clv,s.clv_avg>0?'pos':s.clv_avg<0?'neg':'', typeof tip==='function'?tip('CLV'):'')}
+    ${kpi('CLV vs cierre',clv,s.clv_avg>0?'pos':s.clv_avg<0?'neg':'', typeof tip==='function'?tip('CLV'):'')}
     ${kpi('Muestra',muestra)}${since?kpi('Inicio',since):''}</div></div>`;
 }
 
