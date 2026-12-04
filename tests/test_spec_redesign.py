@@ -181,12 +181,12 @@ def test_screens_nav_footer_tokens_and_copy():
     html, css, app = src("static", "index.html"), src("static", "style.css"), src("static", "app.js")
     rec, ch, tk, det = src("static","recdia.js"), src("static","chat.js"), src("static","ticket.js"), src("static","detalle.js")
     blob = html + app + rec + ch + tk + det
-    for label in ("Inicio", "Partidos", "Picks", "Movimientos", "Rendimiento"):   # dic-2026: Parlays → Movimientos de línea y momio
+    for label in ("Picks", "Movimientos", "Récord", "Juegos"):   # dic-2026 «Pizarra»: 4 secciones
         assert label in html
     assert 'id="bnav"' in html and 'href="#/lineas"' in html
     bnav = html.split('id="bnav"',1)[1].split("</nav>",1)[0]
-    assert "Récord" not in bnav and 'data-n="record"' not in bnav
-    assert 'data-n="inicio"' in bnav and 'href="#/rendimiento"' in bnav
+    assert 'data-n="record"' not in bnav   # «Récord» ahora es la pestaña de rendimiento (#/rendimiento)
+    assert 'data-n="picks"' in bnav and 'href="#/rendimiento"' in bnav
     assert "juegosysorteos.gob.mx" not in html and "Línea de la Vida" not in html and 'id="legal"' not in html
     assert "Paper trading / estimaciones, no garantía." in app
     assert "nav-ia" not in html and "aria-label" in html
@@ -238,7 +238,7 @@ def test_screens_nav_footer_tokens_and_copy():
     # IA es botón flotante (no vive en el nav); la nav es una píldora flotante
     assert "display:flex !important" in css and "#chb" in css
     assert "border-radius:999px" in css and "backdrop-filter" in css
-    assert 'data-n="inicio"' in html and 'aria-label="Inicio"' in html
+    assert 'data-n="picks"' in html and 'aria-label="Inicio NRNM"' in html   # Pizarra: el logo lleva al inicio (Picks)
     # core loaded
     assert "nrnm-core.js" in html
 
