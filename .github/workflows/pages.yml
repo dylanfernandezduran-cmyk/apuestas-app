@@ -61,17 +61,20 @@ jobs:
         uses: actions/deploy-pages@v4
   # GitHub retrasa o se salta los cron de repos con poca actividad: en la práctica esto corría 1-4 veces al DÍA, no cada 10 min,
   # así que muchos juegos se quedaban sin pick, las líneas casi no se guardaban y los picks se calificaban tarde.
-  # Este job vuelve a lanzar el workflow al terminar (unos 5 min después). La concurrencia (nrnm-pages) deja como máximo
+  # Este job vuelve a lanzar el workflow al terminar (unos 3 min después: un ciclo completo ≈ 5-7 min). La concurrencia (nrnm-pages) deja como máximo
   # 1 corriendo + 1 en cola, así que no se acumulan. Si algo falla, el cron sigue de respaldo.
   rearm:
     needs: [build, deploy]
-    if: ${{ always() && vars.NRNM_PAGES == '1' && vars.NRNM_REARM != '0' }}
+    # (antes: always() && vars… — GitHub lo marcaba «skipped»; ahora la condición va dentro del paso)
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Esperar y relanzar
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REARM: ${{ vars.NRNM_REARM }}
         run: |
-          sleep 300
+          if [ "$REARM" = "0" ]; then echo "NRNM_REARM=0: no se relanza"; exit 0; fi
+          sleep 180
           gh workflow run pages.yml --ref main -R "${{ github.repository }}"

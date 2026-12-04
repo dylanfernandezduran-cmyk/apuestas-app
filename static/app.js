@@ -1020,12 +1020,18 @@ if(STATIC){ try{ const b=document.createElement('div'); b.className='stbar';
       const r=await fetch('data/build.json',{cache:'no-store'});
       if(!r.ok) return;
       const j=await r.json();
-      if(j.built && built && j.built>built) newer=j.built;
+      if(j.built && built && j.built>built){
+        // datos nuevos publicados: se recarga la pantalla actual sola, sin recargar la página (conserva el scroll)
+        built=j.built; newer=null;
+        if(typeof V4!=='undefined') V4.cache={};
+        const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+        if(!typing && typeof route==='function'){ const y=window.scrollY; try{ await route(); }catch(e){} window.scrollTo(0,y); }
+      }
       else if(j.built && !newer) built=j.built;
     }catch(e){}
     paint();
   };
-  setInterval(poll, 60000);
+  setInterval(poll, 45000);
   setInterval(paint, 30000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) poll(); });
 }catch(e){} }
