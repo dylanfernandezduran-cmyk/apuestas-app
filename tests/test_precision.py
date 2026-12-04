@@ -102,3 +102,60 @@ def test_no_se_registran_resultados_sin_modelo(db):
     a["probs"]["markets"].append(dict(key="sspread", title="Hándicap de sets", unit=None, outcomes=[dict(key="sspread.home", side="home", p_model=None, p_final=None, p_nv=.6, p_pin=.6, edge=None, best=dict(price=-150, book="Pinnacle"), clipped=False, label="Utah -1.5 sets", line=-1.5)]))
     R.record_analysis(a, now=NOW)
     assert all(r["basis"] == "modelo" and r["market"] != "sspread" for r in R.game_rows("nba", "1"))
+
+# ---- 1 pick por juego + sugerencia segura + niveles
+def test_safe_pick_favorito_coherente():
+    pred = dict(winner=dict(side="home", p=.62, probs=dict(home=.62, away=.38), src="pfinal"), score=dict(home=27, away=20),
+                spread=dict(side="home", line=-3.5), total=dict(side="over", line=44.5))
+    lean = dict(market="Spread", side="home", line=-3.5, price=-110, p_final=.53, ev=1.0, label="H -3.5")
+    fav = dict(market="ML", side="home", line=None, price=-160, p_final=.62, ev=-0.5, label="H ML")
+    caro = dict(market="ML", side="home", line=None, price=-260, p_final=.70, ev=0, label="H ML caro")
+    assert Q.safe_pick([lean, fav], lean, pred, "football") is fav and fav["tier"] == "seguro"
+    assert Q.safe_pick([lean, caro], lean, pred, "football") is None          # más caro que −200
+
+def _a(lean_tier, start, sugg=None, eid="7"):
+    a = analysis(start=start, eid=eid)
+    a["picks"]["published"] = lean_tier == "valor"; a["picks"]["tier"] = lean_tier
+    a["picks"]["suggestions"] = sugg or []
+    return a
+
+def test_registro_por_nivel_y_ventana(db):
+    # inclinación lejos del juego: no se registra todavía; cerca (≤3 h): sí, como main/inclinacion
+    R.record_analysis(_a("inclinacion", NOW + 10 * 3600), now=NOW)
+    assert R.game_rows("nba", "7") == []
+    R.record_analysis(_a("inclinacion", NOW + 2 * 3600), now=NOW)
+    rows = R.game_rows("nba", "7")
+    assert len(rows) == 1 and rows[0]["type"] == "main" and rows[0]["tier"] == "inclinacion"
+
+def test_valor_reemplaza_inclinacion(db):
+    R.record_analysis(_a("inclinacion", NOW + 2 * 3600, eid="8"), now=NOW)
+    a = _a("valor", NOW + 2 * 3600, eid="8")
+    a["picks"]["lean"] = dict(a["picks"]["lean"], price=-105)        # mismo lado, ahora con valor y mejor precio
+    R.record_analysis(a, now=NOW + 600)
+    rows = [r for r in R.game_rows("nba", "8") if r["type"] == "main"]
+    assert len(rows) == 1 and rows[0]["tier"] == "valor" and rows[0]["odds"] == -105
+    s = R.summary(tier="valor")
+    assert s["total"] == 1
+
+# ---- movimientos
+def test_movimientos_apertura_ahora_y_pick(db):
+    from server import history, movimientos as MV
+    with history._lock:
+        c = R._c(); history._open()
+        c.execute("CREATE TABLE IF NOT EXISTS predictions(id INTEGER PRIMARY KEY, sport TEXT, league TEXT, eid TEXT, start_ts INTEGER, home TEXT, away TEXT)")
+        c.execute("INSERT INTO predictions(sport,league,eid,start_ts,home,away) VALUES ('nba','nba','55',?, 'Lakers','Celtics')", (NOW + 7200,))
+        L = [(NOW - 5000, "ml", "home", None, -120), (NOW - 5000, "ml", "away", None, 100),
+             (NOW - 100, "ml", "home", None, -160), (NOW - 100, "ml", "away", None, 135),
+             (NOW - 5000, "spread", "home", -2.5, -110), (NOW - 5000, "spread", "away", 2.5, -110),
+             (NOW - 100, "spread", "home", -4.5, -110), (NOW - 100, "spread", "away", 4.5, -110)]
+        for ts, mk, sd, ln, pr in L:
+            c.execute("INSERT INTO lines VALUES (?,?,?,?,?,?,?,?)", ("nba", "55", ts, "pin", mk, sd, ln, pr))
+        c.execute(f"INSERT INTO picks({R.COLS}) VALUES ({','.join('?'*22)})", ("nba", "nba", "55", NOW + 7200, "Lakers", "Celtics", "1", "2", "ml", "home", None,
+                  "Lakers ML", -125, "FanDuel", .55, .55, .54, 0, "modelo", "main", NOW - 4000, "live"))
+        c.commit()
+    b = MV.board(hours=24, now=NOW)
+    g = b["games"][0]
+    ml, sp = g["markets"]["ml"], g["markets"]["spread"]
+    assert ml["d_nv_pp"] > 3 and ml["to"] == "home" and "FUERTE" in ml["tags"]
+    assert sp["d_line"] == -2.0 and sp["d_nv_pp"] is None and sp["to"] == "home"     # cambió la línea: el movimiento es la línea
+    assert g["picks"][0]["move"]["verdict"] == "a_favor"                              # el precio justo de ahora es mejor que −125

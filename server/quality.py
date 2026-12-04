@@ -816,8 +816,26 @@ def _rank_key(c):
     return (ev, c.get("edge") or 0, c.get("p_final") or 0)
 
 
+SAFE_MIN_P = 0.57          # prob. NRNM mínima de la sugerencia «segura»
+SAFE_PRICE = (-200, -120)  # rango de momio: favorito claro pero no carísimo (−200 o peor perdió en el récord)
+
+
+def safe_pick(cands, lean, pred, fam=None):
+    """Sugerencia «segura» (acertar seguido): favorito con la prob. más alta, coherente con la predicción, distinto del pick."""
+    best = None
+    for c in cands or []:
+        if c is lean or c.get("price") is None or c.get("p_final") is None: continue
+        if lean and c.get("market") == lean.get("market") and c.get("side") == lean.get("side"): continue
+        if c.get("blocked") or not consistent_with_pred(pred, c, fam): continue
+        if not (SAFE_PRICE[0] <= c["price"] <= SAFE_PRICE[1]) or c["p_final"] < SAFE_MIN_P: continue
+        if (c.get("ev") or -99) < -3: continue          # que no regale demasiado contra el precio justo
+        if best is None or c["p_final"] > best["p_final"]: best = c
+    if best is not None: best["tier"] = "seguro"
+    return best
+
+
 def apply(out):
-    """Filtra picks de un análisis: 1 principal máx., alineado a pFinal, o PASS/REVISAR."""
+    """1 pick por juego (CON VALOR si pasa todos los filtros; si no, INCLINACIÓN) + a lo sumo 1 sugerencia segura."""
     picks = out.get("picks")
     pred = out.get("pred")
     if not picks:
@@ -840,51 +858,48 @@ def apply(out):
         elif c.get("status") in ("PICK", "LEAN"):
             sugg.append(c)
     mains.sort(key=_rank_key, reverse=True)
-    sugg.sort(key=_rank_key, reverse=True)
     # un principal por juego: ML/spread alineados al ganador tienen prioridad; si no hay, un total/BTTS coherente
     side_mains = [c for c in mains if c.get("market") in ("ML", "Spread")]
     tot_mains = [c for c in mains if c.get("market") in ("Total", "BTTS", "OU")]
-    cand = side_mains[0] if side_mains else (tot_mains[0] if tot_mains else None)
-    for c in mains:
-        if c is not cand and c.get("status") in ("PICK", "LEAN") and c not in sugg:
-            sugg.append(c)
-    sugg = [c for c in sugg if c is not cand]
-    sugg.sort(key=_rank_key, reverse=True)
-    analysis = panel(out, cand or (cands[0] if cands else {}), pred) if (cand or cands) else dict(
-        signals=[_sig(k, "sin_dato", "sin dato") for k, _ in SIGNALS], n_present=0, n_agree=0, n_against=0,
-        n_required=MIN_PRESENT, min_agree=MIN_AGREE)
+    fallback = side_mains[0] if side_mains else (tot_mains[0] if tot_mains else None)
     reason = None
     published = False
     status = raw_status or "PASS"
-    lean = cand
+    analysis = None
+    cand = None
+    # 1) el primer candidato coherente (por EV) que pasa TODOS los filtros es el pick CON VALOR
+    first_reason = None
+    for c in mains[:4]:
+        if c.get("price") is None: continue
+        an = panel(out, c, pred)
+        why = publish_reason(c, an, conf, raw_status or c.get("status"), picks.get("ctx"))
+        if why is None: why = _learn_reason(c, an, conf, pred)
+        if why is None: why = policy_block(c)
+        if why is None:
+            cand, analysis, published = c, an, True
+            status = c.get("status") if c.get("status") in ("PICK", "LEAN") else "PICK"
+            break
+        if first_reason is None and c is fallback: first_reason, analysis = why, an
+    # 2) si ninguno pasa: igual hay 1 pick por juego, como INCLINACIÓN (sin valor; se registra y califica aparte)
     if cand is None:
-        # ¿el mejor EV contradice pFinal?
-        best = max(cands, key=_rank_key) if cands else None
-        if best and not consistent_with_pred(pred, best, fam):
-            reason = "el mejor EV contradice la Predicción NRNM (mismo pFinal); el juego se deja en PASS"
-            analysis = panel(out, best, pred)
-            lean = None  # no hay pick principal
-        else:
-            reason = "ningún candidato de ML/spread coincide con el ganador predicho (pFinal)"
-            lean = None
+        cand = fallback
+        if cand is None:
+            alt = [c for c in cands if c.get("price") is not None and consistent_with_pred(pred, c, fam)]
+            cand = max(alt, key=lambda c: c.get("p_final") or 0) if alt else None
+        reason = first_reason or ("sin candidato con precio coherente con la Predicción NRNM" if cand is None else
+                                  "no pasa los filtros de valor: se muestra como inclinación")
         status = "REVISAR" if raw_status == "REVISAR" else "PASS"
-    else:
-        reason = publish_reason(cand, analysis, conf, raw_status or cand.get("status"), picks.get("ctx"))
-        if reason is None:
-            # capa de récord (conservadora): segmentos significativamente negativos se bloquean
-            reason = _learn_reason(cand, analysis, conf, pred)
-        if reason is None:
-            published = True
-            status = cand.get("status") if cand.get("status") in ("PICK", "LEAN") else "PICK"
-            lean = cand
-            # política configurable (config.MIN_PROB / AUDIT_PROB): se registra y califica igual, pero no se recomienda
-            pb = policy_block(cand)
-            if pb:
-                published = False; reason = pb; status = "PASS"
-                picks["policy_block"] = pb
-        else:
-            published = False
-            status = "REVISAR" if (raw_status == "REVISAR" or cand.get("status") == "REVISAR") else "PASS"
+    if analysis is None:
+        analysis = panel(out, cand or (cands[0] if cands else {}), pred) if (cand or cands) else dict(
+            signals=[_sig(k, "sin_dato", "sin dato") for k, _ in SIGNALS], n_present=0, n_agree=0, n_against=0,
+            n_required=MIN_PRESENT, min_agree=MIN_AGREE)
+    lean = cand
+    if lean is not None:
+        lean["tier"] = "valor" if published else "inclinacion"
+    # 3) a lo sumo UNA sugerencia: el favorito más seguro coherente con la predicción (balance: acertar seguido)
+    safe = safe_pick(cands, lean, pred, fam)
+    sugg = [safe] if safe else []
+    picks["tier"] = (lean or {}).get("tier")
     picks["lean"] = lean
     picks["status"] = status
     picks["published"] = published

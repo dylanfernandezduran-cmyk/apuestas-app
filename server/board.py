@@ -261,7 +261,7 @@ def record_coincident():
     streak = "".join("G" if r["status"] in ("GANADO", "MEDIO_GANADO") else "P" if r["status"] in ("PERDIDO", "MEDIO_PERDIDO") else "E" for r in last)
     return dict(coincident=_agg(ok), coincident_value=_agg(ok_val), main=_agg(mains), last10=streak,
                 calibration=calibration(rows), monthly=monthly(rows), daily=monthly(rows, "%Y-%m-%d")[-45:], parlays=parlays(),
-                note="Récord real calificado con el marcador final. CLV = cuota de apertura vs cuota vigente al inicio. Unidades a 1u por pick.")
+                note="Récord real calificado con el marcador final. CLV = prob. sin vig de Pinnacle al cierre − prob. implícita del momio registrado (pp). Unidades a 1u por pick, al momio registrado.")
 
 
 def board(now=None, date=None):

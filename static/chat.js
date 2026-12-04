@@ -462,6 +462,8 @@ async function chGameAnswer(league, eid, qn){
 }
 const CH_NUM={dos:2,tres:3,cuatro:4,cinco:5,seis:6};
 async function chParlay(qn){
+  // los parlays se quitaron de la app (dic-2026): bajan mucho la probabilidad de acertar
+  return `Los parlays se quitaron de la app: cada pierna extra multiplica las formas de perder. Mira los <a href="#/picks">picks con valor</a> del día o los <a href="#/movimientos">movimientos de línea y momio</a>.`;
   const n=Math.min(6,Math.max(2,+((qn.match(/\b([2-6])\b/)||[])[1]||CH_NUM[(qn.match(/\b(dos|tres|cuatro|cinco|seis)\b/)||[])[1]]||3)));
   const sc=chScope(qn);
   let scope=sc.date==='manana'?'manana':'hoy', d=await api('/api/picks?scope='+scope);
@@ -549,9 +551,9 @@ function chRender(){
   p.hidden=!CH.open; document.body.classList.toggle('ch-open', !!CH.open); const fab=document.getElementById('chb'); if(fab){ fab.classList.toggle('on',CH.open); fab.setAttribute('aria-label', CH.open?'Cerrar chat IA':'Abrir chat IA'); fab.setAttribute('aria-expanded', CH.open?'true':'false'); } chSyncNav();
   if(!CH.open) return;
   const _bk=typeof BK==='function'?BK():{bankroll:'',unit_pct:1};
-  const sug=['Picks que concuerdan','Props NBA','Alineaciones','Armar ticket'].concat(chCurGame()?['Lesiones de este juego','Props de este juego']:[]);
+  const sug=['Picks que concuerdan','Props NBA','Alineaciones','Movimientos de línea'].concat(chCurGame()?['Lesiones de este juego','Props de este juego']:[]);
   p.innerHTML=`<div class="ch-h"><b>Analista NRNM · datos reales</b><span>IA con datos reales</span><button type="button" class="ch-x" aria-label="Cerrar">✕</button></div>
-    <div class="ch-m" id="chm">${CH.msgs.length?CH.msgs.map(m=>`<div class="ch-${m.r}">${m.h}${m.s?`<small>${m.s}</small>`:''}</div>`).join(''):`<div class="ch-wel"><div class="ch-wel-t">¿Qué analizamos hoy?</div><div class="ch-wel-s">Respondo sólo con datos reales de la app: picks, líneas, lesiones, alineaciones, props y récord.</div><div class="ch-wel-g">${['Picks que concuerdan','Mejor pick de hoy','Récord del modelo','Picks NBA hoy','Props NBA','Armar ticket'].map(x=>`<button type="button" class="ch-sg">${esc(x)}</button>`).join('')}</div></div>`}${CH.busy?'<div class="ch-a ch-dots"><i></i><i></i><i></i></div>':''}</div>
+    <div class="ch-m" id="chm">${CH.msgs.length?CH.msgs.map(m=>`<div class="ch-${m.r}">${m.h}${m.s?`<small>${m.s}</small>`:''}</div>`).join(''):`<div class="ch-wel"><div class="ch-wel-t">¿Qué analizamos hoy?</div><div class="ch-wel-s">Respondo sólo con datos reales de la app: picks, líneas, lesiones, alineaciones, props y récord.</div><div class="ch-wel-g">${['Picks que concuerdan','Mejor pick de hoy','Récord del modelo','Picks NBA hoy','Props NBA','Movimientos de línea'].map(x=>`<button type="button" class="ch-sg">${esc(x)}</button>`).join('')}</div></div>`}${CH.busy?'<div class="ch-a ch-dots"><i></i><i></i><i></i></div>':''}</div>
     <div class="ch-s"${CH.msgs.length?'':' hidden'}>${sug.map(s=>`<button type="button" class="ch-sg">${esc(s)}</button>`).join('')}</div>
     <div class="ch-bk"><label>Bankroll <input id="ch-bk" type="number" min="0" step="1" value="${_bk.bankroll||''}" placeholder="opcional"></label>
     <label>1u % <input id="ch-u" type="number" min="0.1" max="5" step="0.1" value="${_bk.unit_pct}"></label></div>

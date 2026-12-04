@@ -377,6 +377,12 @@ async def stake_calc(body: dict):
     if r is None: raise HTTPException(400, "Faltan p, price o bankroll válidos")
     return r
 
+@app.get("/api/movimientos")
+async def movimientos(hours: int = 48):
+    """Movimientos de línea y de momio por juego (apertura → ahora, Pinnacle/consenso), % apuestas/dinero y el pick registrado."""
+    from . import movimientos as MV
+    return MV.board(hours=max(1, min(int(hours), 168)))
+
 @app.get("/api/lineas")
 async def lineas(hours: int = 36):
     """Alertas STEAM / RLM / REZAGADA a partir del historial real de líneas. Sólo movimientos ≥ 3 pp."""
@@ -404,7 +410,8 @@ async def record(sport: str | None = None, type: str | None = None, days: int | 
         workings = learn.workings(typ="main")
     except Exception:
         workings = None
-    return dict(summary=REC.summary(sport, type, days, basis), recent=REC.query(sport, type, days, min(max(limit, 1), 300), basis=basis), grading=dict(GRADE_STATE, every_min=GRADE_MIN),
+    tiers = {t: REC.summary(sport, None, days, basis, t) for t in ("valor", "inclinacion", "seguro")}
+    return dict(summary=REC.summary(sport, type, days, basis), tiers=tiers, recent=REC.query(sport, type, days, min(max(limit, 1), 300), basis=basis), grading=dict(GRADE_STATE, every_min=GRADE_MIN),
                 filters=dict(sport=sport, type=type, days=days, basis=basis), pred=PRED.stats(sport, days), workings=workings, now=time.time())
 
 @app.post("/api/grade")

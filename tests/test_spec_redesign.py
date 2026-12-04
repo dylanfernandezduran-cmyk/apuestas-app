@@ -181,7 +181,7 @@ def test_screens_nav_footer_tokens_and_copy():
     html, css, app = src("static", "index.html"), src("static", "style.css"), src("static", "app.js")
     rec, ch, tk, det = src("static","recdia.js"), src("static","chat.js"), src("static","ticket.js"), src("static","detalle.js")
     blob = html + app + rec + ch + tk + det
-    for label in ("Inicio", "Partidos", "Picks", "Parlays", "Rendimiento"):   # NRNM 4.0 (Líneas pasa a la campana del encabezado)
+    for label in ("Inicio", "Partidos", "Picks", "Movimientos", "Rendimiento"):   # dic-2026: Parlays → Movimientos de línea y momio
         assert label in html
     assert 'id="bnav"' in html and 'href="#/lineas"' in html
     bnav = html.split('id="bnav"',1)[1].split("</nav>",1)[0]
@@ -217,7 +217,7 @@ def test_screens_nav_footer_tokens_and_copy():
     # IA
     ch = src("static", "chat.js")
     assert "Analista NRNM · datos reales" in ch
-    assert "Props NBA" in ch and "Alineaciones" in ch and "Armar ticket" in ch
+    assert "Props NBA" in ch and "Alineaciones" in ch and "Movimientos de línea" in ch   # parlays/tickets se quitaron
     # Método
     assert "Probabilidad final" in app and "Edge y EV" in app and "Casas y consenso" in app
     assert "RLM y dinero" in app and "Confianza" in app
