@@ -75,3 +75,14 @@ def test_pick_congelado_no_se_invierte(db):
     R.record_analysis(analysis(lean_side="away"), now=NOW + 600)
     ml = [r for r in R.game_rows("nba", "1") if r["market"] == "ml"]
     assert len(ml) == 1 and ml[0]["selection"] == "home" and ml[0]["status"] == "PENDIENTE"
+
+def test_clv_futbol_1x2_incluye_empate(db):
+    from server import history
+    with history._lock:
+        c = R._c()
+        for side, pr in (("home", +150), ("draw", +230), ("away", +190)):
+            c.execute("INSERT INTO lines VALUES (?,?,?,?,?,?,?,?)", ("eng.1", "9", 100, "pin", "ml", side, None, pr))
+        v = R.clv_pp(c, "eng.1", "9", 200, "ml", "home", None, +160)
+    ps = [am_to_prob(x) for x in (150, 230, 190)]
+    assert abs(v - round((ps[0] / sum(ps) - am_to_prob(160)) * 100, 2)) < 1e-9
+    assert v < 1      # sin el empate salía ~+17 pp

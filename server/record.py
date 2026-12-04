@@ -40,6 +40,11 @@ def _c():
             try: c.execute(f"ALTER TABLE picks ADD COLUMN {col} {typ}")
             except Exception: pass
         c.execute("UPDATE picks SET open_line=line, open_odds=odds WHERE open_line IS NULL AND open_odds IS NULL")
+        # CLV v2: el de ML de fútbol se había calculado sin el empate (inflado); se recalcula una vez
+        try:
+            c.execute("ALTER TABLE picks ADD COLUMN clv_v INTEGER")
+            c.execute("UPDATE picks SET clv=NULL WHERE sport='futbol' AND market='ml'")
+        except Exception: pass
         # auditoría ROI: unidades sólo con cuota registrada (ver profit)
         c.execute("UPDATE picks SET units=NULL WHERE odds IS NULL AND units IS NOT NULL")
         # bitácora inmutable de versiones de cada pick (alta, cambio de línea/cuota/lado, calificación). Sólo se inserta, nunca se edita.
@@ -520,11 +525,14 @@ def clv_pp(c, league, eid, start_ts, market, selection, line, odds):
     if ts is None: return None
     rows = c.execute("SELECT side, line, price FROM lines WHERE league=? AND eid=? AND book='pin' AND market=? AND ts=?",
                      (league, str(eid), market, ts)).fetchall()
-    mine = next((r for r in rows if r[0] == selection), None); oth = next((r for r in rows if r[0] == _OTHER[selection]), None)
-    if not mine or not oth or mine[2] is None or oth[2] is None: return None
+    mine = next((r for r in rows if r[0] == selection), None)
+    if not mine or mine[2] is None: return None
     if market != "ml" and (mine[1] is None or line is None or abs(float(mine[1]) - float(line)) > 1e-9): return None
-    a, b = am_to_prob(int(mine[2])), am_to_prob(int(oth[2]))
-    return round((a / (a + b) - am_to_prob(int(odds))) * 100, 2)
+    # ML de fútbol es 1X2: se quita el vig con los TRES lados (local, empate, visitante); si falta uno, no hay dato
+    sides = ("home", "draw", "away") if market == "ml" and any(r[0] == "draw" for r in rows) else (selection, _OTHER[selection])
+    ps = {r[0]: am_to_prob(int(r[2])) for r in rows if r[0] in sides and r[2] is not None}
+    if len(ps) != len(sides): return None
+    return round((ps[selection] / sum(ps.values()) - am_to_prob(int(odds))) * 100, 2)
 
 def backfill_clv(limit=2000):
     """Calcula el CLV de picks calificados que aún no lo tienen (una vez; luego set_grade lo guarda al calificar)."""
