@@ -13,11 +13,13 @@ permissions:
   pages: write
   id-token: write
   actions: write
-concurrency:
-  group: nrnm-pages
-  cancel-in-progress: false
+# La concurrencia va por job (no por workflow): así la espera de 3 min del job «rearm» no frena una corrida nueva
+# (por ejemplo, la de un Merge), que arranca en cuanto termina el build anterior.
 jobs:
   build:
+    concurrency:
+      group: nrnm-pages-build
+      cancel-in-progress: false
     # apagado hasta activarlo: Settings > Pages > Source = GitHub Actions y variable de repo NRNM_PAGES=1 (manual siempre se puede)
     if: ${{ vars.NRNM_PAGES == '1' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
@@ -51,6 +53,9 @@ jobs:
         with:
           path: site
   deploy:
+    concurrency:
+      group: nrnm-pages-deploy
+      cancel-in-progress: false
     needs: build
     runs-on: ubuntu-latest
     environment:
