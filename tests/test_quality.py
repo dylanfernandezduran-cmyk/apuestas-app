@@ -127,7 +127,7 @@ def test_publishes_when_four_signals_agree_ev_and_confidence_ok():
     assert an["n_present"] >= 4 and an["n_agree"] >= 4
 
 
-def test_missing_signals_are_sin_dato_and_block_if_fewer_than_four_present():
+def test_missing_signals_are_sin_dato_and_dont_block_anymore():
     pred = dict(winner=dict(side="home", p=.58, probs=dict(home=.58, away=.42), src="pfinal"),
                 score=dict(home=21, away=17))
     jets = _cand(ev=0.06, p_final=.58)
@@ -136,10 +136,17 @@ def test_missing_signals_are_sin_dato_and_block_if_fewer_than_four_present():
     Q.apply(out)
     an = out["analysis"]
     assert any(s["verdict"] == "sin_dato" for s in an["signals"])
-    # sólo modelo (y quizá nada más) → no publica
+    # dic-2026: faltar señales ya no bloquea (el valor sale del precio); sólo bloquean 2+ señales EN CONTRA
     assert an["n_present"] < 4
-    assert out["picks"]["published"] is False
-    assert "solo" in (out["picks"]["discard_reason"] or "") and "señales" in (out["picks"]["discard_reason"] or "")
+    assert out["picks"]["published"] is True
+
+def test_confianza_recortada_no_se_bloquea_a_si_misma():
+    pred = dict(winner=dict(side="home", p=.58, probs=dict(home=.58, away=.42), src="pfinal"), score=dict(home=21, away=17))
+    jets = _cand(ev=0.06, p_final=.58)
+    out = dict(game=_game(), pred=pred, teams={}, market={}, injuries={},
+               picks=dict(lean=jets, status="PICK", candidates=[jets], confidence=dict(level="Media")))
+    Q.apply(out); Q.refresh(out); Q.refresh(out)
+    assert out["picks"]["published"] is True and "no aplica" not in (out["picks"]["discard_reason"] or "")
 
 
 def test_one_disagreeing_signal_ok_if_four_agree_but_low_ev_or_baja_blocks():

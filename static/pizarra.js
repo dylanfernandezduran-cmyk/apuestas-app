@@ -167,8 +167,12 @@ function pzApuesta(d){
 }
 if(typeof detailSections==='function' && !window.__pzDS){
   window.__pzDS = detailSections;
-  detailSections = function(d){ let top=''; try{ top=pzApuesta(d); }catch(e){ top=''; } return top + window.__pzDS(d); };
+  detailSections = function(d){ let top=''; try{ top=pzApuesta(d); }catch(e){ top=''; }
+    const mb = window.__pzMB ? window.__pzMB(d) : '';
+    return top + mb + window.__pzDS(d); };
 }
+// «La apuesta» va hasta arriba: los bloques de momios bajan debajo de ella
+if(typeof marketBlocks==='function' && !window.__pzMB){ window.__pzMB = marketBlocks; marketBlocks = () => ''; }
 if(typeof dWhy==='function') dWhy = () => '';          // lo reemplaza «Por qué» de la apuesta
 if(typeof dAnalisis==='function') dAnalisis = () => '';
 
@@ -177,3 +181,29 @@ if(typeof dAnalisis==='function') dAnalisis = () => '';
   const d=new Date(), wd=new Intl.DateTimeFormat('es-MX',{timeZone:TZ,weekday:'short'}).format(d).replace('.','').slice(0,3).toUpperCase();
   const dm=new Intl.DateTimeFormat('es-MX',{timeZone:TZ,day:'2-digit',month:'2-digit'}).format(d).replace('/','.');
   el.textContent=wd+' '+dm; }catch(e){} })();
+
+// ---------- Juegos (cartelera)
+async function viewPartidos(sp, scope){
+  sp=sp||PZ.sp||'todos'; scope=scope==='manana'?'manana':'hoy';
+  $app.innerHTML=`<div class="pz"><header class="pz-ph"><h1>Juegos</h1><p>Todos los partidos con su proyección y el pick del modelo.</p></header>
+    <nav class="pz-tabs" aria-label="Día"><a href="#/partidos/${sp}/hoy" class="${scope==='hoy'?'on':''}">Hoy</a><a href="#/partidos/${sp}/manana" class="${scope==='manana'?'on':''}">Mañana</a><span></span>
+    <label class="pz-sel"><span class="sr">Deporte</span><select id="pzsp">${PZ_SPORTS.map(([k,n])=>`<option value="${k}" ${k===sp?'selected':''}>${n}</option>`).join('')}</select></label></nav>
+    <div id="pzl"><div class="skel">Cargando partidos…</div></div></div>`;
+  document.getElementById('pzsp').onchange=e=>{ location.hash=`#/partidos/${e.target.value}/${scope}`; };
+  const items=await v4items(scope); if(!location.hash.startsWith('#/partidos')) return;
+  const f=items.filter(x=>sp==='todos'||pzSpOf(x.game)===sp).sort((a,b)=>Date.parse(a.game.date)-Date.parse(b.game.date));
+  const row=it=>{ const g=it.game, l=it.lean||{}, s=sides(g), sc=(it.pred||{}).score||{}, ok=v4state(it).k==='ok';
+    const tm=k=>`<div class="pz-gt"><span>${pzTeam(g[k])}</span><b class="m">${sc[k]!=null?sc[k]:''}</b></div>`;
+    return `<a class="pz-row" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}">
+      <div class="pz-meta m" style="display:flex;justify-content:space-between"><span>${pzLg(g)} · ${esc(pzTime(g.date))}</span>${l.price!=null?`<span class="${ok?'pos':''}">${ok?'CON VALOR':'INCLINACIÓN'}</span>`:''}</div>
+      <div class="pz-gm">${tm(s[0])}${tm(s[1])}</div>
+      ${l.price!=null?`<div class="pz-gp"><span>Pick <b class="${ok?'pos':''}">${pzPickName(l,g)}</b></span><span class="m">${pzAm(l.price)}${l.book?' '+esc(l.book.toUpperCase()):''}<em> EV ${pzSg(l.ev,1,'%')}</em></span></div>`:''}
+    </a>`; };
+  document.getElementById('pzl').innerHTML=f.length?f.map(row).join(''):`<div class="pz-empty">No hay partidos pendientes con análisis para este filtro.</div>`;
+}
+
+// ---------- Detalle: paleta nueva en gráficas y fuera lo que repetía «La apuesta»
+if(typeof DC==='object'){ DC.pk='#D4FF3A'; DC.tl='#E8E8E8'; DC.bl='#8C8C8C'; DC.am='#FF8A3D'; DC.gr='#1E1E1E'; }
+if(typeof dOfficial==='function') dOfficial = () => '';   // donas con veredictos «Esperar»: lo cubre «La apuesta»
+if(typeof dVal==='function') dVal = () => '';             // «Validación del pick»: lo cubre «La apuesta» + «Por qué»
+if(typeof dPicks==='function') dPicks = () => '';         // «Mejores picks»: lo cubre «La apuesta»

@@ -190,11 +190,11 @@ def test_screens_nav_footer_tokens_and_copy():
     assert "juegosysorteos.gob.mx" not in html and "Línea de la Vida" not in html and 'id="legal"' not in html
     assert "Paper trading / estimaciones, no garantía." in app
     assert "nav-ia" not in html and "aria-label" in html
-    for hex_ in ("#000000", "#0d0d0d", "#FF1179", "#06AAC4", "#3C85F7", "#F5B942", "#e6ebf2"):
+    for hex_ in ("#000000", "#0d0d0d", "#D4FF3A", "#FF8A3D", "#E8E8E8", "#F5B942", "#e6ebf2"):   # paleta Pizarra (dic-2026)
         assert hex_ in css
     for gone in ("#2A1E4D", "#5A3B8C", "#8B7CC7", "#C9C2E3", "#3A2A66"):
         assert gone not in css
-    assert "--bg:#000000" in css and "--acc:#FF1179" in css
+    assert "--bg:#000000" in css and "--acc:#D4FF3A" in css
     assert "sp-card" in css and "sp-draw" in css and "background:#111" in css
     assert 'class="sp-card"' in html and "No Risk No Money" in html and "sp-tag" not in html
     assert "function marketBlocks" in app and "ob-pk" in app and "mkb-tog" in app
