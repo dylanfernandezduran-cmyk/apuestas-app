@@ -47,17 +47,15 @@ def test_pick_state_thresholds():
     assert CORE.pick_state(1, 0.02, "baja", 5) == "LEAN"
     assert CORE.pick_state(0.5, 0.01, "Alta", 3) == "LEAN"
     assert CORE.pick_state(4, 0.004, "Alta", 2) == "PASS"
-    assert CORE.pick_state(8, 0.10, "Alta", 12) == "REVISAR"
+    assert CORE.pick_state(8, 0.10, "Alta", 12) == "PICK"        # la divergencia ya no bloquea
 
-def test_divergence_high_sets_revisar():
+def test_divergence_high_is_info_only():
     c = dict(status="PICK", ev=8, edge=12, p=0.6, p_model=0.7, p_nv=0.55, divergence=12, divergence_high=True)
     M.apply_confidence([c], dict(level="Alta"))
-    assert c["status"] == "REVISAR"
-    assert c.get("flag") == "Divergencia alta"
-    # PASS with high gap also becomes REVISAR
+    assert c["status"] == "PICK" and "informativo" in c.get("flag", "")
     p = dict(status="PASS", ev=-1, edge=0.5, divergence=15, divergence_high=True)
     M.apply_confidence([p], dict(level="Media"))
-    assert p["status"] == "REVISAR"
+    assert p["status"] == "PASS"
 
 
 # ---- detector sobre datos de muestra (spec §6 y §8)
@@ -150,7 +148,7 @@ def test_core_js_matches_python():
     assert abs(jsout["pFinalClamp"] - CORE.p_final(0.90, 0.50, 100)) < 1e-9
     assert jsout["statePick"] == CORE.pick_state(1, 0.02, "Media", 5) == "PICK"
     assert jsout["statePass"] == CORE.pick_state(4, 0.004, "Alta", 2) == "PASS"
-    assert jsout["stateRev"] == "REVISAR"
+    assert jsout["stateRev"] == CORE.pick_state(8, 0.10, "Alta", 12) == "PICK"
     pl = CORE.parlay([{"odds": -110, "pModel": 0.55}, {"odds": 120, "pModel": 0.48}])
     assert jsout["parlay"]["american"] == pl["american"]
     assert abs(jsout["parlay"]["evCap"] - pl["evCap"]) < 1e-9

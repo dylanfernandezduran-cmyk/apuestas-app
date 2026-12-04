@@ -273,12 +273,12 @@ def confidence(model, odds, flags, family):
     reasons = []
     if s < 0.45: reasons.append("muestra pequeña (pocos juegos en la temporada)")
     if odds and odds.get("nv", {}).get("ml"):
+        # hay precio de mercado para contrastar. La divergencia modelo vs mercado ya NO resta confianza:
+        # el modelo predice peor que el mercado, así que discrepar de él no dice nada del pick
+        score += 1
         nv = odds["nv"]["ml"]
-        gap = abs(model["p_home"] - nv.get("home", model["p_home"]))
-        if gap <= 0.08: score += 1
-        elif gap > DIVERGENCE_HIGH:
-            score -= 1 if gap <= 0.15 else 2
-            reasons.append("Divergencia alta (modelo vs mercado s/vig > 10 pp)")
+        if abs(model["p_home"] - nv.get("home", model["p_home"])) > DIVERGENCE_HIGH:
+            reasons.append("Aviso: el modelo crudo difiere > 10 pp del mercado (informativo, no resta)")
     else:
         reasons.append("sin línea de mercado para contrastar")
         score -= 1
@@ -293,12 +293,11 @@ STATUS_META = {
 }
 
 def rank_key(c):
-    """Orden: sin divergencia alta primero, luego mayor EV (al precio pagado), luego confianza, luego edge."""
+    """Orden: mayor EV (al precio pagado), luego confianza, luego edge. (La divergencia del modelo ya no castiga.)"""
     ev = c.get("ev") if c.get("ev") is not None else -999
     cw = CONF_RANK.get(c.get("conf_level") or "Baja", 0)
-    div = 1 if c.get("divergence_high") else 0
     edge = c.get("edge") if c.get("edge") is not None else -99
-    return (div, -ev, -cw, -edge)
+    return (-ev, -cw, -edge)
 
 def decide(cands, model, home_name, away_name):
     """Lean siempre presente. PASS sólo si no hay edge. Orden por EV y confianza, no por edge crudo."""
@@ -340,6 +339,7 @@ def apply_confidence(cands, conf):
             c["downgraded_reason"] = "Divergencia alta"
         else:
             c["edge_display"] = c.get("edge")
+            if c.get("divergence_high"): c["flag"] = "Divergencia alta (informativo: el modelo crudo difiere > 10 pp del mercado)"
             if c.get("status") == "PICK" and (lvl or "").lower() == "baja":
                 c["status"] = "LEAN"
                 c["downgraded"] = True

@@ -46,8 +46,8 @@ def p_final(p_model, p_market, n_games, max_w=MAX_W, n0=N0, max_gap=MAX_GAP):
 
 def pick_state(edge, ev_val, conf, gap_pp):
     conf_l = (conf or "").lower()
-    if gap_pp is not None and gap_pp > DIVERGENCE_MAX_PP:
-        return "REVISAR"
+    # la divergencia del modelo crudo vs mercado ya NO bloquea (el modelo predice peor que el mercado y está recortado a ±3 pp):
+    # se muestra como aviso informativo (gap_pp se conserva por compatibilidad)
     # el estado sale del EV al precio pagado (ev_val en fracción), no del edge del modelo
     if edge is None or ev_val is None:
         return "PASS"

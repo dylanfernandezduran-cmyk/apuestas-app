@@ -176,8 +176,7 @@ def _tennis(mdl, odds, g):
 def _pick_cons(picks):
     """Picks accionables -> {mercado: (lado, línea)}. Si quality ya decidió, SOLO el pick publicado (nunca un EV contrario)."""
     if not picks: return {}
-    if "official" in picks: ok = list(picks["official"])          # modo estricto: la predicción se alinea sólo con los picks oficiales
-    elif "published" in picks:
+    if "published" in picks:
         # fuente única post-filtro: el lean publicado (mismo mercado/lado/línea que se registra)
         ok = []
         lean = picks.get("lean")

@@ -116,6 +116,9 @@ Cada juego (pre-juego) tiene una sección **Probabilidades** con todos los resul
 - **Candados del récord:** momios más largos que +150 (−28% ROI) o más caros que −200 (−19%) y ML de NFL (4-19) no se publican.
 - **Pick congelado:** una vez registrado se califica a esa línea/cuota; ya no se invierte, cancela ni re-alinea (`close_line`/`close_odds` guardan la última cuota vista). `NRNM_FREEZE=0` regresa al modo anterior.
 - **CLV** (`clv`, en pp) = prob. sin vig de Pinnacle al cierre − prob. implícita de la cuota registrada. Se calcula al calificar (y una vez para lo ya calificado) y se muestra en Rendimiento y en el récord con el % de picks que le ganó al cierre. Es la métrica para saber si hay ventaja real; el % de acierto con <1000 picks es casi puro ruido.
+- **Contexto (antes sólo en el modo estricto, que se quitó):** no se publica si un jugador clave está en duda (cuestionable/dudoso/día a día; un OUT confirmado no bloquea porque ya está en el precio) ni MLB sin abridores confirmados. Lesiones/descanso/clima no se suman a la probabilidad: Pinnacle ya los trae en su precio y sumarlos sería contarlos dos veces.
+- **Divergencia:** si el modelo crudo difiere > 10 pp del mercado se muestra como aviso; ya no bloquea ni baja la confianza.
+- **Sin modelo, sin registro:** los resultados de puro mercado (hándicap/total de sets de tenis) ya no se registran como sugerencias.
 - Umbrales por variable de entorno: `NRNM_MAX_GAP`, `NRNM_EV_PICK`, `NRNM_EV_LEAN`, `NRNM_PRICE_MIN`, `NRNM_PRICE_MAX`, `NRNM_FREEZE`.
 - No considera lesiones, descanso ni clima en la probabilidad (se muestran como información).
 

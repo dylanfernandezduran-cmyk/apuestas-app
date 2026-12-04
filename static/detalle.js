@@ -97,7 +97,6 @@ function dMiPickBooks(d){
 }
 function dPicks(d){
   const p=d.picks, g=d.game; if(!p) return '';
-  if(p.strict) return dPicksStrict(d);
   const l=p.lean, c=p.confidence, st=STATUS[p.status]||STATUS.PASS;
   const rr=recFor(mktKey(l),l.side,l.line);
   const gb = rr ? (rr.status==='PENDIENTE'&&g.state==='in' ? (provBadge(PROV,rr.market,rr.selection)||gradeBadge(rr,true)) : gradeBadge(rr,true)) : '';
@@ -127,30 +126,6 @@ function dPicks(d){
   return ds('picks','Mejores picks',main+list,{right:tag2('ESTIMACIÓN','mod'), info:why});
 }
 
-// ---- 2. Mejores picks (estricto: máx. 1 pick oficial por juego, coherente con la Predicción NRNM; lo demás sólo «También considerado»)
-const SCP = {edge:'Edge',prob:'Prob.',señales:'Señales',confianza:'Confianza',contexto:'Contexto'};
-function dPicksStrict(d){
-  const p=d.picks, g=d.game; if(!p) return '';
-  const c=p.confidence, off=p.official||[], cons=p.considered||[];
-  const cell=(k,v,cls='')=>`<div class="pc"><small>${k}</small><b class="mono ${cls}">${v}</b></div>`;
-  const parts=x=>x.score_parts?`<div class="scp">${Object.entries(x.score_parts).map(([k,v])=>`<span>${SCP[k]||k} <b class="mono">${Math.round(v)}</b></span>`).join('')}</div>`:'';
-  const sigL=x=>x.signals&&x.signals.verdict&&x.signals.verdict!=='sin_dato' ? `<div class="sgl"><span class="${({a_favor:'k-t',en_contra:'k-p',mixto:'k-a'})[x.signals.verdict]||'mut'}">●</span> ${esc((VERD[x.signals.verdict]||[])[1]||'')}${x.signals.best?` · mejor precio <b class="mono">${esc(x.signals.best.price_txt)}</b> en ${esc(x.signals.best.book)}`:''}</div>` : '';
-  const card=(x,i)=>{ const rr=recFor(mktKey(x),x.side,x.line);
-    const gb = rr ? (rr.status==='PENDIENTE'&&g.state==='in' ? (provBadge(PROV,rr.market,rr.selection)||gradeBadge(rr,true)) : gradeBadge(rr,true)) : '';
-    return `<div class="mp2 hot"><div class="mph"><span class="mpk k-p">${i?'2.º PICK OFICIAL':'PICK OFICIAL'}</span><span class="scb mono">${x.score}/100</span>${gb}</div>
-    <div class="mpl">${esc(x.label)}</div><div class="pcs">${[cell('Cuota',esc(x.price_txt||SD)),cell('Prob. final',pct(x.p_final,0)),cell('Ventaja',(v=>v==null?SD:sg(v)+' pp')(vtgPP(x.p_final,x.price)),vtgPP(x.p_final,x.price)>0?'k-t':'k-p'),cell('Confianza',esc(confLbl(c,p,x)))].join('')}</div>
-    ${parts(x)}${sigL(x)}${g.state==='pre'?`<div class="tkrow">${tkBtn(tkLegFromCand(g,Object.assign({official:true},x)))}</div>`:''}</div>`; };
-  const l=p.lean;
-  const none = `<div class="mp2"><div class="mph"><span class="mpk mut">SIN PICK OFICIAL</span></div><div class="mpl">Ningún mercado pasa el filtro estricto</div>
-    <div class="sub">${l&&l.why_not&&l.why_not.length?'Mejor opción: <b>'+esc(l.label)+'</b> — no pasa por: '+esc(l.why_not.join(' · '))+'.':'Sin ventaja suficiente o sin línea.'}</div></div>`;
-  const crow=x=>`<div class="cr2"><div class="cl"><b>${esc(shortLbl(x.label,g))}</b><span class="mt">${esc(x.price_txt||SD)} · ${x.score??'—'}/100${x.why_not&&x.why_not.length?' · '+esc(x.why_not[0]):''}</span></div><div class="cp mono">${pct(x.p_final,0)}</div><div class="ce mono ${x.edge>0?'k-t':'mut'}">${x.edge==null?'':sg(x.edge)}</div>${g.state==='pre'?tkBtn(tkLegFromCand(g,Object.assign({official:false},x)),'+'):''}</div>`;
-  const alt = cons.length ? `<div class="gp"><div class="tg" role="button" tabindex="0">También considerado (${cons.length}) · no recomendado</div><div class="sg"><div class="cl2">${cons.map(crow).join('')}</div></div></div>` : '';
-  const S=p.strict||{};
-  const why=[`Pick oficial = pasa TODOS los filtros: edge ≥ ${S.edge_min??2} pp, prob. final ≥ ${Math.round((S.p_min??.55)*100)}%, señales de mercado no en contra, sin jugador clave en duda, puntaje ≥ ${S.score_min??60}/100, y coincide con la Predicción NRNM. Máximo 1 por juego (2 sólo si son de otro mercado y ambos ≥ ${S.second_min??75}/100).`,
-    'Puntaje 0-100: edge 35 · prob. 25 · señales (RLM / dinero vs tickets) 15 · confianza (muestra, modelo vs mercado, lesiones, abridores) 15 · contexto (clima/datos críticos) 10. Forma, H2H, descanso y localía entran vía las calificaciones del modelo.',
-    c&&c.reasons&&c.reasons.length?'Confianza: '+esc(c.reasons.join(' · '))+'.':''].filter(Boolean).join(' ');
-  return ds('picks','Pick oficial',(off.length?off.map(card).join(''):none)+alt,{right:tag2('ESTRICTO','mod'), info:why});
-}
 // ---- 3. Probabilidades
 function dProb(d){
   const P=d.probs, g=d.game; if(!P||!P.markets||!P.markets.length) return '';
