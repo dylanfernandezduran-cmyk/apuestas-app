@@ -771,7 +771,7 @@ def policy_block(cand):
     return None
 
 
-def publish_reason(cand, analysis, conf, status):
+def publish_reason(cand, analysis, conf, status, ctx=None):
     """None si se puede publicar; si no, motivo en español."""
     ev = cand.get("ev") if cand else None
     level = (conf or {}).get("level") if isinstance(conf, dict) else conf
@@ -779,8 +779,14 @@ def publish_reason(cand, analysis, conf, status):
         return "sin candidato alineado con la predicción (pFinal)"
     if cand.get("blocked"):
         return cand["blocked"]
-    if status == "REVISAR" or cand.get("status") == "REVISAR" or cand.get("divergence_high"):
-        return "REVISAR (divergencia modelo vs mercado > 10 pp)"
+    if status == "REVISAR" or cand.get("status") == "REVISAR":
+        return "REVISAR"
+    ctx = ctx or {}
+    if ctx.get("key_doubt"):
+        names = ", ".join((ctx.get("key_doubt_names") or [])[:3])
+        return f"jugador clave en duda{': ' + names if names else ''} (se espera a que se confirme)"
+    if ctx.get("critical_missing"):
+        return ctx["critical_missing"]
     if ev is None:
         return "EV: sin dato (no se publica sin valor esperado)"
     if ev <= 0:
@@ -863,7 +869,7 @@ def apply(out):
             lean = None
         status = "REVISAR" if raw_status == "REVISAR" else "PASS"
     else:
-        reason = publish_reason(cand, analysis, conf, raw_status or cand.get("status"))
+        reason = publish_reason(cand, analysis, conf, raw_status or cand.get("status"), picks.get("ctx"))
         if reason is None:
             # capa de récord (conservadora): segmentos significativamente negativos se bloquean
             reason = _learn_reason(cand, analysis, conf, pred)

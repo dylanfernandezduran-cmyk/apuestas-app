@@ -224,7 +224,7 @@ async function viewSports(){
     document.querySelectorAll('#sp-today [data-gid]').forEach(el=>{
       const r=map[el.dataset.gid]; if(!r) return;
       const tag=el.querySelector('.pick-tag'); if(!tag) return;
-      if(r.status==='REVISAR'||(r.lean&&r.lean.divergence_high)) tag.innerHTML='<span class="divf">Divergencia alta</span>';
+      if(r.status==='REVISAR') tag.innerHTML='<span class="divf">Divergencia alta</span>';
       else if(r.status==='PICK'||r.status==='LEAN') tag.innerHTML=badgeSt(r.status)+' '+esc((r.lean&&r.lean.label)||'');
     });
   }).catch(()=>{});
@@ -743,7 +743,7 @@ async function viewPicks(scope){
   const tabs=[['hoy','Hoy'],['manana','Mañana'],['72h','72 h'],['alta','Alta confianza']];
   const t=`<div class="pills">${tabs.map(([k,l])=>`<a class="pill ${k===scope?'on':''}" href="#/picks/${k}">${l}</a>`).join('')}</div>`;
   const withOdds=published.filter(r=>r.has_odds&&r.status!=='PASS'&&r.status!=='REVISAR');
-  const card=r=>{ const l=r.lean||{}, g=r.game, rev=r.status==='REVISAR'||l.divergence_high;
+  const card=r=>{ const l=r.lean||{}, g=r.game, rev=r.status==='REVISAR';
     const cap=capasOf(r), evv=evPct(l), stak=stakeLabel(l,BK());
     const conf=(r.confidence&&r.confidence.level)||l.conf_level;
     const href=`#/juego/${encodeURIComponent(g.league)}/${g.id}`;
@@ -761,7 +761,7 @@ async function viewPicks(scope){
       ${l.price!=null&&r.has_odds?`<div class="tkrow">${tkBtn(tkLegFromCand(g,Object.assign({official:r.status==='PICK'},l)),'Agregar al ticket')}</div>`:''}</div>
       <div class="pk-ev ${evv>0?'pos':evv<0?'neg':'mut'}">${evTxt}</div></a>`; };
   const featOf=()=>{
-    const pool=published.filter(r=>r.has_odds&&r.status!=='REVISAR'&&r.status!=='PASS'&&r.status!=='SIN_LINEA'&&!(r.lean&&r.lean.divergence_high));
+    const pool=published.filter(r=>r.has_odds&&r.status!=='REVISAR'&&r.status!=='PASS'&&r.status!=='SIN_LINEA');
     if(!pool.length) return '';
     const r=pool[0]; // ya vienen ordenados por EV y confianza
     const l=r.lean||{}, g=r.game, cap=capasOf(r), evv=evPct(l), stak=stakeLabel(l,BK());
@@ -941,13 +941,13 @@ function viewInfo(){
   <details class="card kv" open><summary>Probabilidad final</summary>
     <p>pFinal = w · modelo recortado + (1−w) · Pinnacle s/vig (si Pinnacle no tiene ese mercado/línea, consenso). El peso w crece con los juegos de muestra (n0 = 100) y no supera el 50%. El modelo se recorta a ±3 pp del mercado. El pick queda CONGELADO al registrarse: se califica a esa línea y cuota, ya no se invierte ni se cancela. El CLV compara esa cuota contra el cierre sin vig de Pinnacle.</p></details>
   <details class="card kv"><summary>Edge y EV</summary>
-    <p>Ventaja = probabilidad final NRNM − probabilidad implícita de la cuota (con vig), en pp; tiene el mismo signo que el EV. Edge interno (filtros) = probabilidad final − probabilidad sin vig. El EV se calcula con el precio real (p · momio decimal − 1) y es lo que aparece en las tarjetas. Los picks se ordenan por EV y confianza, no por edge. El precio es la MEJOR cuota entre las casas a la misma línea. Estados: PICK (EV ≥ +2% a ese precio, confianza media o alta), LEAN (EV ≥ +0.5%), PASS, REVISAR (divergencia de más de 10 pp entre modelo y mercado). Bloqueados por el récord: momios más largos que +150, más caros que −200 y ML de NFL.</p></details>
+    <p>Ventaja = probabilidad final NRNM − probabilidad implícita de la cuota (con vig), en pp; tiene el mismo signo que el EV. Edge interno (filtros) = probabilidad final − probabilidad sin vig. El EV se calcula con el precio real (p · momio decimal − 1) y es lo que aparece en las tarjetas. Los picks se ordenan por EV y confianza, no por edge. El precio es la MEJOR cuota entre las casas a la misma línea. Estados: PICK (EV ≥ +2% a ese precio, confianza media o alta), LEAN (EV ≥ +0.5%), PASS. Una divergencia grande entre el modelo crudo y el mercado sólo se muestra como aviso, ya no bloquea. Bloqueados: momios más largos que +150, más caros que −200, ML de NFL, juegos con un jugador clave en duda (cuestionable/dudoso, hasta que se confirme) y MLB sin abridor confirmado.</p></details>
   <details class="card kv"><summary>Casas y consenso</summary>
     <p>Se muestra el mejor precio disponible y el EV en cada casa («compra el mejor»). Fuentes públicas: ESPN, Action Network, Pinnacle, MLB StatsAPI y Open-Meteo, más el historial propio de líneas. Sin llave de API de pago. Si una casa no cotiza, se indica que no hay dato.</p></details>
   <details class="card kv"><summary>RLM y dinero</summary>
     <p>STEAM: el consenso se mueve ≥ 3 pp, al menos 3 casas en la misma dirección (≥ 2 pp) en una ventana de 180 min. RLM: el consenso de ese lado sube ≥ 3 pp y el % de tickets de ese lado es ≤ 45% (el público está del otro lado). Si no hay % de tickets, no se etiqueta RLM. CASA REZAGADA: una casa queda ≥ 2 pp de implícita peor/mejor que la mediana (precio mejor que el consenso). Solo se listan movimientos de 3 pp o más.</p></details>
   <details class="card kv"><summary>Confianza</summary>
-    <p>La confianza (Alta / Media / Baja) combina tamaño de muestra, divergencia frente al mercado, lesiones clave y si hay abridores confirmados. Stake: ¼ Kelly, tope 2% del bankroll por pick y 8% de exposición diaria; si EV ≤ 0, «no apostar». 1u = 1% del bankroll (configurable). Evitar piernas correlacionadas del mismo juego. Los tickets se califican solos con el marcador final.</p></details>
+    <p>La confianza (Alta / Media / Baja) combina tamaño de muestra, si hay precio de mercado, lesiones clave y si hay abridores confirmados. Stake: ¼ Kelly, tope 2% del bankroll por pick y 8% de exposición diaria; si EV ≤ 0, «no apostar». 1u = 1% del bankroll (configurable). Evitar piernas correlacionadas del mismo juego. Los tickets se califican solos con el marcador final.</p></details>
   <div class="card" style="border-color:var(--amb);margin-top:12px"><b>Límite del modelo.</b> El modelo no ve lesiones de último minuto ni descansos. Un pick en REVISAR no se promociona: hay que esperar o no apostar.</div>
   <p class="fine ctr metodo-note">Paper trading / estimaciones, no garantía.</p>`;
 }

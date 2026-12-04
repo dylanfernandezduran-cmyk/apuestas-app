@@ -86,3 +86,19 @@ def test_clv_futbol_1x2_incluye_empate(db):
     ps = [am_to_prob(x) for x in (150, 230, 190)]
     assert abs(v - round((ps[0] / sum(ps) - am_to_prob(160)) * 100, 2)) < 1e-9
     assert v < 1      # sin el empate salía ~+17 pp
+
+def test_jugador_en_duda_y_abridor_sin_confirmar_no_se_publican():
+    from server.data import _is_doubt
+    assert _is_doubt("Questionable") and _is_doubt("Day-To-Day") and _is_doubt("Doubtful")
+    assert not _is_doubt("Out") and not _is_doubt("Probable")       # el OUT ya está en el precio de Pinnacle
+    c = _c(price=-110); c["ev"] = 3.0
+    ok = dict(n_present=6, n_agree=6)
+    assert Q.publish_reason(c, ok, dict(level="Alta"), "PICK", dict(key_doubt=True, key_doubt_names=["J. Doe (Questionable)"])).startswith("jugador clave en duda")
+    assert Q.publish_reason(c, ok, dict(level="Alta"), "PICK", dict(critical_missing="abridor de MLB sin confirmar")) == "abridor de MLB sin confirmar"
+    assert Q.publish_reason(c, ok, dict(level="Alta"), "PICK", {}) is None
+
+def test_no_se_registran_resultados_sin_modelo(db):
+    a = analysis()
+    a["probs"]["markets"].append(dict(key="sspread", title="Hándicap de sets", unit=None, outcomes=[dict(key="sspread.home", side="home", p_model=None, p_final=None, p_nv=.6, p_pin=.6, edge=None, best=dict(price=-150, book="Pinnacle"), clipped=False, label="Utah -1.5 sets", line=-1.5)]))
+    R.record_analysis(a, now=NOW)
+    assert all(r["basis"] == "modelo" and r["market"] != "sspread" for r in R.game_rows("nba", "1"))

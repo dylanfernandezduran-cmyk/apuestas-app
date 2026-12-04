@@ -156,22 +156,6 @@ def test_summary_and_filters(db):
     assert R.summary(sport="tenis")["graded"] == 1 and R.summary(sport="tenis")["win_pct"] == 100.0
     assert len(R.query(limit=50)) == 5 and len(R.query(sport="nba", typ="suggestion")) == 2
 
-# ---------------- modo estricto (NRNM_STRICT=1): las piezas siguen funcionando aunque esté apagado por defecto
-def test_strict_mode_records_only_official_and_cancels(db, unfrozen):
-    a = analysis(); a["picks"]["official"] = [a["picks"]["lean"]]
-    R.record_analysis(a, now=NOW)
-    rows = R.game_rows("nba", "1")
-    assert len(rows) == 1 and rows[0]["market"] == "ml" and rows[0]["type"] == "main"
-    b = analysis(); b["picks"]["official"] = []
-    assert R.record_analysis(b, now=NOW + 60) == 0
-    assert all((r["status"], r["state"]) == ("ANULADO", "CANCELADO") for r in R.game_rows("nba", "1"))
-
-def test_strict_flag_off_by_default():
-    from server import strict as ST
-    import os
-    assert ST.ENABLED == (os.environ.get("NRNM_STRICT", "0") == "1") and os.environ.get("NRNM_STRICT") != "1"
-
-
 def test_retiro_ml_con_ganador_real():
     from server import grading as G
     comp = dict(status=dict(type=dict(name="STATUS_RETIRED", state="post", detail="Retired")),

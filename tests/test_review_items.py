@@ -42,15 +42,14 @@ def test_nfl_qb_out_ignores_coachs_decision():
     r = D.nfl_qb_out("1", "2", inj, lead)
     assert not r["applied"] and r["extra_margin"] == 0
 
-def test_cand_marks_high_divergence_and_apply_demotes_pick():
+def test_cand_marks_high_divergence_as_info_only():
+    # el modelo crudo difiere 17 pp: se marca como aviso, pero ya no bloquea ni degrada (el modelo predice peor que el mercado)
     c = M._cand("ML", "home", "Vikings ML", +164, 0.55, 0.38, 0.5)
     assert c["divergence_high"] is True and c["divergence"] > 10
+    assert abs(c["p_model"] - 0.41) < 1e-9                       # recortado a mercado + 3 pp
     c["status"] = "PICK"
     M.apply_confidence([c], dict(level="Alta"))
-    assert c["status"] == "REVISAR" and c.get("downgraded") and c.get("flag") == "Divergencia alta"
-    assert c["edge_display"] is None
-    # no se promociona a PICK aunque la confianza sea Alta
-    assert c["status"] != "PICK"
+    assert c["status"] == "PICK" and "informativo" in c.get("flag", "")
 
 def test_no_divergence_keeps_pick_when_confidence_ok():
     c = M._cand("ML", "home", "Home ML", -110, 0.54, 0.52, 0.5)
@@ -64,7 +63,7 @@ def test_rank_by_ev_and_confidence_not_raw_edge():
     b = dict(ev=5.0, edge=3, conf_level="Media", divergence_high=False)
     c = dict(ev=20.0, edge=15, conf_level="Alta", divergence_high=True)
     s = sorted([a, b, c], key=M.rank_key)
-    assert s[0] is b and s[1] is a and s[2] is c
+    assert s[0] is c and s[1] is b and s[2] is a                 # por EV; la divergencia ya no castiga
 
 def test_clv_positive_when_close_shortens():
     # apertura +164 (dec 2.64), cierre +140 (dec 2.40) → positivo

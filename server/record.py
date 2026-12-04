@@ -100,8 +100,9 @@ def extract(a, now=None):
     out = []
     def mk(**kw):
         r = dict(base); r.update(kw); return r
-    if "official" not in a["picks"]:
-        # modo normal: 1 principal (si el filtro de calidad lo publicó) + sugerencias coherentes con la predicción
+    if True:
+        # 1 principal (si el filtro de calidad lo publicó) + sugerencias coherentes con la predicción.
+        # Sólo picks con modelo: los resultados que son puro mercado (p. ej. sets de tenis) ya no se registran.
         pk = a["picks"]
         lean = pk.get("lean")
         pred = a.get("pred")
@@ -138,28 +139,20 @@ def extract(a, now=None):
             if not _coherent(c): continue
             out.append(mk(market=MKT[c["market"]], selection=c["side"], line=c.get("line"), label=c["label"], odds=c.get("price"), book=((c.get("book") or book) if c.get("price") is not None else None),
                           p_model=c.get("p_model"), p_final=c.get("p_final"), p_nv=c.get("p_nv"), edge=c.get("edge"), basis="modelo", type="suggestion"))
-        # sugerencias 2 (legado / sin filtro): briefs del mercado, sólo si no se filtró calidad y son coherentes
+        # sugerencias 2 (legado / sin filtro): briefs, sólo si no se filtró calidad, son coherentes y TIENEN modelo
+        # (los resultados de puro mercado, p. ej. hándicap/total de sets de tenis, ya no se registran: no hay ventaja que medir)
         if "published" not in pk:
             from . import probs as PR
             for b in PR.brief(a.get("probs")):
-                if not b.get("side") or not b.get("market"): continue
+                if not b.get("side") or not b.get("market") or b.get("p_model") is None: continue
                 best = b.get("best") or {}
                 row = dict(market=b["market"], side=b["side"], line=b.get("line"), status="LEAN")
                 if pred and not _coherent(row): continue
                 out.append(mk(market=b["market"], selection=b["side"], line=b.get("line"), label=b["label"], odds=best.get("price"), book=best.get("book"),
                               p_model=b.get("p_model"), p_final=b.get("p_final"), p_nv=b.get("p_nv"), edge=b.get("edge"),
-                              basis=("modelo" if b.get("p_model") is not None else "mercado"), type="suggestion"))
+                              basis="modelo", type="suggestion"))
         _stamp_conf_ev(out, a)
         return out
-    # modo estricto (NRNM_STRICT=1): sólo los picks OFICIALES (máx. 2 por juego)
-    for i, c in enumerate(a["picks"].get("official") or []):
-        if not MKT.get(c.get("market")) or not c.get("side"): continue
-        out.append(mk(market=MKT[c["market"]], selection=c["side"], line=c.get("line"), label=c["label"], odds=c.get("price"),
-                      book=((c.get("book") or book) if c.get("price") is not None else None), p_model=c.get("p_model"), p_final=c.get("p_final"), p_nv=c.get("p_nv"),
-                      edge=c.get("edge"), basis="modelo", type="main" if i == 0 else "suggestion",
-                      ev=c.get("ev"), conf_level=(a["picks"].get("confidence") or {}).get("level")))
-    _stamp_conf_ev(out, a)
-    return out
 
 def _stamp_conf_ev(rows, a):
     pk = ((a or {}).get("picks") or {})
@@ -200,10 +193,6 @@ def record_analysis(a, now=None):
         try: reconcile(rows, now, pred=(a or {}).get("pred"))
         except Exception: pass
         n = record_rows(rows)
-    elif a and (a.get("picks") or {}).get("official") is not None and pre and key:
-        # modo estricto: sin oficiales se cancelan los pendientes de este juego
-        try: reconcile([], now, key=key)
-        except Exception: pass
     if pre and key and a:
         try: enforce_pred(a.get("pred"), key, now, sport=g.get("sport"))
         except Exception: pass

@@ -218,12 +218,10 @@ async def tennis_detail(league, mid):
         lab = "Heurística por puntos de ranking (logística sobre ln de puntos)" + (" · ranking imputado" if mdl.get("imputed") else "")
         res["model"] = dict(kind="ranking", p_home=mdl["p_home"], p_away=mdl["p_away"], w_model=(M.blend_weight(mdl) if odds else None), label=lab, imputed=bool(mdl.get("imputed")))
         res["picks"] = dict(lean=dec["lean"], status=dec["status"], candidates=dec["candidates"], confidence=conf)
-        if ST.ENABLED: ST.apply(res["picks"], {})
         from . import quality as Q
         p_view = Q.pfinal_view(dec["candidates"], mdl, odds, "tennis")
         res["p_view"] = p_view
         res["pred"] = PRED.build(g, mdl, odds, "tennis", picks=None, p_view=p_view)
-        if ST.ENABLED: ST.finalize(res["picks"], res["pred"])
         Q.finalize(res, mdl, odds, "tennis", game=g)
     else:
         res["model"] = None
@@ -478,13 +476,15 @@ async def _analyze(league, eid):
         if game["state"] == "pre": out["probs"] = PR.build(game, None, odds, mk)
         return out
     # lesionados clave (líderes de equipo en lista)
-    key = False; key_names = []
+    key = False; key_names = []; doubt_names = []
     for tid in (H["id"], A["id"]):
         ids = {l["id"]: l for l in lead.get(tid, [])}
         for i in inj.get(tid, []):
             if i["id"] in ids and i["status"] and i["status"].lower() not in ("probable",):
                 key = True; key_names.append(f"{i['name']} ({i['status']})")
-    flags = dict(key_injury=key, pitchers_known=bool(pitchers and pitchers.get("home") and pitchers.get("away")))
+                if _is_doubt(i["status"]): doubt_names.append(f"{i['name']} ({i['status']})")
+    flags = dict(key_injury=key, key_doubt=bool(doubt_names), key_doubt_names=doubt_names,
+                 pitchers_known=bool(pitchers and pitchers.get("home") and pitchers.get("away")))
     mout = dict(kind=mdl["kind"], p_home=mdl["p_home"], p_draw=mdl.get("p_draw"), p_away=mdl["p_away"], exp_total=mdl.get("exp_total"), exp_margin=mdl.get("mu"),
                 sample=mdl["sample"], n_home=mdl["n_home"], n_away=mdl["n_away"], w_model=M.blend_weight(mdl), hfa=mdl.get("hfa"),
                 lam_home=mdl.get("lam_home"), lam_away=mdl.get("lam_away"), pitcher_adj=extra if league == "mlb" else None,
@@ -522,14 +522,14 @@ async def _analyze(league, eid):
         out["picks"] = dict(lean=dec["lean"], status=dec["status"], candidates=dec["candidates"], confidence=conf)
         wx = game.get("weather") or {}
         crit = "abridor de MLB sin confirmar" if league == "mlb" and not flags["pitchers_known"] else None
-        if ST.ENABLED: ST.apply(out["picks"], dict(key_injury=flags["key_injury"], critical_missing=crit, windy=(wx.get("gust") or 0) >= 25))
+        # candados de contexto (antes sólo en el modo estricto): jugador clave en duda / abridor de MLB sin confirmar
+        out["picks"]["ctx"] = dict(key_doubt=flags.get("key_doubt"), key_doubt_names=flags.get("key_doubt_names") or [], critical_missing=crit)
         from . import quality as Q
         p_view = Q.pfinal_view(out["picks"]["candidates"], mdl, odds, fam)
         out["p_view"] = p_view
         cor = out.pop("_cor", None)
         out["pred"] = PRED.build(game, mdl_cal, odds, fam, cor, picks=None, p_view=p_view)
         out["official"] = OFF.summary(mdl, mdl_cal, cal_info, out["picks"]["candidates"], M.blend_weight(mdl))
-        if ST.ENABLED: ST.finalize(out["picks"], out["pred"])
         Q.finalize(out, mdl_cal, odds, fam, corners=cor, game=game)
         out["probs"] = PR.build(game, mdl, odds, mk, off=OFF.lookup(out["picks"]["candidates"], mdl_cal, fam))
     else:
@@ -544,10 +544,15 @@ def _ats(summ):
         if recs: out.append(dict(team=t["team"].get("displayName"), records=[{k: r.get(k) for k in ("type", "summary", "displayValue")} for r in recs]))
     return out
 
+def _is_doubt(status):
+    """En duda = puede o no jugar (cuestionable, dudoso, día a día, decisión de último minuto). Un OUT confirmado no:
+    ese ya lo trae el precio de Pinnacle; la duda es justo lo que el mercado todavía no sabe."""
+    s = (status or "").lower()
+    return any(k in s for k in ("questionable", "doubtful", "day-to-day", "day to day", "game time", "gtd", "cuestionable", "dudoso", "día a día"))
+
 # ------------------------------------------------------------------ picks del día
 _picks_cache = {}
 
-from . import strict as ST
 
 def _pred_brief(p):
     if not p: return None
@@ -583,7 +588,7 @@ async def picks(scope="24h"):
         except Exception:
             ap = dict(approved=False, reason=None)
         return dict(game=a["game"], lean=p["lean"], approved=bool(ap.get("approved")), block_reason=ap.get("reason"), status=p["status"], confidence=p["confidence"], has_odds=bool(a.get("odds")),
-                    official=p.get("official") or [], considered=p.get("considered") or [], strict=("official" in p), pred=_pred_brief(a.get("pred")),
+                    pred=_pred_brief(a.get("pred")),
                     top=[c for c in p["candidates"][:3]], model=a.get("model"), brief=PR.brief(a.get("probs")),
                     published=bool(p.get("published")), discard_reason=p.get("discard_reason"),
                     analysis=p.get("analysis"), suggestions=p.get("suggestions") or [], quality_ok=bool(p.get("quality_ok")))
@@ -596,8 +601,7 @@ async def picks(scope="24h"):
         ev = lean.get("ev") if lean.get("ev") is not None else -999
         conf = (r.get("confidence") or {}).get("level")
         cw = {"Alta": 2, "Media": 1, "Baja": 0}
-        div = 1 if lean.get("divergence_high") else 0
-        return (0 if r.get("published") else 1, pri.get(r["status"], 3), div, -ev, -cw.get(conf, 0))
+        return (0 if r.get("published") else 1, pri.get(r["status"], 3), -ev, -cw.get(conf, 0))
     rs.sort(key=_pr)
     n_pub = sum(1 for r in rs if r.get("published"))
     res = dict(scope=scope, generated=time.time(), n_games=len(games), n_published=n_pub, items=rs, window=[t0.isoformat(), t1.isoformat()])

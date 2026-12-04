@@ -18,7 +18,7 @@ function pFinal(pModel, pMarket, nGames, { maxW = 0.5, n0 = 100, maxGap = 0.03 }
 
 const DIVERGENCE_MAX_PP = 10;
 function pickState({ edge, evVal, conf, gapPP }) {
-  if (gapPP > DIVERGENCE_MAX_PP) return 'REVISAR';            // el modelo probablemente no ve algo
+  // la divergencia (gapPP) ya no bloquea: el modelo está recortado a ±3 pp y predice peor que el mercado
   // el estado sale del EV al precio pagado (evVal en fracción), no del edge del modelo
   if (edge == null || evVal == null) return 'PASS';
   if (evVal >= 0.02 && conf !== 'baja') return 'PICK';
