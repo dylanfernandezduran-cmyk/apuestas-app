@@ -119,6 +119,9 @@ Cada juego (pre-juego) tiene una sección **Probabilidades** con todos los resul
 - **Contexto (antes sólo en el modo estricto, que se quitó):** no se publica si un jugador clave está en duda (cuestionable/dudoso/día a día; un OUT confirmado no bloquea porque ya está en el precio) ni MLB sin abridores confirmados. Lesiones/descanso/clima no se suman a la probabilidad: Pinnacle ya los trae en su precio y sumarlos sería contarlos dos veces.
 - **Divergencia:** si el modelo crudo difiere > 10 pp del mercado se muestra como aviso; ya no bloquea ni baja la confianza.
 - **Sin modelo, sin registro:** los resultados de puro mercado (hándicap/total de sets de tenis) ya no se registran como sugerencias.
+- **1 pick por juego** (dic-2026): CON VALOR si pasa todos los filtros; si no, INCLINACIÓN (se registra en las últimas 3 h y se califica aparte, columna `tier`). Si después aparece un pick con valor, reemplaza a la inclinación. A lo sumo **1 sugerencia segura** por juego: el favorito más probable (−120 a −200, prob. ≥ 57%) coherente con la predicción (`tier='seguro'`). `/api/record` trae `tiers` con el récord de cada nivel.
+- **Movimientos** (`/api/movimientos`, pestaña que reemplaza a Parlays): apertura → ahora en Pinnacle por mercado, cambio de prob. sin vig o de línea, gráfica, % apuestas/dinero, mejor momio por casa, etiquetas FUERTE/RLM/NÚMERO CLAVE y si el movimiento va a favor del pick registrado. Parlays y tickets se quitaron de la interfaz.
+- **Actualización:** el cron de GitHub corría 1-4 veces al día; el job `rearm` de `pages.yml` relanza el workflow ~5 min después de cada corrida (`NRNM_REARM=0` lo apaga).
 - Umbrales por variable de entorno: `NRNM_MAX_GAP`, `NRNM_EV_PICK`, `NRNM_EV_LEAN`, `NRNM_PRICE_MIN`, `NRNM_PRICE_MAX`, `NRNM_FREEZE`.
 - No considera lesiones, descanso ni clima en la probabilidad (se muestran como información).
 

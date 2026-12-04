@@ -1,5 +1,5 @@
 // ------------------------------------------------------------ récord POR DÍA + calendario (pt92u). Día = fecha del juego en hora CDMX (UTC-6).
-const RD = {type:'main', sport:'', conf:'media'};
+const RD = {type:'', tier:'', sport:'', conf:'all'};
 const RD_WD = ['dom','lun','mar','mié','jue','vie','sáb'], RD_MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const rdD = s => { const [y,m,d]=s.split('-').map(Number); return new Date(Date.UTC(y,m-1,d)); };
 const rdS = dt => dt.toISOString().slice(0,10);
@@ -18,7 +18,7 @@ function rdAgg(rows){ let W=0,L=0,P=0,u=0,np=0,pend=0,vd=0;
 const rdN = n => Number.isInteger(n)?n:n.toFixed(1);
 const rdWL = a => a.W+a.L+a.P ? `${rdN(a.W)}-${rdN(a.L)}${a.P?'-'+rdN(a.P):''}` : (a.pending?`${a.pending}⏳`:'—');
 const rdCls = a => a.W>a.L?'up':a.L>a.W?'dn':(a.W+a.L?'eq':'nn');
-function rdTabs(on){ return `<div class="pills rtabs">${[['dia','📅 Día','#/record'],['cal','🗓️ Mes','#/record/cal'],['tk','🎟️ Tickets','#/tickets'],['total','Σ Total','#/record/total'],['info','📚 Método','#/metodo']].map(([k,l,h])=>`<a class="pill ${k===on?'on':''}" href="${h}">${l}</a>`).join('')}</div>`; }
+function rdTabs(on){ return `<div class="pills rtabs">${[['dia','📅 Día','#/record'],['cal','🗓️ Mes','#/record/cal'],['total','Σ Total','#/record/total'],['info','📚 Método','#/metodo']].map(([k,l,h])=>`<a class="pill ${k===on?'on':''}" href="${h}">${l}</a>`).join('')}</div>`; }
 function rdKeep(r){
   if(RD.type && r.type!==RD.type) return false;
   if(RD.sport && r.sport!==RD.sport) return false;
@@ -29,7 +29,7 @@ function rdKeep(r){
 }
 function rdCumPick(d){
   if(RD.type==='suggestion') return d.cumulative_suggestion;
-  if(RD.type==='main' || !RD.type) return d.cumulative || d.cumulative_all;
+  if(RD.type==='main') return d.cumulative || d.cumulative_all;
   return d.cumulative_all;
 }
 function rdCumBlock(s, label){
@@ -63,7 +63,7 @@ async function viewRecordDay(date){
   const strip=[]; for(let s=lo; s<=hi; s=rdAdd(s,1)) strip.push(s);
   const chip = s => { const a=byDay[s], dt=rdD(s);
     return `<a class="rdc ${s===date?'on':''} ${s===today?'td':''}" href="#/record/dia/${s}" data-d="${s}"><span class="w">${s===today?'Hoy':RD_WD[dt.getUTCDay()]}</span><span class="n mono">${dt.getUTCDate()}</span><span class="r mono ${a?rdCls(a):'nn'}">${a?rdWL(a):'·'}</span></a>`; };
-  const pool = d.picks.filter(r=>(!RD.type||r.type===RD.type)&&(!RD.sport||r.sport===RD.sport));
+  const pool = d.picks.filter(r=>(!RD.type||r.type===RD.type)&&(!RD.tier||r.tier===RD.tier)&&(!RD.sport||r.sport===RD.sport));
   const rows = pool.filter(r=>RD.conf==='all' || (r.conf_level && (r.conf_level==='Media'||r.conf_level==='Alta')));
   const hiddenConf = pool.length - rows.length;
   const A = rdAgg(rows);
@@ -76,9 +76,9 @@ async function viewRecordDay(date){
      <a class="rdar" href="#/record/dia/${rdAdd(date,1)}" aria-label="Día siguiente">›</a></div>
    <div class="rdstrip" id="rdstrip">${strip.map(chip).join('')}</div>
    ${date!==today?`<div style="text-align:center;margin:-2px 0 8px"><a class="pill" href="#/record">↩ Volver a hoy</a></div>`:''}
-   <div class="pills">${[['main','Pick principal'],['suggestion','Sugerencias'],['','Todos']].map(([v,l])=>`<span class="pill ${RD.type===v?'on':''}" onclick="RD.type='${v}';route()">${l}</span>`).join('')}</div>
+   <div class="pills">${[['','Todos'],['valor','Con valor'],['inclinacion','Inclinaciones'],['seguro','Sugerencias seguras']].map(([v,l])=>`<span class="pill ${RD.tier===v&&!RD.type?'on':''}" onclick="RD.type='';RD.tier='${v}';route()">${l}</span>`).join('')}</div>
    <div class="pills">${[['media','Confianza Media y Alta'],['all','Ver todos']].map(([v,l])=>`<span class="pill ${RD.conf===v?'on':''}" onclick="RD.conf='${v}';route()">${l}</span>`).join('')}${hiddenConf&&RD.conf!=='all'?`<span class="sub" style="margin-left:8px">Se ocultan ${hiddenConf} de confianza Baja o sin dato</span>`:''}</div>
-   <div class="card hoy-card"><div class="sub-k">Hoy</div><div class="kpis">${kpi('G-P-E',A.W+A.L+A.P?`${rdN(A.W)}-${rdN(A.L)}-${rdN(A.P)}`:SD)}${kpi('% acierto',A.win_pct==null?SD:A.win_pct.toFixed(1)+'%',A.win_pct>=52.4?'pos':A.win_pct!=null?'neg':'')}
+   <div class="card hoy-card"><div class="sub-k">${rdName(date,today)}</div><div class="kpis">${kpi('G-P-E',A.W+A.L+A.P?`${rdN(A.W)}-${rdN(A.L)}-${rdN(A.P)}`:SD)}${kpi('% acierto',A.win_pct==null?SD:A.win_pct.toFixed(1)+'%',A.win_pct>=52.4?'pos':A.win_pct!=null?'neg':'')}
     ${kpi('Unidades',A.n_priced?units(A.units):SD,A.units>0?'pos':A.units<0?'neg':'')}${kpi('ROI',A.roi==null?SD:sg(A.roi)+'%',A.roi>0?'pos':A.roi<0?'neg':'')}</div></div>
    <div class="kpis s">${kpi('Picks',A.n)}${kpi('⏳ Pendientes',A.pending)}${kpi('⚪ Anulados',A.void)}</div>`;
   if(spOrder.length>1||RD.sport) html += `<div class="day">Por deporte</div><div class="rdsp">${[['', 'Todos', rdAgg(d.picks.filter(r=>!RD.type||r.type===RD.type))], ...spOrder.map(k=>[k,(SPORT_EM[k]||'')+' '+esc(((SPORTS||[]).find(s=>s.key===k)||{name:k}).name), rdAgg(d.picks.filter(r=>r.sport===k&&(!RD.type||r.type===RD.type)))])].map(([k,l,a])=>
@@ -90,10 +90,10 @@ async function viewRecordDay(date){
     rows.forEach(r=>{ const k=r.league+'/'+r.eid; if(!(k in gi)){gi[k]=games.length; games.push([r,[]]);} games[gi[k]][1].push(r); });
     html += `<div class="day">Picks del día (${rows.length}) · por hora de inicio</div>`+games.map(([g,rs])=>`<div class="rec-list rdg">
       <a class="rdgh" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.eid)}"><span class="mono sub">${fmtTime(new Date(g.start_ts*1000).toISOString())} · ${SPORT_EM[g.sport]||''} ${esc(g.league.toUpperCase())}</span><div class="rl-m">${recMatch(g)}</div>${g.score_text?`<div class="sub mono">${esc(g.score_text)}</div>`:''}</a>
-      ${rs.map(r=>`<div class="rec-r"><div class="rl">${typeLbl(r.type)}${r.basis==='mercado'?' <span class="sub">(sólo mercado)</span>':''}<div><b>${esc(r.label)}</b> <span class="mono sub">${oddsTxt(r)}</span></div>${r.open_odds!=null||r.odds!=null?`<div class="sub mono">Momio ${r.open_odds!=null?am(r.open_odds):SD} → cierre ${r.odds!=null?am(r.odds):SD}${r.units!=null&&r.units<0?' · pérdida':''}</div>`:''}${lineMove(r,{state:r.start_ts*1000<Date.now()?'post':'pre'})}${r.note?`<div class="sub">ℹ️ ${esc(r.note)}</div>`:''}</div>
+      ${rs.map(r=>`<div class="rec-r"><div class="rl">${typeLbl(r.type,r.tier)}${r.basis==='mercado'?' <span class="sub">(sólo mercado)</span>':''}<div><b>${esc(r.label)}</b> <span class="mono sub">${oddsTxt(r)}</span></div>${r.open_odds!=null||r.odds!=null?`<div class="sub mono">Momio ${r.open_odds!=null?am(r.open_odds):SD} → cierre ${r.odds!=null?am(r.odds):SD}${r.units!=null&&r.units<0?' · pérdida':''}</div>`:''}${lineMove(r,{state:r.start_ts*1000<Date.now()?'post':'pre'})}${r.note?`<div class="sub">ℹ️ ${esc(r.note)}</div>`:''}</div>
       <div class="rr">${gradeBadge(r,false)}<div class="mono ${r.units>0?'pos':r.units<0?'neg':'mut'}">${units(r.units)}</div></div></div>`).join('')}</div>`).join('');
   }
-  html += `<div class="sub" style="margin-top:10px">El día es la fecha del juego en hora de CDMX. Unidades = 1u plano a la cuota registrada (línea de cierre). Calificación automática cada ${d.grading.every_min} min${d.grading.last?' · última '+tsFmt(d.grading.last):''}.</div>`;
+  html += `<div class="sub" style="margin-top:10px">El día es la fecha del juego en hora de CDMX. ✅ ganado · ❌ perdido · ➖ push · ⏳ pendiente. Unidades = 1u plano al momio registrado (desde el 4-dic el pick queda congelado al momio con que se publicó). CON VALOR = pasó todos los filtros; INCLINACIÓN = el pick del juego sin valor suficiente. Calificación automática cada ${d.grading.every_min} min${d.grading.last?' · última '+tsFmt(d.grading.last):''}.</div>`;
   $app.innerHTML = html;
   const st=document.getElementById('rdstrip'), on=st&&st.querySelector('.on'); if(on) st.scrollLeft = on.offsetLeft - st.clientWidth/2 + on.offsetWidth/2;
 }

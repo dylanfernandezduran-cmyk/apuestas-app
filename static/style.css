@@ -1144,3 +1144,24 @@ main#app{padding-bottom:96px}
 .v4legs{max-height:300px;overflow-y:auto}
 .v4hero .v4mode{position:absolute;top:12px;right:12px;z-index:1;background:rgba(0,0,0,.5)}
 .v4gf{padding-right:0}
+/* ---- dic-2026: movimiento en la tarjeta, sugerencia segura, pestaña Movimientos; parlays/tickets ocultos ---- */
+#tkbar,.tkrow,.tkadd{display:none!important}
+.v4mvl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:11.5px;color:#cfd6e0;margin:8px 0 0;line-height:1.35}
+.v4mvl .v4i{width:14px;height:14px;color:var(--v4pk2);flex:0 0 auto}
+.v4mvl b{color:#fff;font-weight:700}
+.v4mvd{font:700 11px/1 var(--mono,ui-monospace,monospace);padding:3px 7px;border-radius:99px;background:#141414;white-space:nowrap}
+.v4mvd.pos{background:rgba(47,224,143,.1)}.v4mvd.neg{background:rgba(255,77,109,.1)}
+.v4tg{font:800 9px/1 Inter,sans-serif;letter-spacing:.06em;font-style:normal;color:var(--v4am);border:1px solid currentColor;border-radius:99px;padding:3px 6px;margin-left:4px;white-space:nowrap}
+.v4tg.hot{color:var(--v4pk2)}
+.v4sg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;padding:8px 10px;border-radius:12px;background:#0b1214;border:1px solid rgba(6,170,196,.25);font-size:12px}
+.v4sgk{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--grn);text-transform:uppercase;letter-spacing:.05em;font-weight:700;white-space:nowrap}
+.v4sgk .v4i{width:13px;height:13px}.v4sgk{flex:1 0 100%}.v4sg b{flex:1 1 auto;min-width:0}
+.v4mq{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--mut);border-top:1px solid #1d1d1d;padding:7px 0 2px}.v4mq b{color:#cfd6e0;font-weight:600}
+.v4mvt{display:flex;align-items:center;gap:8px;margin:10px 0 4px;color:#fff;text-decoration:none;font-size:15px}.v4mvt i{color:var(--mut);font-style:normal}
+.v4mr{border-top:1px solid #1d1d1d;padding:9px 0 6px}.v4mr small{display:block;font-size:11px;margin-top:3px}
+.v4mrh{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px}.v4mrh span{font-size:10px}
+.v4mr .v4mvl{margin-top:4px}.v4mr .v4sp{margin-top:6px;height:30px}
+.v4sp.up .l{stroke:var(--v4ok);filter:none}.v4sp.up .a{fill:rgba(47,224,143,.10)}.v4sp.dn .l{stroke:var(--v4no);filter:none}.v4sp.dn .a{fill:rgba(255,77,109,.10)}
+.v4mps{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.v4mp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;background:#120a10;border:1px solid #2a1621;border-radius:10px;padding:7px 9px}
+.v4gh b.live{color:var(--live)}

@@ -104,6 +104,7 @@ async def main_():
         for dd in [x["date"] for x in REC.days()][:120]: await get(f"/api/record/day?date={dd}")
         await get("/api/record/day")
         await get("/api/chat/status")
+        await get("/api/movimientos")
         await get("/api/lineas")
         await get("/api/lineas?hours=36")
     digest = content_hash(OUT)

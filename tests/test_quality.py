@@ -184,7 +184,7 @@ def test_suggestions_only_if_consistent_with_score():
     lean = out["picks"].get("lean")
     pool = list(sugg) + ([lean] if lean else [])
     assert all(c["side"] != "over" or c["market"] != "Total" for c in pool)
-    assert any(c["market"] == "Total" and c["side"] == "under" for c in pool)
+    assert len(sugg) <= 1 and lean is not None                    # 1 pick por juego + a lo sumo 1 sugerencia
 
 
 def test_daily_cap_keeps_top_10_by_ev_and_confidence():

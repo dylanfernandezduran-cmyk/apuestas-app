@@ -140,7 +140,7 @@ const GRADE = {GANADO:['✅','Ganado','g-w'],PERDIDO:['❌','Perdido','g-l'],PUS
   MEDIO_GANADO:['✅','Medio ganado','g-w'],MEDIO_PERDIDO:['❌','Medio perdido','g-l'],ANULADO:['⚪','Anulado','g-v']};
 const gradeBadge = (r,withScore) => { if(!r) return ''; const x=GRADE[r.status]||GRADE.PENDIENTE;
   return `<span class="gbadge ${x[2]}" title="${esc(r.note||'')}">${x[0]} ${x[1]}</span>${withScore&&r.score_text?` <span class="sub mono">${esc(r.score_text)}</span>`:''}`; };
-const typeLbl = t => t==='main' ? '<span class="badge b-pick">PICK PRINCIPAL</span>' : '<span class="badge b-model">SUGERENCIA</span>';
+const typeLbl = (t, tier) => tier==='valor' ? '<span class="badge b-pick">PICK CON VALOR</span>' : tier==='inclinacion' ? '<span class="badge b-model">INCLINACIÓN</span>' : tier==='seguro' ? '<span class="badge b-model">SUGERENCIA SEGURA</span>' : t==='main' ? '<span class="badge b-pick">PICK PRINCIPAL</span>' : '<span class="badge b-model">SUGERENCIA</span>';
 const mktKey = c => ({ML:'ml',Spread:'spread',Total:'total',BTTS:'btts'})[c.market]||c.market;
 let REC_MAP = {};
 const recFor = (market, side, line) => { const r = REC_MAP[market+'.'+side]; return r && (line==null || r.line==null || Number(r.line)===Number(line)) ? r : null; };   // sólo si es la MISMA línea registrada
@@ -177,7 +177,7 @@ async function route(){
     if(!h[0]||h[0]===''||h[0]==='inicio'){ setNav('inicio'); refreshNavDots(); return await viewHome(); }
     if(h[0]==='picks'){ setNav('picks'); if(typeof viewRadar==='function'&&(!h[1]||h[1]==='radar')) return await viewRadar(h[2],h[3]); return await viewPicks(h[1]==='clasica'?(h[2]||'hoy'):(h[1]||'hoy')); }
     if(h[0]==='partidos'&&typeof viewPartidos==='function'){ setNav('partidos'); return await viewPartidos(h[1],h[2]); }
-    if(h[0]==='parlays'&&typeof viewParlayLab==='function'){ setNav('parlays'); return await viewParlayLab(h[1]); }
+    if((h[0]==='movimientos'||h[0]==='parlays')&&typeof viewMovimientos==='function'){ setNav('movimientos'); return await viewMovimientos(h[0]==='parlays'?null:h[1], h[2]); }
     if(h[0]==='rendimiento'&&typeof viewRendimiento==='function'){ setNav('rendimiento'); return await viewRendimiento(); }
     if(h[0]==='lineas'){ setNav('lineas'); return await viewLineas(h[1]||'todos'); }
     if(h[0]==='ia'){ /* ruta #/ia: abre el chat del FAB */ if(typeof chOpen==='function') chOpen(true); setNav('inicio'); refreshNavDots(); return await viewHome(); }
@@ -189,7 +189,7 @@ async function route(){
       if(h[1]==='total') return await viewRecord();
       if(h[1]==='cal') return await viewRecordCal(h[2]);
       return await viewRecordDay(h[1]==='dia'?h[2]:null); }
-    if(h[0]==='tickets'){ setNav('record'); return await viewTickets(h[1]||null); }
+    if(h[0]==='tickets'){ location.hash='#/rendimiento'; return; }   // parlays/tickets se quitaron
     if(h[0]==='info'||h[0]==='metodo'){ setNav('record'); return await viewInfo(); }
     setNav('inicio'); await viewHome();
   }catch(e){ if(seq!==ROUTE_SEQ) return; $app.innerHTML = errBox(e.message); const b=document.getElementById('retry'); if(b) b.onclick=()=>route(); }

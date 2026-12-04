@@ -14,6 +14,7 @@ import time
 from . import history
 from .odds import am_to_dec, am_to_prob
 from .config import FREEZE
+INCL_WINDOW_H = 3      # inclinaciones y sugerencia segura: se registran en las últimas 3 h antes del juego
 
 MKT = {"ML": "ml", "Spread": "spread", "Total": "total", "BTTS": "btts"}
 DONE = ("GANADO", "PERDIDO", "PUSH", "MEDIO_GANADO", "MEDIO_PERDIDO")
@@ -36,7 +37,7 @@ def _c():
             UNIQUE(league, eid, market, selection))""")
         for col, typ in (("open_line", "REAL"), ("open_odds", "INTEGER"), ("state", "TEXT"), ("moves", "TEXT"), ("updated_at", "INTEGER"),
                          ("conf_level", "TEXT"), ("ev", "REAL"), ("signals_json", "TEXT"), ("why_json", "TEXT"),
-                         ("close_line", "REAL"), ("close_odds", "INTEGER"), ("clv", "REAL")):
+                         ("close_line", "REAL"), ("close_odds", "INTEGER"), ("clv", "REAL"), ("tier", "TEXT")):
             try: c.execute(f"ALTER TABLE picks ADD COLUMN {col} {typ}")
             except Exception: pass
         c.execute("UPDATE picks SET open_line=line, open_odds=odds WHERE open_line IS NULL AND open_odds IS NULL")
@@ -120,6 +121,23 @@ def extract(a, now=None):
                 return Q.same_pick(pred, c, _fam())
             except Exception:
                 return False
+        if "tier" in pk:
+            # 1 pick por juego (CON VALOR o INCLINACIÓN) + a lo sumo 1 sugerencia SEGURA. Las inclinaciones y la sugerencia
+            # sólo se registran en las últimas INCL_WINDOW_H horas antes del juego (precio más cercano al cierre, menos cambios).
+            near = (start - now) <= INCL_WINDOW_H * 3600
+            def row(c, typ, tier):
+                return mk(market=MKT[c["market"]], selection=c["side"], line=c.get("line"), label=c["label"], odds=c.get("price"),
+                          book=(c.get("book") or book), p_model=c.get("p_model"), p_final=c.get("p_final"), p_nv=c.get("p_nv"),
+                          edge=c.get("edge"), basis="modelo", type=typ, tier=tier, ev=c.get("ev"))
+            ok = lambda c: c and MKT.get(c.get("market")) and c.get("side") and c.get("price") is not None and _coherent(c)
+            if ok(lean):
+                tier = "valor" if published else "inclinacion"
+                if tier == "valor" or near: out.append(row(lean, "main", tier))
+            for c in (pk.get("suggestions") or [])[:1]:
+                if ok(c) and near and not (lean and c.get("market") == lean.get("market") and c.get("side") == lean.get("side")):
+                    out.append(row(c, "suggestion", "seguro"))
+            _stamp_conf_ev(out, a)
+            return out
         if published and lean and MKT.get(lean.get("market")) and lean.get("side") and lean.get("price") is not None and _coherent(lean):
             out.append(mk(market=MKT[lean["market"]], selection=lean["side"], line=lean.get("line"), label=lean["label"], odds=lean.get("price"),
                           book=((lean.get("book") or book) if lean.get("price") is not None else None), p_model=lean.get("p_model"), p_final=lean.get("p_final"), p_nv=lean.get("p_nv"),
@@ -377,8 +395,22 @@ def record_rows(rows):
         for r in rows:
             # una sola selección por juego+mercado (la primera registrada): si luego el modelo prefiere el lado contrario (la línea se movió),
             # NO se registra para no contar ambos lados de un mismo mercado como dos picks
+            if r.get("tier") == "valor" and r["type"] == "main":
+                # un pick CON VALOR desplaza a la INCLINACIÓN que el juego tenía (las inclinaciones no son recomendación)
+                cur_main = c.execute("SELECT id, market, selection FROM picks WHERE league=? AND eid=? AND type='main' AND status='PENDIENTE' AND tier='inclinacion' AND start_ts>?",
+                                     (r["league"], r["eid"], r["created_at"])).fetchone()
+                if cur_main and (cur_main[1], cur_main[2]) == (r["market"], r["selection"]):
+                    c.execute("UPDATE picks SET tier='valor', line=?, odds=?, open_line=?, open_odds=?, book=?, label=?, p_model=?, p_final=?, p_nv=?, edge=?, ev=?, updated_at=? WHERE id=?",
+                              (r["line"], r["odds"], r["line"], r["odds"], r["book"], r["label"], r["p_model"], r["p_final"], r["p_nv"], r["edge"], r.get("ev"), r["created_at"], cur_main[0]))
+                    n += 1; continue
+                if cur_main:
+                    c.execute("UPDATE picks SET status='ANULADO', state='REEMPLAZADO', updated_at=?, note=? WHERE id=?",
+                              (r["created_at"], "Inclinación reemplazada antes del inicio por un pick con valor", cur_main[0]))
             if c.execute("SELECT 1 FROM picks WHERE league=? AND eid=? AND market=? AND selection<>? AND status<>'ANULADO'", (r["league"], r["eid"], r["market"], r["selection"])).fetchone():
                 continue
+            if r["type"] == "suggestion" and r.get("tier") == "seguro" and c.execute(
+                    "SELECT 1 FROM picks WHERE league=? AND eid=? AND type='suggestion' AND status<>'ANULADO'", (r["league"], r["eid"])).fetchone():
+                continue                                   # a lo sumo 1 sugerencia por juego
             has_main = c.execute("SELECT 1 FROM picks WHERE league=? AND eid=? AND type='main' AND status<>'ANULADO'", (r["league"], r["eid"])).fetchone()
             typ = r["type"] if not (r["type"] == "main" and has_main) else "suggestion"
             vals = (r["sport"], r["league"], r["eid"], r["start_ts"], r["home"], r["away"], r["home_id"], r["away_id"], r["market"], r["selection"], r["line"], r["label"],
@@ -386,8 +418,8 @@ def record_rows(rows):
             cur = c.execute(f"INSERT OR IGNORE INTO picks({COLS}) VALUES ({','.join('?' * 22)})", vals)
             if cur.rowcount:
                 n += 1
-                c.execute("UPDATE picks SET open_line=line, open_odds=odds, state='ACTIVO', conf_level=?, ev=?, signals_json=?, why_json=? WHERE id=?",
-                          (r.get("conf_level"), r.get("ev"), r.get("signals_json"), r.get("why_json"), cur.lastrowid))
+                c.execute("UPDATE picks SET open_line=line, open_odds=odds, state='ACTIVO', conf_level=?, ev=?, signals_json=?, why_json=?, tier=? WHERE id=?",
+                          (r.get("conf_level"), r.get("ev"), r.get("signals_json"), r.get("why_json"), r.get("tier"), cur.lastrowid))
             elif typ == "main" and not has_main:
                 # el pick ya existía como sugerencia y el juego aún no tenía principal: se asciende (línea/cuota registradas NO cambian)
                 c.execute("UPDATE picks SET type='main' WHERE league=? AND eid=? AND market=? AND selection=? AND type='suggestion' AND status='PENDIENTE'",
@@ -589,12 +621,13 @@ def remember_logos(league, games):
         c.commit()
     return len(new)
 
-def summary(sport=None, typ=None, days=None, basis=None):
+def summary(sport=None, typ=None, days=None, basis=None, tier=None):
     """Récord agregado. Medio ganado = 0.5 G + 0.5 E; medio perdido = 0.5 P + 0.5 E (se muestran como decimales sólo si existen)."""
     w, a = ["1=1"], []
     if sport: w.append("sport=?"); a.append(sport)
     if typ in ("main", "suggestion"): w.append("type=?"); a.append(typ)
     if basis in ("modelo", "mercado"): w.append("basis=?"); a.append(basis)
+    if tier in ("valor", "inclinacion", "seguro"): w.append("tier=?"); a.append(tier)
     if days: w.append("start_ts>=?"); a.append(int(time.time() - days * 86400))
     since = _rows("SELECT MIN(created_at) m FROM picks")[0]["m"]
     try: backfill_clv()

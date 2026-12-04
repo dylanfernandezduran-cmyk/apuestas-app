@@ -80,7 +80,7 @@ function nbLab(r){
   const f3=x=>x==null?SD:x.toFixed(3);
   const kpis=`<div class="lkw">${dn}<div class="lkg">${kp('Brier',f3(co.brier),'mercado '+f3(co.brier_market),co.brier!=null&&co.brier_market!=null?(co.brier<=co.brier_market?'pos':'neg'):'')}${kp('Log loss',f3(co.logloss),'menor = mejor')}${kp('Máx. drawdown',pts.length?nbSign(mdd,2,'u'):SD,'pico → valle, por día',mdd<0?'neg':'')}${kp('CLV vs cierre',mn.clv_avg==null?SD:nbSign(mn.clv_avg,2,' pp'),mn.clv_beat==null?'pick principal · vs Pinnacle':`le ganó al cierre ${mn.clv_beat}% · n=${mn.clv_n}`,mn.clv_avg>0?'pos':mn.clv_avg<0?'neg':'')}</div></div>`;
   return `<div class="nb-lab"><div class="nb-h2">Performance Lab <small class="mut">unidades acumuladas · todos los picks con cuota</small></div>${kpis}${chart}${nbCalChart(r.calibration)}${mt}
-    <div class="sub">Parlays: ${pl.n?`${pl.W}-${pl.L} · ${nbSign(pl.units,2,'u')} · ROI ${nbSign(pl.roi,1,'%')}`:'sin tickets calificados todavía'} · Props: sin picks de props calificados en el récord todavía.</div></div>`;
+</div>`;
 }
 function nbRec(r){
   if(!r||r.error) return '';
