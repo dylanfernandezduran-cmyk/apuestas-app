@@ -19,3 +19,9 @@ def db(tmp_path, monkeypatch):
         if history._conn: history._conn.close()
     except Exception: pass
     history._conn = None; record.reset_for_tests()
+
+@pytest.fixture()
+def unfrozen(monkeypatch):
+    """Modo anterior (NRNM_FREEZE=0): el pick registrado se re-evalúa a la línea actual, se invierte o se cancela antes del inicio."""
+    from server import record
+    monkeypatch.setattr(record, "FREEZE", False)

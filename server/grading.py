@@ -273,4 +273,6 @@ async def grade_pending(now=None, limit=500):
             if g[0] != "ANULADO":
                 try: R.dedupe_market(r["league"], r["eid"], r["market"], now=now)
                 except Exception: pass
+    try: R.backfill_clv()              # CLV contra el cierre de Pinnacle de lo ya calificado
+    except Exception: pass
     return out

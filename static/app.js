@@ -117,7 +117,7 @@ const TIP = {
   's/vig': 'Probabilidad implícita del mercado sin el margen (vig) de la casa.',
   SRS: 'Simple Rating System: margen promedio ajustado por rival y localía.',
   EV: 'Valor esperado al precio pagado: prob. final × momio decimal − 1.',
-  CLV: 'Closing Line Value: (momio decimal de apertura / momio de cierre − 1) × 100. Positivo si el cierre se acortó (el mercado se movió a favor).',
+  CLV: 'Closing Line Value: prob. sin vig de Pinnacle al cierre − prob. implícita de la cuota registrada (en pp). Positivo = conseguiste mejor precio que el justo de cierre: la señal más confiable de que hay ventaja real, más que el % de acierto.',
   edge: 'Ventaja (pp) = prob. final NRNM − prob. implícita de la cuota (con vig). Tiene el mismo signo que el EV.'
 };
 const tip = k => ` title="${String(TIP[k]||'').replace(/"/g,'&quot;')}"`;
@@ -305,7 +305,7 @@ const gradedBadge = x => (x&&x.status&&x.status!=='PENDIENTE') ? gradeBadge(x,fa
 const edgeTxt = e => e==null ? '' : `<span class="ed mono ${e>0?'pos':e<0?'neg':'mut'}">${sg(e)}pp</span>`;
 function sgrRow(b,g,rec){
   const rr=rec&&rec.find(x=>x.market===b.market&&x.selection===b.side);
-  return `<div class="sgr" title="${esc(b.title||'')}"><span class="mk">${esc(mkl(b))}</span><span class="lb">${esc(shortLbl(b.label,g))}${b.clipped?' <span title="Probabilidad del modelo recortada a ±20 pp del mercado">✂️</span>':''} ${gradedBadge(rr)}</span>${edgeTxt(vtgPP(b.p_final??b.p_model, b.best&&b.best.price))}
+  return `<div class="sgr" title="${esc(b.title||'')}"><span class="mk">${esc(mkl(b))}</span><span class="lb">${esc(shortLbl(b.label,g))}${b.clipped?' <span title="Probabilidad del modelo recortada a ±3 pp del mercado">✂️</span>':''} ${gradedBadge(rr)}</span>${edgeTxt(vtgPP(b.p_final??b.p_model, b.best&&b.best.price))}
     <span class="st mono">NRNM ${(b.p_final??b.p_model)!=null?pct(b.p_final??b.p_model,0):SD} · Impl. ${b.best&&b.best.price!=null?pct(impP(b.best.price),0):SD}${b.best&&b.best.price_txt?' · '+esc(b.best.price_txt):''}</span></div>`;
 }
 const _edgeV = b => { const v=vtgPP(b.p_final??b.p_model, b.best&&b.best.price); return v!=null?v:null; };
@@ -937,11 +937,11 @@ function mvDraw(){
 // ------------------------------------------------------------ info
 function viewInfo(){
   $app.innerHTML=`<h1>Método</h1>
-  <div class="card"><p>NRNM mezcla el modelo con el mercado sin vig (peso del modelo hasta 50%, recorte ±20 pp). El edge es la diferencia en puntos porcentuales; el EV se calcula con el precio real y es lo que se muestra. Si un dato no está, se indica «Sin dato»: nunca se inventa.</p></div>
+  <div class="card"><p>NRNM parte del precio sin vig de Pinnacle (la casa sharp) y el modelo sólo puede moverlo ±3 pp (peso hasta 50%): en el récord real el modelo predijo peor que el mercado, así que el valor se busca en la cuota, no en el modelo. El edge es la diferencia en puntos porcentuales; el EV se calcula con el precio real y es lo que se muestra. Si un dato no está, se indica «Sin dato»: nunca se inventa.</p></div>
   <details class="card kv" open><summary>Probabilidad final</summary>
-    <p>pFinal = w · modelo recortado + (1−w) · mercado s/vig. El peso w crece con los juegos de muestra (n0 = 100) y no supera el 50%. El modelo se recorta a ±20 pp del mercado. Se publica el pick con alineación confirmada, 60 a 90 minutos antes, y se guarda la cuota de publicación y la de cierre para el CLV.</p></details>
+    <p>pFinal = w · modelo recortado + (1−w) · Pinnacle s/vig (si Pinnacle no tiene ese mercado/línea, consenso). El peso w crece con los juegos de muestra (n0 = 100) y no supera el 50%. El modelo se recorta a ±3 pp del mercado. El pick queda CONGELADO al registrarse: se califica a esa línea y cuota, ya no se invierte ni se cancela. El CLV compara esa cuota contra el cierre sin vig de Pinnacle.</p></details>
   <details class="card kv"><summary>Edge y EV</summary>
-    <p>Ventaja = probabilidad final NRNM − probabilidad implícita de la cuota (con vig), en pp; tiene el mismo signo que el EV. Edge interno (filtros) = probabilidad final − probabilidad sin vig. El EV se calcula con el precio real (p · momio decimal − 1) y es lo que aparece en las tarjetas. Los picks se ordenan por EV y confianza, no por edge. Estados: PICK (edge ≥ 3 pp, EV ≥ 0, confianza media o alta), LEAN (edge ≥ 1 pp), PASS, REVISAR (divergencia de más de 10 pp entre modelo y mercado).</p></details>
+    <p>Ventaja = probabilidad final NRNM − probabilidad implícita de la cuota (con vig), en pp; tiene el mismo signo que el EV. Edge interno (filtros) = probabilidad final − probabilidad sin vig. El EV se calcula con el precio real (p · momio decimal − 1) y es lo que aparece en las tarjetas. Los picks se ordenan por EV y confianza, no por edge. El precio es la MEJOR cuota entre las casas a la misma línea. Estados: PICK (EV ≥ +2% a ese precio, confianza media o alta), LEAN (EV ≥ +0.5%), PASS, REVISAR (divergencia de más de 10 pp entre modelo y mercado). Bloqueados por el récord: momios más largos que +150, más caros que −200 y ML de NFL.</p></details>
   <details class="card kv"><summary>Casas y consenso</summary>
     <p>Se muestra el mejor precio disponible y el EV en cada casa («compra el mejor»). Fuentes públicas: ESPN, Action Network, Pinnacle, MLB StatsAPI y Open-Meteo, más el historial propio de líneas. Sin llave de API de pago. Si una casa no cotiza, se indica que no hay dato.</p></details>
   <details class="card kv"><summary>RLM y dinero</summary>

@@ -135,13 +135,14 @@ def _agg(rows):
         u = REC.profit(s, r["odds"])
         if u is not None:
             units += u; npr += 1
-        v = REC.clv_pct(r.get("open_odds"), r.get("odds"))
+        v = REC.clv_of(r)
         if v is not None: clvs.append(v)
     return dict(W=W, L=L, P=P, n=len(rows) - nun, n_unpriced=nun,
                 hit_pct=(round(W / (W + L) * 100, 1) if W + L else None),
                 units=(round(units, 2) if npr else None), n_priced=npr,
                 roi=(round(units / npr * 100, 1) if npr else None),
-                clv_avg=(round(sum(clvs) / len(clvs), 2) if clvs else None), clv_n=len(clvs))
+                clv_avg=(round(sum(clvs) / len(clvs), 2) if clvs else None), clv_n=len(clvs),
+                clv_beat=(round(100 * sum(1 for v in clvs if v > 0) / len(clvs), 1) if clvs else None))
 
 
 def calibration(rows):
@@ -239,6 +240,10 @@ def parlays():
 
 def record_coincident():
     """Récord real de picks registrados que coincidían con la predicción guardada del juego (pick vigente al inicio)."""
+    try:
+        from . import record as REC
+        REC.backfill_clv()
+    except Exception: pass
     rows = CS._rows("SELECT * FROM picks WHERE status IN ('GANADO','PERDIDO','PUSH','MEDIO_GANADO','MEDIO_PERDIDO')")
     cache = {}
     ok, ok_val, mains = [], [], []

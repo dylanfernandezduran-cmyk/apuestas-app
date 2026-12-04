@@ -75,24 +75,31 @@ def test_clv_positive_when_close_shortens():
     assert R.clv_pct(-110, -110) == pytest.approx(0.0)
 
 def test_summary_includes_clv(db):
+    """CLV = prob. sin vig de Pinnacle al cierre (última foto antes del inicio) − prob. implícita de la cuota registrada (pp)."""
     R.reset_for_tests()
     import time
     from server import history
+    from server.odds import am_to_prob
     NOW = int(time.time())
     with history._lock:
         c = R._c()
+        history._open()
         base = dict(sport="nfl", league="nfl", start_ts=NOW, home="A", away="B", home_id="1", away_id="2",
                     line=None, label="x", p_model=.5, p_final=.5, p_nv=.5, edge=0, basis="modelo",
-                    created_at=NOW, source="live")
-        def add(eid, typ, st, open_odds, close_odds, sel="home"):
-            d = dict(base, eid=eid, type=typ, odds=close_odds, sport="nfl", league="nfl", market="ml", selection=sel, book="P")
+                    created_at=NOW - 7200, source="live")
+        def add(eid, typ, st, odds, pin_home, pin_away, sel="home"):
+            d = dict(base, eid=eid, type=typ, odds=odds, sport="nfl", league="nfl", market="ml", selection=sel, book="P")
             c.execute(f"INSERT INTO picks({R.COLS}) VALUES ({','.join('?'*22)})", tuple(d[k] for k in R.COLS.split(",")))
-            c.execute("UPDATE picks SET status=?, units=?, open_odds=? WHERE eid=? AND league=?",
-                      (st, R.profit(st, close_odds), open_odds, eid, "nfl"))
-        add("c1", "main", "GANADO", +164, +140)
-        add("c2", "main", "PERDIDO", -110, -110)
+            c.execute("UPDATE picks SET status=?, units=?, graded_at=? WHERE eid=? AND league=?", (st, R.profit(st, odds), NOW, eid, "nfl"))
+            for ts, ph, pa in ((NOW - 5000, -200, +170), (NOW - 60, pin_home, pin_away), (NOW + 600, +500, -800)):   # la de después del inicio no cuenta
+                c.execute("INSERT INTO lines VALUES (?,?,?,?,?,?,?,?)", ("nfl", eid, ts, "pin", "ml", "home", None, ph))
+                c.execute("INSERT INTO lines VALUES (?,?,?,?,?,?,?,?)", ("nfl", eid, ts, "pin", "ml", "away", None, pa))
+        add("c1", "main", "GANADO", +140, -105, -115)
+        add("c2", "main", "PERDIDO", -110, -110, -110)
         c.commit()
     s = R.summary(typ="main")
-    assert s["clv_n"] == 2
-    assert s["clv_avg"] == pytest.approx(round((R.clv_pct(+164, +140) + 0.0) / 2, 2))
-    assert s["graded"] == 2
+    a, b = am_to_prob(-105), am_to_prob(-115)
+    exp1 = (a / (a + b) - am_to_prob(140)) * 100            # +9.4 pp: le ganó al cierre
+    exp2 = (0.5 - am_to_prob(-110)) * 100                   # −2.4 pp: pagó el vig
+    assert s["clv_n"] == 2 and s["clv_beat"] == 50.0
+    assert s["clv_avg"] == pytest.approx((round(exp1, 2) + round(exp2, 2)) / 2, abs=0.01)

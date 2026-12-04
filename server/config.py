@@ -53,3 +53,13 @@ MIN_HIST = int(_os.environ.get("NRNM_MIN_HIST", "30"))          # picks califica
 CAL_OVER_PP = float(_os.environ.get("NRNM_CAL_OVER_PP", "3.0")) # cubeta sobreestimada si real − predicha < −X pp (n ≥ MIN_HIST)
 STALE_H = float(_os.environ.get("NRNM_STALE_H", "6"))           # cuota sin refrescar en más de X horas = dato viejo
 MIN_DQ = int(_os.environ.get("NRNM_MIN_DQ", "40"))              # calidad de datos mínima
+
+# Precisión (pt-precision, dic-2026). Con el récord real (595 picks) el modelo tuvo PEOR Brier que el precio sin vig del
+# mercado en los 5 deportes, así que el mercado sharp (Pinnacle) es la base y el modelo sólo puede moverlo poquito.
+MAX_GAP = float(_os.environ.get("NRNM_MAX_GAP", "0.03"))        # el modelo no se aleja más de 3 pp del precio sin vig (antes 20 pp)
+EV_PICK = float(_os.environ.get("NRNM_EV_PICK", "2.0"))         # % EV al MEJOR precio entre casas para PICK
+EV_LEAN = float(_os.environ.get("NRNM_EV_LEAN", "0.5"))         # % EV para LEAN
+PRICE_MIN = int(_os.environ.get("NRNM_PRICE_MIN", "-200"))      # favoritos más caros que esto: bloqueados (récord: −19% ROI)
+PRICE_MAX = int(_os.environ.get("NRNM_PRICE_MAX", "150"))       # underdogs más largos que esto: bloqueados (récord: −28% ROI)
+BLOCKED = {("nfl", "ML")}                                       # deporte+mercado bloqueados (NFL ML: 4-19 en el récord)
+FREEZE = _os.environ.get("NRNM_FREEZE", "1") == "1"            # el pick registrado ya no se invierte, cancela ni cambia de línea/cuota

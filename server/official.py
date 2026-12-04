@@ -1,7 +1,7 @@
 """Probabilidad oficial NRNM: UNA probabilidad calibrada por mercado.
 
 Cómo se combinan las entradas (modelo crudo, mercado sin vig, simulación):
-  1. Ganador (ML/1X2) = w·modelo + (1−w)·mercado s/vig de la casa con precio (w = 50% × min(1, juegos/100); el modelo se recorta a ±20 pp del mercado).
+  1. Ganador (ML/1X2) = w·modelo + (1−w)·mercado s/vig de la casa con precio (w = 50% × min(1, juegos/100); el modelo se recorta a ±3 pp del mercado; luego model.reprice usa Pinnacle s/vig y la mejor cuota).
   2. Total (línea principal) = la misma mezcla con el s/vig del total.
   3. Distribución calibrada: se mueven las medias del modelo (margen y total; en fútbol, los goles esperados λ) hasta que la distribución
      reproduce EXACTAMENTE las probabilidades oficiales de 1 y 2. De esa misma distribución salen el hándicap (NBA/NFL/NHL/MLB), totales a
@@ -97,7 +97,7 @@ def _recand(c, p_off):
     """Recalcula EV/edge/justa/máximo de un candidato con la probabilidad oficial (sin tocar el modelo crudo)."""
     x = M._cand(c["market"], c["side"], c["label"], c.get("price"), p_off, c.get("p_nv"), 1.0, line=c.get("line"))
     for k in ("p_final", "ev", "edge", "fair", "fair_txt", "max_price", "max_txt"): c[k] = x[k]
-    c["status"] = M.status_for(c["edge"], c["ev"]); c["p_src"] = "calibrada"
+    c["status"] = M.status_for(c["edge"], c["ev"]); c["p_src"] = "calibrada"; c["p_off"] = p_off; c["w"] = 1.0
 
 def apply(cands, cal, fam):
     """Hándicap (deportes de margen) y totales fuera de la línea ancla: probabilidad de la distribución calibrada."""
