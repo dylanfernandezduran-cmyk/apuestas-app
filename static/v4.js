@@ -17,6 +17,12 @@ function v4state(it){
   if(l.price!=null) return {k:'wait', t:'INCLINACIÓN', why:it.discard_reason||it.block_reason||'No pasa todos los filtros de valor'};
   return {k:'no', t:'SIN LÍNEA', why:'Sin cuota disponible'};
 }
+// «por qué» del pick: renglones cortos con cifras reales (✓ a favor · ✕ en contra · • contexto)
+function v4whyList(w, max){
+  if(!w||!w.length) return '';
+  const ic={pos:'✓',neg:'✕',info:'•'};
+  return `<ul class="v4why2">${w.slice(0,max||3).map(x=>`<li class="${esc(x.k)}"><i aria-hidden="true">${ic[x.k]||'•'}</i><span>${esc(x.t)}</span></li>`).join('')}</ul>`;
+}
 const v4am = o => o==null||isNaN(o) ? '—' : (o>0?'+':'')+Math.round(o);
 const V4MK = {ML:'ml', Spread:'spread', Total:'total'};
 const V4ICO = {
@@ -63,7 +69,7 @@ function v4card(it, compact){
   const proj=sc&&sc[s0]!=null?`${sc[s0]} - ${sc[s1]}`:'—';
   const ttl=st.k==='ok'?'Pick con valor':'Inclinación (sin valor)';
   const sg=(it.suggestions||[])[0];
-  const sgHtml=sg?`<div class="v4sg"><span class="v4sgk">${v4i('shield')} Sugerencia segura</span><b>${esc(v4short(sg,g))}</b><span class="mono">${v4am(sg.price)}${sg.book?' · '+esc(sg.book):''}</span><span class="mono v4pkc">${v4pc(sg.p_final)}</span></div>`:'';
+  const sgHtml=sg?`<div class="v4sg"><span class="v4sgk">${v4i('shield')} Sugerencia segura</span><b>${esc(v4short(sg,g))}</b><span class="mono">${v4am(sg.price)}${sg.book?' · '+esc(sg.book):''}</span><span class="mono v4pkc">${v4pc(sg.p_final)}</span>${(sg.why_short&&sg.why_short[1])?`<small class="v4sgw">${esc(sg.why_short[1].t)}</small>`:''}</div>`:'';
   return `<article class="v4g glow ${compact?'cmp':''}"><div class="v4gh"><span>${v4lg(g)} · ${esc(v4when(g.date))}</span><span class="v4b v4b-${st.k}" title="${esc(st.why)}">${st.k==='ok'?v4i('crown'):''}${st.t}</span></div>
     <div class="v4gm">${v4team(g[s0])}<div class="v4pj"><small>Proyección</small><b class="mono">${proj}</b></div>${v4team(g[s1])}</div>
     <div class="v4pk"><div class="v4pl"><small class="${st.k==='ok'?'v4pkc':''}">${ttl}</small><b>${esc(v4short(l,g)||'—')}</b></div>
@@ -71,6 +77,7 @@ function v4card(it, compact){
       <div class="v4c"><small>Momio</small><b class="mono">${v4am(l.price)}</b><em class="mono">${l.book?esc(l.book):(dec?dec.toFixed(2):'')}</em></div>
       <div class="v4c"><small>EV</small><b class="mono ${l.ev>0?'pos':l.ev<0?'neg':''}">${v4ev(l.price!=null?l.ev:null)}</b></div></div>
     <div class="v4bar"><i style="width:${l.p_final!=null?Math.round(l.p_final*100):0}%"></i></div>
+    ${v4whyList(l.why_short, compact?2:3)}
     <div class="v4mvl" data-mv="${esc(g.league+'/'+g.id)}" data-mk="${esc(V4MK[l.market]||'')}" data-sd="${esc(l.side||'')}"></div>
     ${sgHtml}
     <div class="v4gf"><span class="v4why">${st.k==='ok'?'✓ Pasa todos los filtros':'ⓘ '+esc(st.why)}</span><a class="v4btn" href="${href}">Análisis ${v4i('arrow')}</a></div></article>`;

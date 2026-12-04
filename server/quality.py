@@ -907,8 +907,19 @@ def apply(out):
     picks["discard_reason"] = None if published else reason
     picks["analysis"] = analysis
     picks["suggestions"] = sugg
+    # «por qué» en español sencillo, con cifras reales (pick y sugerencia)
+    try:
+        from . import explain as EX
+        if lean is not None:
+            lean["why_short"] = EX.explain(lean, analysis, picks.get("ctx"), lean.get("tier"), None if published else reason)
+        for c in sugg:
+            c["why_short"] = EX.explain(c, panel(out, c, pred), picks.get("ctx"), "seguro")
+    except Exception:
+        pass
     # 1 principal: no dejar candidatos PICK del lado contrario como si fueran accionables
     _stamp_why(picks, pred, analysis, conf)
+    if lean is not None and lean.get("why_short"):
+        picks["why"]["lines"] = lean["why_short"]
     ev_disp = (lean or {}).get("ev") if isinstance(lean, dict) else None
     from .consistency import clamp_display_confidence
     picks["confidence"] = clamp_display_confidence(conf, status, ev_disp)
