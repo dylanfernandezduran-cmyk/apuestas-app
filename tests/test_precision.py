@@ -159,3 +159,24 @@ def test_movimientos_apertura_ahora_y_pick(db):
     assert ml["d_nv_pp"] > 3 and ml["to"] == "home" and "FUERTE" in ml["tags"]
     assert sp["d_line"] == -2.0 and sp["d_nv_pp"] is None and sp["to"] == "home"     # cambió la línea: el movimiento es la línea
     assert g["picks"][0]["move"]["verdict"] == "a_favor"                              # el precio justo de ahora es mejor que −125
+
+# ---- «por qué» de cada pick
+def test_explicacion_pick_con_valor_y_sin_valor():
+    from server import explain as EX
+    an = dict(signals=[dict(key="movimiento", verdict="a_favor", figures=dict(open_odds=130, now_odds=118, d_nv_pp=2.1)),
+                       dict(key="rlm", verdict="a_favor", figures=dict(tickets=38, money=55)),
+                       dict(key="lesiones", verdict="neutral", figures={})])
+    c = dict(market="ML", side="home", price=124, book="FanDuel", p_nv=0.442, p_model_raw=0.50, p_final=0.46, ev=3.0, nv_src="Pinnacle")
+    w = EX.explain(c, an, {}, "valor")
+    txt = " | ".join(x["t"] for x in w)
+    assert len(w) <= 4 and w[0]["k"] == "pos"
+    assert "FanDuel paga +124" in txt and "Pinnacle" in txt and "+130 → +118" in txt and "38% de las apuestas" in txt
+    bad = dict(c, price=110, ev=-2.0)
+    w2 = EX.explain(bad, an, {}, "inclinacion", "EV no positivo (-2.0%)")
+    assert w2[0]["k"] == "neg" and "no paga" in w2[0]["t"]
+    w3 = EX.explain(dict(c, price=-160, p_final=0.62), an, {}, "seguro")
+    assert "62%" in w3[0]["t"] and "−160" in w3[1]["t"] or "-160" in w3[1]["t"]
+
+def test_explicacion_sin_datos_no_inventa():
+    from server import explain as EX
+    assert EX.explain(dict(market="ML", side="home", price=None, p_nv=None), {}, {}, "valor") == []

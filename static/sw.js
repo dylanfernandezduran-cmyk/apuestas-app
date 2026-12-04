@@ -1,6 +1,6 @@
 /* Service worker local (LAN). En GitHub Pages NO se registra (NRNM_STATIC). Network-first HTML y JSON de datos. */
-const V = 'shell-v64';
-const SHELL = ['/', '/static/style.css?v=48', '/static/nrnm-core.js?v=3', '/static/extras.js?v=24', '/static/lab.js?v=4', '/static/detalle.js?v=23', '/static/props.js?v=2', '/static/lineas.js?v=3', '/static/app.js?v=44', '/static/board.js?v=10', '/static/recdia.js?v=8', '/static/ticket.js?v=10', '/static/v4.js?v=5', '/static/chat.js?v=20', '/static/brand/icons/icon-192.png', '/manifest.webmanifest'];
+const V = 'shell-v65';
+const SHELL = ['/', '/static/style.css?v=49', '/static/nrnm-core.js?v=3', '/static/extras.js?v=24', '/static/lab.js?v=4', '/static/detalle.js?v=24', '/static/props.js?v=2', '/static/lineas.js?v=3', '/static/app.js?v=45', '/static/board.js?v=10', '/static/recdia.js?v=8', '/static/ticket.js?v=10', '/static/v4.js?v=6', '/static/chat.js?v=20', '/static/brand/icons/icon-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(()=>null)))).then(() => self.skipWaiting()));
 });

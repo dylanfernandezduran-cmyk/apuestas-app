@@ -1165,3 +1165,10 @@ main#app{padding-bottom:96px}
 .v4mps{margin-top:8px;display:flex;flex-direction:column;gap:6px}
 .v4mp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;background:#120a10;border:1px solid #2a1621;border-radius:10px;padding:7px 9px}
 .v4gh b.live{color:var(--live)}
+
+/* «por qué» del pick */
+.v4why2{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.v4why2 li{display:flex;gap:8px;font-size:12.5px;line-height:1.35;color:#cfd6e0}
+.v4why2 i{font-style:normal;font-weight:800;width:12px;flex:0 0 12px;text-align:center}
+.v4why2 .pos i{color:var(--v4ok)}.v4why2 .neg i{color:var(--v4no)}.v4why2 .info i{color:var(--mut)}
+.v4sgw{flex:1 0 100%;color:var(--mut);font-size:11.5px}
