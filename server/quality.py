@@ -21,6 +21,7 @@ SIGNALS = (
 
 MIN_PRESENT = 4
 MIN_AGREE = 4
+MAX_AGAINST = 1   # publicar: a lo sumo 1 señal con dato en contra
 DAILY_CAP = 10
 CONF_OK = ("Media", "Alta")
 
@@ -793,12 +794,11 @@ def publish_reason(cand, analysis, conf, status, ctx=None):
         return f"EV no positivo ({ev_as_pct(ev):+.1f}%)"
     if level not in CONF_OK:
         return f"confianza {level or 'sin dato'} (se exige Media o Alta)"
-    n_pres = (analysis or {}).get("n_present") or 0
-    n_ag = (analysis or {}).get("n_agree") or 0
-    if n_pres < MIN_PRESENT:
-        return f"solo {n_pres} señales con dato (se exigen {MIN_PRESENT})"
-    if n_ag < MIN_AGREE:
-        return f"{n_ag}/{n_pres} señales a favor (se exigen {MIN_AGREE})"
+    # las señales ya no se exigen «a favor» (casi nunca había 4 con dato): el valor sale del precio vs Pinnacle.
+    # Sólo se frena si varias señales con dato van EN CONTRA.
+    n_against = (analysis or {}).get("n_against") or 0
+    if n_against > MAX_AGAINST:
+        return f"{n_against} señales en contra (movimiento, dinero, lesiones o forma)"
     return None
 
 
@@ -843,7 +843,10 @@ def apply(out):
     picks.pop("policy_block", None)
     fam = _fam(out)
     cands = list(picks.get("candidates") or [])
-    conf = picks.get("confidence") or {}
+    # la confianza que se muestra se «recorta» a «no aplica» en PASS/EV≤0; al re-evaluar (refresh) hay que usar la ORIGINAL,
+    # si no el pick se bloquea a sí mismo para siempre («confianza no aplica»)
+    if "confidence_raw" not in picks: picks["confidence_raw"] = dict(picks.get("confidence") or {})
+    conf = picks.get("confidence_raw") or {}
     raw_status = picks.get("status")
     mains, sugg = [], []
     for c in cands:
