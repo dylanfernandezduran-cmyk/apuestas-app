@@ -180,3 +180,22 @@ def test_explicacion_pick_con_valor_y_sin_valor():
 def test_explicacion_sin_datos_no_inventa():
     from server import explain as EX
     assert EX.explain(dict(market="ML", side="home", price=None, p_nv=None), {}, {}, "valor") == []
+
+def test_casa_con_lados_cruzados_se_ignora():
+    # Pinnacle: local −200 (favorito). Una casa con el local a +170 es un dato cruzado: no puede ser «el mejor precio»
+    mk = _mk(pin_home=-200, pin_away=+178, dk_home=+170, dk_away=-210)
+    c = _c(price=-205, p_model=0.66, p_nv=0.65)
+    M.reprice([c], mk)
+    assert c["price"] == -200 and c["book"] == "Pinnacle"
+
+def test_autopsia_separa_suerte_de_error():
+    from server import autopsia as AU
+    base = dict(status="PERDIDO", signals_json='{"verdicts":{"movimiento":"a_favor","rlm":"a_favor"}}')
+    assert AU.classify(dict(base, clv=2.0))["code"] == "mala_suerte"
+    assert AU.classify(dict(base, clv=-3.0))["code"] == "error_precio"
+    assert AU.classify(dict(base, clv=None))["code"] == "sorpresa"
+    assert AU.classify(dict(status="GANADO", clv=-2.0))["code"] == "ganada_suerte"
+    assert AU.classify(dict(status="PENDIENTE")) is None
+    acc = AU.signal_accuracy([dict(base, clv=1), dict(status="GANADO", signals_json='{"verdicts":{"movimiento":"a_favor"}}')])
+    mv = next(x for x in acc if x["key"] == "movimiento")
+    assert mv["n"] == 2 and mv["hit"] == 1
