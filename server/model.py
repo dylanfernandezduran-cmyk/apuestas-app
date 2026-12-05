@@ -174,7 +174,9 @@ def _sharp_nv(mk, mkt, side, line):
     if mkt == "spread" and side == "away": ln = -ln       # la línea guardada es la del local
     return m[side] if abs(ln - float(line)) < 1e-9 else None
 
-def _best_price(mk, mkt, side, line):
+MAX_BOOK_GAP = 0.12   # una casa que difiere más de 12 pp del justo de Pinnacle casi siempre es un dato cruzado (lados invertidos)
+
+def _best_price(mk, mkt, side, line, ref=None):
     best = None
     for b in (mk or {}).get("books") or []:
         if b.get("kind") not in ("book", "sharp"): continue
@@ -184,6 +186,7 @@ def _best_price(mk, mkt, side, line):
             if not cell or line is None or cell.get("line") is None or abs(float(cell["line"]) - float(line)) > 1e-9: continue
             pr = cell.get("price")
         if pr is None: continue
+        if ref is not None and abs(1 / am_to_dec(pr) - ref) > MAX_BOOK_GAP: continue    # dato sospechoso: se ignora
         if best is None or am_to_dec(pr) > am_to_dec(best[1]): best = (b.get("name"), int(pr))
     return best
 
@@ -195,7 +198,7 @@ def reprice(cands, mk):
         mkt = _MK.get(c.get("market"))
         if not mkt: continue
         pin = _sharp_nv(mk, mkt, c["side"], c.get("line"))
-        best = _best_price(mk, mkt, c["side"], c.get("line"))
+        best = _best_price(mk, mkt, c["side"], c.get("line"), ref=pin if pin is not None else c.get("p_nv"))
         p_nv = pin if pin is not None else c.get("p_nv")
         price = best[1] if best else c.get("price")
         if p_nv is None or price is None: continue

@@ -1268,3 +1268,18 @@ body.pzui .ds-tabs button.on{color:#fff!important;border-bottom-color:var(--pz-o
 .pz-gm{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .pz-gt{display:flex;justify-content:space-between;font-size:17px;font-weight:600}.pz-gt b{font-weight:500;color:var(--pz-mut)}
 .pz-gp{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;font-size:13px;color:var(--pz-mut)}.pz-gp .m{white-space:nowrap}.pz-gp em{font-style:normal;margin-left:8px}.pz-gp b{color:var(--pz-tx);font-weight:600}.pz-gp b.pos{color:var(--pz-ok)}
+.pz-lead{font-size:14px;color:var(--pz-mut);line-height:1.45;margin:8px 0 0}
+.pz-ab{display:grid;grid-template-columns:minmax(0,1fr) 36px 80px;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #141414}
+.pz-ab b{display:block;font-size:14px;font-weight:600}.pz-ab small{display:block;font-size:11.5px;color:var(--pz-mut);line-height:1.35;margin-top:2px}.pz-ab .m{text-align:right}
+.pz-ab .pz-bar i.neg{background:var(--pz-no)}
+.pz-au{padding:14px 0;border-bottom:1px solid var(--pz-line)}
+.pz-auh{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:baseline}.pz-auh b{font-size:15px}
+.pz-aut{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}.pz-aut small{font-size:11px}
+.pz-au p{margin:6px 0 0;font-size:13px;color:#cfcfcf;line-height:1.4}
+.pz-chip{font:600 11px/1 'Space Grotesk',sans-serif;padding:5px 8px;border-radius:99px;border:1px solid #333;color:var(--pz-tx)}
+.pz-chip.ok{border-color:var(--pz-ok);color:var(--pz-ok)}.pz-chip.no{border-color:var(--pz-no);color:var(--pz-no)}
+.pz-dot{display:inline-block;width:7px;height:7px;border-radius:4px;background:#ff3b3b;margin-right:7px;vertical-align:1px;animation:pzp 1.6s infinite}
+@keyframes pzp{50%{opacity:.35}}
+.pz-lp{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:var(--pz-mut)}.pz-lp b{color:var(--pz-tx)}
+.pz-cta{display:block;margin-top:16px;padding:14px 0;border-top:1px solid var(--pz-line);border-bottom:1px solid var(--pz-line);text-decoration:none;color:var(--pz-tx)}
+.pz-cta b{display:block;font-size:15px}.pz-cta span{font-size:12.5px;color:var(--pz-mut)}

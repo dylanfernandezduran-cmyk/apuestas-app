@@ -872,8 +872,10 @@ def apply(out):
     cand = None
     # 1) el primer candidato coherente (por EV) que pasa TODOS los filtros es el pick CON VALOR
     first_reason = None
+    sport = (out.get("game") or {}).get("sport")
     for c in mains[:4]:
         if c.get("price") is None: continue
+        c["_sport"] = sport
         an = panel(out, c, pred)
         why = publish_reason(c, an, conf, raw_status or c.get("status"), picks.get("ctx"))
         if why is None: why = _learn_reason(c, an, conf, pred)
@@ -1053,7 +1055,8 @@ def _learn_reason(cand, analysis, conf, pred):
     """Bloqueo / umbral extra del récord. Falla cerrada (no bloquea) si el módulo no puede correr."""
     try:
         from . import learn
-        row = dict(sport=None, market=cand.get("market"), selection=cand.get("side"),
+        # el deporte SÍ importa: los bloqueos del récord sólo aplican a segmentos con deporte (antes iba None y nunca bloqueaban)
+        row = dict(sport=cand.get("_sport"), market=cand.get("market"), selection=cand.get("side"),
                    line=cand.get("line"), odds=cand.get("price") if cand.get("price") is not None else cand.get("odds"),
                    p_final=cand.get("p_final"), p_nv=cand.get("p_nv"), ev=cand.get("ev"),
                    conf_level=(conf or {}).get("level") if isinstance(conf, dict) else conf,

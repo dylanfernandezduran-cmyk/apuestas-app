@@ -105,6 +105,8 @@ async def main_():
         await get("/api/record/day")
         await get("/api/chat/status")
         await get("/api/movimientos")
+        await get("/api/autopsia")
+        await get("/api/live")
         await get("/api/lineas")
         await get("/api/lineas?hours=36")
     digest = content_hash(OUT)

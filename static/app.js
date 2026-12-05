@@ -177,6 +177,7 @@ async function route(){
     if(!h[0]||h[0]===''||h[0]==='inicio'){ setNav('picks'); refreshNavDots(); return await viewHome(); }
     if(h[0]==='picks'){ setNav('picks'); if(h[1]==='clasica') return await viewPicks(h[2]||'hoy'); return await viewRadar(h[1]==='radar'?'hoy':h[1], h[1]==='radar'?h[2]:h[2]); }
     if(h[0]==='partidos'&&typeof viewPartidos==='function'){ setNav('partidos'); return await viewPartidos(h[1],h[2]); }
+    if(h[0]==='errores'&&typeof viewErrores==='function'){ setNav('rendimiento'); return await viewErrores(); }
     if((h[0]==='movimientos'||h[0]==='parlays')&&typeof viewMovimientos==='function'){ setNav('movimientos'); return await viewMovimientos(h[0]==='parlays'?null:h[1], h[2]); }
     if(h[0]==='rendimiento'&&typeof viewRendimiento==='function'){ setNav('rendimiento'); return await viewRendimiento(); }
     if(h[0]==='lineas'){ setNav('lineas'); return await viewLineas(h[1]||'todos'); }

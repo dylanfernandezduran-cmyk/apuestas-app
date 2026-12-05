@@ -175,6 +175,7 @@ async def live(league: str | None = None):
         if not live_g: continue
         rr = REC.games_rows(l, [g["id"] for g in live_g])
         for g in live_g:
+            g["path"] = LEAGUES[l]["path"]          # para que la app consulte el marcador directo a ESPN entre publicaciones
             g["rec"] = [_rec_short(x) for x in rr.get(g["id"], [])]
             g["prov"] = LV.provisional(g["rec"], g, LEAGUES[l]["family"])
             out.append(g)
@@ -376,6 +377,12 @@ async def stake_calc(body: dict):
                          unit_pct=b.get("unit_pct"), daily_used_frac=b.get("daily_used_frac") or 0)
     if r is None: raise HTTPException(400, "Faltan p, price o bankroll válidos")
     return r
+
+@app.get("/api/autopsia")
+async def autopsia():
+    """Autopsia de picks calificados: suerte vs error (CLV), señales que aciertan y segmentos que pierden."""
+    from . import autopsia as AU
+    return AU.board()
 
 @app.get("/api/movimientos")
 async def movimientos(hours: int = 48):
