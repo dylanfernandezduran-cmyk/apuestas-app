@@ -64,24 +64,29 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
-  # GitHub retrasa o se salta los cron de repos con poca actividad: en la práctica esto corría 1-4 veces al DÍA, no cada 10 min,
-  # así que muchos juegos se quedaban sin pick, las líneas casi no se guardaban y los picks se calificaban tarde.
-  # Este job vuelve a lanzar el workflow al terminar (unos 3 min después: un ciclo completo ≈ 5-7 min). La concurrencia (nrnm-pages) deja como máximo
-  # 1 corriendo + 1 en cola, así que no se acumulan. Si algo falla, el cron sigue de respaldo.
+  # GitHub retrasa o se salta los cron de repos con poca actividad (corría 1-4 veces al día), así que este job relanza el
+  # workflow al terminar. Reglas para que NUNCA se multiplique (antes llegó a ~60 corridas por hora y GitHub Pages dejó
+  # de publicar: tiene un límite de ~10 publicaciones por hora):
+  #   · sólo si este build terminó bien;
+  #   · espera 8 min (ciclo ≈ 10-12 min → ~5-6 publicaciones por hora, debajo del límite);
+  #   · si ya existe una corrida MÁS NUEVA de este workflow, esta cadena se termina (sobrevive sólo una).
+  # El marcador en vivo no depende de esto: la app lo consulta directo cada 30 s.
   rearm:
     needs: [build, deploy]
-    # Sólo relanza si ESTE build terminó bien. Si el build se canceló (porque llegó uno más nuevo a la cola), esa cadena
-    # se acaba: así nunca hay más de 1-2 cadenas vivas (antes cada build cancelado también relanzaba y se multiplicaban:
-    # ~900 corridas en un día, con builds cancelados y despliegues saltados → los picks tardaban en calificarse en la app).
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Esperar y relanzar
+      - name: Esperar y relanzar (una sola cadena)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REARM: ${{ vars.NRNM_REARM }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           if [ "$REARM" = "0" ]; then echo "NRNM_REARM=0: no se relanza"; exit 0; fi
-          sleep 180
-          gh workflow run pages.yml --ref main -R "${{ github.repository }}"
+          sleep 480
+          newer=$(gh run list -R "$REPO" --workflow pages.yml --limit 30 --json databaseId,status \
+            --jq "[.[] | select(.databaseId > $RUN_ID) | select(.status != \"completed\")] | length")
+          if [ "${newer:-0}" -gt 0 ]; then echo "Ya hay una corrida más nueva: esta cadena termina"; exit 0; fi
+          gh workflow run pages.yml --ref main -R "$REPO"
