@@ -1357,3 +1357,16 @@ body.pzui .pz-nav a{font-family:'Bricolage Grotesque',sans-serif;font-weight:700
 .pz-tabs a.on::after{box-shadow:0 0 12px rgba(212,255,58,.7)}
 .pz-tabs .pz-sel{flex:none;margin-right:0}.pz-tabs .pz-sel select{padding:6px 12px!important;max-width:118px;box-sizing:border-box}
 .pz .pz-tabs{width:auto!important;max-width:100%!important;box-sizing:border-box}
+/* avisos, mi banca, alertas en movimientos */
+.v4hb[data-bell]{position:relative}
+.pz-badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#D4FF3A;color:#000;font:800 10px/17px 'JetBrains Mono',monospace;text-align:center;box-shadow:0 0 10px rgba(212,255,58,.6);animation:pzPop .4s both}
+.pz-ibr{display:flex;gap:12px;align-items:flex-start}.pz-ibr i{font-style:normal;font-size:22px;line-height:1.2}.pz-ibr b{display:block;font-size:16px}.pz-ibr span{display:block;color:var(--pz-mut);font-size:14px;margin-top:2px}
+.pz-ib.new b{color:#D4FF3A}
+.pz-pills{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 4px}.pz-pills .pz-chip{font-size:13px;padding:8px 12px;cursor:pointer;color:#fff}.pz-pills .pz-chip.on{border-color:#D4FF3A!important;color:#D4FF3A;background:rgba(212,255,58,.12)!important}
+.pz-mk .pz-chip{font-size:10px;padding:3px 7px;display:inline-block;margin-top:4px}
+.pz-fld{display:block;padding:10px 0}.pz-fld>span{display:block;font-size:13px;color:var(--pz-mut);margin-bottom:6px}
+.pz-fld>div{display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:6px}
+.pz-fld b{font:800 22px 'Unbounded',sans-serif;color:var(--pz-mut)}
+.pz-fld input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:800 30px 'Unbounded',sans-serif;letter-spacing:-.03em}
+a.pz-tr{text-decoration:none;color:var(--pz-tx);padding:14px 0;border-bottom:1px solid var(--pz-line)}
+.pz .pz-tabs{gap:18px}
