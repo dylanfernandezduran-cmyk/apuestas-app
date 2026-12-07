@@ -54,14 +54,21 @@ async function viewRadar(scope, sp){
     <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
   document.getElementById('pzsp').onchange=e=>{ location.hash=`#/picks/${scope}/${e.target.value}`; };
   pzAyer(yest);
-  const [items, rec] = await Promise.all([v4items(scope), v4get('/api/record?limit=80',120000).catch(()=>null)]);
+  let [items, rec] = await Promise.all([v4items(scope), v4get('/api/record?limit=80',120000).catch(()=>null)]);
   if(!location.hash.startsWith('#/picks')&&location.hash.replace(/^#\/?/,'')!=='') return;
+  // ya no quedan juegos hoy (noche): se muestra mañana, avisando
+  let rolled=false;
+  if(scope==='hoy' && !(items||[]).some(x=>x.lean&&x.lean.price!=null)){
+    const tm=await v4items('manana').catch(()=>[]);
+    if(tm&&tm.length){ items=tm; rolled=true; const h=document.querySelector('#pzh .pz-h'); if(h) h.innerHTML='🔥 apuestas con<br>valor mañana'; }
+  }
+  const day = new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(Date.now()+((scope==='manana'||rolled)?864e5:0)));
   const f = items.filter(x=>x.lean.price!=null && (sp==='todos'||pzSpOf(x.game)===sp));
   const val = f.filter(x=>v4state(x).k==='ok').sort((a,b)=>(b.lean.ev??-99)-(a.lean.ev??-99));
   const inc = f.filter(x=>v4state(x).k!=='ok').sort((a,b)=>Date.parse(a.game.date)-Date.parse(b.game.date));
   pzCount(document.querySelector('#pzh .pz-n'), val.length);
   const tv = rec && rec.tiers && rec.tiers.valor;
-  document.getElementById('pzs').innerHTML = `de ${f.length} juegos${tv&&tv.graded?` · con valor <span class="${tv.units>0?'pos':'neg'}">${pzSg(tv.units,1,'u')}</span>${tv.clv_avg!=null?` · CLV <span class="${tv.clv_avg>0?'pos':'neg'}">${pzSg(tv.clv_avg,1)}</span>`:''}`:''}`;
+  document.getElementById('pzs').innerHTML = (rolled?'<span class="pos">Ya no quedan juegos hoy</span> · ':'')+`de ${f.length} juegos${tv&&tv.graded?` · con valor <span class="${tv.units>0?'pos':'neg'}">${pzSg(tv.units,1,'u')}</span>${tv.clv_avg!=null?` · CLV <span class="${tv.clv_avg>0?'pos':'neg'}">${pzSg(tv.clv_avg,1)}</span>`:''}`:''}`;
   const row = it => { const g=it.game, l=it.lean, s=sides(g), sg=(it.suggestions||[])[0];
     const pct = l.ev==null?0:Math.max(4,Math.min(100,Math.round(l.ev*15)));
     return `<a class="pz-row" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}">
@@ -82,8 +89,8 @@ async function viewRadar(scope, sp){
     `<a class="pz-tr pz-all" href="#/partidos/${sp}/${scope}"><span>🗓️ Todos los juegos ${scope==='hoy'?'de hoy':'de mañana'}</span><span class="m">›</span></a>` +
     `<a class="pz-cta" href="#/alertas"><b>🔔 Alertas al celular</b><span>Que te avise en cuanto aparezca un pick con valor, antes de que se mueva el precio ›</span></a>`;
   pzFillMoves(document.getElementById('pzl'));
-  pzProps(document.getElementById('pzprops'), sp);
-  pzExtraList(document.getElementById('pzextra'), sp);
+  pzProps(document.getElementById('pzprops'), sp, day);
+  pzExtraList(document.getElementById('pzextra'), sp, day);
 }
 // ---------- Props de jugador con valor (DraftKings vs Pinnacle sin vig + modelo por jugador)
 const PZ_SIDE = s => s==='over'?'Más de':'Menos de';
@@ -96,18 +103,19 @@ function pzPropRow(p){
     <div class="pz-st m"><span class="pos">apuesta ${pzU(p.units)}</span><span>EV ${pzSg(p.ev,1,'%')}</span><span>Pinnacle ${pzPc(p.p_pin)}</span><span>modelo ${pzPc(p.p_model)}</span>${p.mu!=null?`<span>proyección ${Number(p.mu).toFixed(1)}</span>`:''}</div>
   </a>`;
 }
-async function pzProps(el, sp){
+const pzDayOf = ts => new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(ts*1000));
+async function pzProps(el, sp, day){
   if(!el) return; let b; try{ b=await v4get('/api/props_valor',120000); }catch(e){ return; }
   const map={nba:'nba',nhl:'nhl',nfl:'nfl'};
-  const rows=(b.picks||[]).filter(p=>p.start_ts*1000>Date.now()-3*3600e3 && (sp==='todos'||map[p.league]===sp));
+  const rows=(b.picks||[]).filter(p=>p.start_ts*1000>Date.now()-3*3600e3 && (!day||pzDayOf(p.start_ts)===day) && (sp==='todos'||map[p.league]===sp));
   const s=b.summary||{};
   el.innerHTML = rows.length || s.n ? `<div class="pz-sec"><span>🎯 Props con valor</span><span class="m">${s.n?`${s.w}-${s.l} · <span class="${s.units_staked>0?'pos':'neg'}">${pzSg(s.units_staked,1,'u')}</span>`:'RÉCORD NUEVO'}</span></div>${rows.length?rows.map(pzPropRow).join(''):'<div class="pz-empty">Sin props con valor ahora. Se buscan en NBA, NHL y NFL cada pocos minutos.</div>'}` : '';
 }
 
-async function pzExtraList(el, sp){
+async function pzExtraList(el, sp, day){
   if(!el) return; let b; try{ b=await v4get('/api/mercados',120000); }catch(e){ return; }
   const spOf=l=>({nba:'nba',nfl:'nfl',nhl:'nhl',mlb:'mlb'})[l]||'futbol';
-  const rows=(b.picks||[]).filter(p=>sp==='todos'||spOf(p.league)===sp), s=b.summary||{};
+  const rows=(b.picks||[]).filter(p=>(!day||pzDayOf(p.start_ts)===day)&&(sp==='todos'||spOf(p.league)===sp)), s=b.summary||{};
   if(!rows.length&&!s.n) return;
   el.innerHTML=`<div class="pz-sec"><span>📊 Otros mercados con valor</span><span class="m">${s.n?`${s.w}-${s.l} · <span class="${s.units_staked>0?'pos':'neg'}">${pzSg(s.units_staked,1,'u')}</span>`:'RÉCORD NUEVO'}</span></div>`+
    (rows.length?rows.map(p=>`<a class="pz-row" href="#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}"><div class="pz-meta m">${esc((p.league||'').toUpperCase())} · ${esc(pzTime(new Date(p.start_ts*1000).toISOString()))} · ${esc(p.away)} @ ${esc(p.home)}</div>
