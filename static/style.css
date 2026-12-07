@@ -1393,3 +1393,9 @@ body.pzui #chb{bottom:calc(56px + 8px + 14px + env(safe-area-inset-bottom))}
 body[data-r="partidos"] #chb,body[data-r="juego"] #chb,body[data-r="prop"] #chb{display:none!important}
 .pz header.pz-ph{position:static!important;z-index:auto!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:none!important}
 body.pzui header.v4hd{z-index:40}
+/* título de Picks (dic-2026): fecha arriba, frase corta en una línea, número en lima */
+.pz-hero2{padding:22px 0 2px}
+.pz-kick{font-size:11px;letter-spacing:.16em;color:var(--pz-mut)}
+.pz-t{margin:6px 0 0!important;font:800 32px/1.02 'Unbounded',sans-serif!important;letter-spacing:-.035em!important;color:#fff}
+.pz-t em{font-style:normal;color:#D4FF3A;text-shadow:0 0 24px rgba(212,255,58,.35)}
+@media(max-width:360px){.pz-t{font-size:27px!important}}
