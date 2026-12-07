@@ -24,6 +24,10 @@ function pzWhy(w, max){
   return `<ul class="pz-why">${w.slice(0,max).map(x=>`<li class="${esc(x.k)}"><i aria-hidden="true">${x.k==='pos'?'✓':x.k==='neg'?'✕':'·'}</i><span>${esc(x.t)}</span></li>`).join('')}</ul>`;
 }
 
+// ---------- Mi banca (sólo en este teléfono)
+function pzBank(){ try{ return JSON.parse(localStorage.getItem('nrnm_bank')||'null'); }catch(e){ return null; } }
+function pzU(u){ const b=pzBank(); if(!u) return ''; const unit=b&&b.bank>0?b.bank*(b.pct||1)/100:null;
+  return `${u}u${unit?` · $${Math.round(u*unit).toLocaleString('es-MX')}`:''}`; }
 function pzCount(el, n){ if(!el) return; if(matchMedia('(prefers-reduced-motion: reduce)').matches||n<2){ el.textContent=n; return; }
   let i=0; const t=setInterval(()=>{ i++; el.textContent=i; if(i>=n) clearInterval(t); }, Math.max(30, 500/n)); }
 // ---------- Picks
@@ -51,7 +55,7 @@ async function viewRadar(scope, sp){
       <div class="pz-main"><div><div class="pz-pick">${pzPickName(l,g)}</div><div class="pz-mk">${esc(l.market==='ML'?pzMkName(l):(l.label||''))}</div></div>
         <div class="pz-odds"><b class="m">${pzAm(l.price)}</b><small class="m">${esc((l.book||'').toUpperCase())}</small></div></div>
       <div class="pz-ev"><span class="pz-bar"><i style="width:${pct}%"></i></span><span class="m">EV ${pzSg(l.ev,1,'%')}</span></div>
-      <div class="pz-st m">${l.units?`<span class="pos">apuesta ${l.units}u</span>`:''}<span>prob ${pzPc(l.p_final)}</span>${l.p_final?`<span>máx ${pzAm(pzMaxAm(l.p_final))}</span>`:''}<span data-mv="${esc(g.league+'/'+g.id)}" data-mk="${esc(({ML:'ml',Spread:'spread',Total:'total'})[l.market]||'')}" data-sd="${esc(l.side||'')}"></span></div>
+      <div class="pz-st m">${l.units?`<span class="pos">apuesta ${pzU(l.units)}</span>`:''}<span>prob ${pzPc(l.p_final)}</span>${l.p_final?`<span>máx ${pzAm(pzMaxAm(l.p_final))}</span>`:''}<span data-mv="${esc(g.league+'/'+g.id)}" data-mk="${esc(({ML:'ml',Spread:'spread',Total:'total'})[l.market]||'')}" data-sd="${esc(l.side||'')}"></span></div>
       ${pzWhy(l.why_short,2)}
       ${sg?`<div class="pz-safe">+ segura <b>${esc(typeof shortLbl==='function'?shortLbl(sg.label,g):sg.label)}</b> <span class="m">${pzAm(sg.price)}${sg.book?' · '+esc(sg.book):''} · ${pzPc(sg.p_final)}</span></div>`:''}
     </a>`; };
@@ -74,7 +78,7 @@ function pzPropRow(p){
     <div class="pz-meta m">${esc((p.league||'').toUpperCase())} · ${esc(pzTime(new Date((p.start_ts||0)*1000).toISOString()))} · ${esc((p.team||'').toUpperCase())} · PROP</div>
     <div class="pz-main"><div><div class="pz-pick">${esc(p.player)}</div><div class="pz-mk">${PZ_SIDE(p.side)} ${p.line} ${esc((p.label||'').toLowerCase())}</div></div>
       <div class="pz-odds"><b class="m">${pzAm(p.price)}</b><small class="m">${esc((p.book||'').toUpperCase())}</small></div></div>
-    <div class="pz-st m"><span class="pos">apuesta ${p.units}u</span><span>EV ${pzSg(p.ev,1,'%')}</span><span>Pinnacle ${pzPc(p.p_pin)}</span><span>modelo ${pzPc(p.p_model)}</span>${p.mu!=null?`<span>proyección ${Number(p.mu).toFixed(1)}</span>`:''}</div>
+    <div class="pz-st m"><span class="pos">apuesta ${pzU(p.units)}</span><span>EV ${pzSg(p.ev,1,'%')}</span><span>Pinnacle ${pzPc(p.p_pin)}</span><span>modelo ${pzPc(p.p_model)}</span>${p.mu!=null?`<span>proyección ${Number(p.mu).toFixed(1)}</span>`:''}</div>
   </a>`;
 }
 async function pzProps(el, sp){
@@ -93,7 +97,89 @@ async function pzExtraList(el, sp){
   el.innerHTML=`<div class="pz-sec"><span>📊 Otros mercados con valor</span><span class="m">${s.n?`${s.w}-${s.l} · <span class="${s.units_staked>0?'pos':'neg'}">${pzSg(s.units_staked,1,'u')}</span>`:'RÉCORD NUEVO'}</span></div>`+
    (rows.length?rows.map(p=>`<a class="pz-row" href="#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}"><div class="pz-meta m">${esc((p.league||'').toUpperCase())} · ${esc(pzTime(new Date(p.start_ts*1000).toISOString()))} · ${esc(p.away)} @ ${esc(p.home)}</div>
      <div class="pz-main"><div><div class="pz-pick">${esc(p.label)}</div></div><div class="pz-odds"><b class="m">${pzAm(p.price)}</b><small class="m">${esc((p.book||'').toUpperCase())}</small></div></div>
-     <div class="pz-st m"><span class="pos">apuesta ${p.units}u</span><span>EV ${pzSg(p.ev,1,'%')}</span><span>justo ${pzPc(p.p_fair)}</span></div></a>`).join(''):'<div class="pz-empty">Ninguno ahora.</div>');
+     <div class="pz-st m"><span class="pos">apuesta ${pzU(p.units)}</span><span>EV ${pzSg(p.ev,1,'%')}</span><span>justo ${pzPc(p.p_fair)}</span></div></a>`).join(''):'<div class="pz-empty">Ninguno ahora.</div>');
+}
+
+// ---------- Alertas de línea (STEAM / RLM / casa rezagada) dentro de Movimientos
+function pzAlertLbl(it, g){
+  const m=String(it.market||'').toLowerCase(), sd=it.side, tm=sd==='home'||sd==='away'?pzTeam((g||{})[sd]):'';
+  if(m.startsWith('total')) return `Total · ${sd==='over'?'Más':'Menos'}`;
+  if(m.startsWith('spread')) return `Hándicap · ${tm||esc(sd||'')}`;
+  if(m==='ml'||m.startsWith('money')) return sd==='draw'?'Empate':`Gana ${tm||esc(sd||'')}`;
+  return esc(`${it.market||''} ${sd||''}`);
+}
+async function pzAlertsList(el, sp, f){
+  f=f||PZ.al||'todas'; PZ.al=f;
+  let d; try{ d=await v4get('/api/lineas?hours=36',60000); }catch(e){ el.innerHTML='<div class="pz-empty">No se pudo cargar.</div>'; return; }
+  const all=[]; (d.items||[]).forEach(it=>(it.alerts||[]).forEach(a=>all.push(Object.assign({league:it.league,eid:it.eid,game:it.game},a))));
+  const has=(x,k)=>(x.tags||[]).some(t=>String(t).toUpperCase().includes(k));
+  const rows=all.filter(x=>(sp==='todos'||(x.game&&pzSpOf(x.game)===sp)) && (f==='todas'||(f==='steam'&&has(x,'STEAM'))||(f==='rlm'&&has(x,'RLM'))||(f==='rez'&&has(x,'REZAGADA'))));
+  const pill=(k,n)=>`<button type="button" class="pz-chip ${f===k?'on':''}" data-f="${k}">${n}</button>`;
+  el.innerHTML=`<div class="pz-pills">${pill('todas','Todas')}${pill('steam','🔥 Steam')}${pill('rlm','↩︎ RLM')}${pill('rez','🐢 Casa rezagada')}</div>
+    <p class="pz-foot">Movimientos de 3 pp o más en las últimas ${d.hours||36} h. STEAM = varias casas se mueven juntas y rápido. RLM = la línea va contra el lado con más apuestas. Casa rezagada = una casa todavía no se movió: ahí queda el precio viejo.</p>`+
+    (rows.length?rows.map(it=>{ const g=it.game||{}, isLine=/spread|total/i.test(it.market||'')&&it.open_line!=null&&it.now_line!=null;
+      const from=isLine?String(it.open_line):pzAm(it.open_odds), to=isLine?String(it.now_line):pzAm(it.now_odds);
+      const chg=isLine&&it.line_delta!=null?pzSg(it.line_delta,1,' pts'):(it.pp!=null?pzSg(it.pp,1,' pp'):'');
+      const lag=it.laggards&&it.laggards[0];
+      return `<a class="pz-row" href="#/juego/${encodeURIComponent(it.league)}/${encodeURIComponent(it.eid)}">
+        <div class="pz-meta m">${pzLg(g.league?g:{league:it.league})} · ${pzTeam(g.away)} @ ${pzTeam(g.home)}</div>
+        <div class="pz-main"><div><div class="pz-pick">${pzAlertLbl(it, g)}</div><div class="pz-mk">${(it.tags||[]).map(t=>`<span class="pz-chip">${esc(t)}</span>`).join(' ')}</div></div>
+          <div class="pz-odds"><b class="m">${esc(to)}</b><small class="m">desde ${esc(from)}</small></div></div>
+        <div class="pz-st m"><span>${esc(chg)}</span>${it.books?`<span>${it.books} casas</span>`:''}${it.pct_tickets!=null?`<span>${it.pct_tickets}% tickets</span>`:''}${lag?`<span class="pos">aún ${pzAm(lag.odds)} en ${esc(lag.book)}</span>`:''}</div></a>`; }).join('')
+      :'<div class="pz-empty">Sin movimientos fuertes con ese filtro.</div>');
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>pzAlertsList(el, sp, b.dataset.f));
+}
+
+// ---------- Avisos (campana): lo nuevo con valor de hoy, en un solo lugar
+async function pzInbox(){
+  const [items, pv, mx, rt]=await Promise.all([v4items('hoy').catch(()=>[]), v4get('/api/props_valor',120000).catch(()=>null), v4get('/api/mercados',120000).catch(()=>null), v4get('/api/retos',120000).catch(()=>null)]);
+  const out=[];
+  (items||[]).filter(x=>x.lean&&x.lean.price!=null&&v4state(x).k==='ok').forEach(x=>out.push({k:'p:'+x.game.league+'/'+x.game.id+'/'+x.lean.label, ic:'🔥', t:'Pick con valor', b:`${x.lean.label} ${pzAm(x.lean.price)} · EV ${pzSg(x.lean.ev,1,'%')} · ${pzU(x.lean.units||1)}`, h:`#/juego/${encodeURIComponent(x.game.league)}/${encodeURIComponent(x.game.id)}`, ts:Date.parse(x.game.date)}));
+  ((pv&&pv.picks)||[]).forEach(p=>out.push({k:'pr:'+p.id, ic:'🎯', t:'Prop con valor', b:`${p.player} ${p.side==='over'?'más':'menos'} de ${p.line} ${(p.label||'').toLowerCase()} ${pzAm(p.price)} · ${pzU(p.units)}`, h:`#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}`, ts:p.start_ts*1000}));
+  ((mx&&mx.picks)||[]).forEach(p=>out.push({k:'x:'+p.id, ic:'📊', t:'Otro mercado con valor', b:`${p.label} ${pzAm(p.price)} en ${p.book} · ${pzU(p.units)}`, h:`#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}`, ts:p.start_ts*1000}));
+  (((rt&&rt.parlays)||{}).today||[]).forEach(p=>out.push({k:'pa:'+p.day+p.kind, ic:'🎯', t:p.kind==='valor'?'Parlay del día con valor':'Parlay del día seguro', b:`${p.legs.length} patas · momio ${Number(p.dec).toFixed(2)} · prob ${pzPc(p.p)}`, h:'#/retos', ts:(p.first_ts||0)*1000}));
+  const st=(rt&&rt.escalera&&rt.escalera.steps)||[]; const last=st[st.length-1];
+  if(last&&last.status==='PENDIENTE') out.push({k:'es:'+last.id, ic:'🪜', t:`Escalón ${last.step} del reto`, b:`${last.label} ${pzAm(last.odds)} · en juego $${Math.round(last.bank_before)}`, h:'#/retos', ts:(last.start_ts||0)*1000});
+  return out.filter(x=>!x.ts||x.ts>Date.now()-3*3600e3).sort((a,b)=>(a.ts||0)-(b.ts||0));
+}
+function pzSeen(){ try{ return JSON.parse(localStorage.getItem('nrnm_inbox')||'{}'); }catch(e){ return {}; } }
+async function pzBellDot(){
+  try{ const it=await pzInbox(), seen=pzSeen(), n=it.filter(x=>!seen[x.k]).length;
+    const b=document.querySelector('.v4hb[data-bell]'); if(!b) return; let d=b.querySelector('.pz-badge');
+    if(n){ if(!d){ d=document.createElement('span'); d.className='pz-badge'; b.appendChild(d); } d.textContent=n>9?'9+':n; } else if(d) d.remove();
+  }catch(e){}
+}
+async function viewAvisos(){
+  $app.innerHTML=`<div class="pz"><header class="pz-ph"><h1>Avisos</h1><p>Todo lo que tiene valor hoy, en orden de hora.</p></header><div id="pzl"><div class="skel">Cargando…</div></div></div>`;
+  const it=await pzInbox(); if(!location.hash.startsWith('#/avisos')) return;
+  const seen=pzSeen();
+  document.getElementById('pzl').innerHTML=(it.length?it.map(x=>`<a class="pz-row pz-ib ${seen[x.k]?'':'new'}" href="${x.h}"><div class="pz-meta m">${x.ts?esc(pzTime(new Date(x.ts).toISOString())):''}${seen[x.k]?'':' · NUEVO'}</div><div class="pz-ibr"><i aria-hidden="true">${x.ic}</i><div><b>${esc(x.t)}</b><span>${esc(x.b)}</span></div></div></a>`).join('')
+    :'<div class="pz-empty">Nada con valor por ahora. Cuando aparezca algo, la campana se marca.</div>')+
+    `<a class="pz-cta" href="#/alertas"><b>🔔 Recibirlos en tu celular</b><span>Aviso al instante con ntfy, aunque no tengas la app abierta ›</span></a>`;
+  it.forEach(x=>{ seen[x.k]=1; }); try{ localStorage.setItem('nrnm_inbox', JSON.stringify(seen)); }catch(e){}
+  pzBellDot();
+}
+
+// ---------- Mi banca (ícono de persona)
+function viewCuenta(){
+  const b=pzBank()||{bank:'',pct:1};
+  $app.innerHTML=`<div class="pz"><header class="pz-ph"><h1>Mi banca</h1><p>Pon cuánto dinero tienes para apostar y la app te dice cuánto meterle a cada pick, en pesos. Se guarda sólo en este teléfono.</p></header>
+    <section class="pz-ap"><label class="pz-fld"><span>Banca total</span><div><b>$</b><input id="bk" type="number" inputmode="decimal" min="0" step="100" value="${b.bank||''}" placeholder="5000"></div></label>
+      <label class="pz-fld"><span>1 unidad = % de tu banca</span><div><input id="bp" type="number" inputmode="decimal" min="0.25" max="5" step="0.25" value="${b.pct||1}"><b>%</b></div></label>
+      <div class="pz-3 m"><div><small>1 UNIDAD</small><b id="bu">—</b></div><div><small>PICK DE 2U</small><b id="b2">—</b></div><div><small>MÁX. AL DÍA (8U)</small><b id="b8">—</b></div></div>
+      <button class="pz-btn" id="bsave">Guardar</button></section>
+    <p class="pz-foot">Recomendado: 1 unidad = 1% de la banca. Así una mala racha de 10 picks no te quita más del 10-15%.</p>
+    <div class="pz-sec"><span>Más</span></div>
+    <a class="pz-tr" href="#/retos"><span>🎯 Parlay del día y 🪜 reto escalera</span><span class="m">›</span></a>
+    <a class="pz-tr" href="#/alertas"><span>🔔 Avisos en tu celular</span><span class="m">›</span></a>
+    <a class="pz-tr" href="#/errores"><span>🔬 Por qué se perdió cada pick</span><span class="m">›</span></a>
+    <a class="pz-tr" href="#/info"><span>📘 Cómo funciona NRNM</span><span class="m">›</span></a></div>`;
+  const upd=()=>{ const bk=+document.getElementById('bk').value||0, pc=+document.getElementById('bp').value||1, u=bk*pc/100, f=v=>bk?'$'+Math.round(v).toLocaleString('es-MX'):'—';
+    document.getElementById('bu').textContent=f(u); document.getElementById('b2').textContent=f(2*u); document.getElementById('b8').textContent=f(8*u); };
+  ['bk','bp'].forEach(i=>document.getElementById(i).oninput=upd); upd();
+  document.getElementById('bsave').onclick=()=>{ const bk=+document.getElementById('bk').value||0, pc=Math.min(5,Math.max(.25,+document.getElementById('bp').value||1));
+    try{ localStorage.setItem('nrnm_bank', JSON.stringify({bank:bk,pct:pc})); }catch(e){}
+    const x=document.getElementById('bsave'); x.textContent='Guardado ✓'; setTimeout(()=>{ x.textContent='Guardar'; },1500); };
 }
 
 // ---------- Retos: parlay del día y reto escalera
@@ -175,10 +261,11 @@ async function viewMovimientos(sp, only){
   sp=sp||'todos'; only=only||PZ.mv; PZ.mv=only;
   $app.innerHTML=`<div class="pz"><header class="pz-ph"><h1>Movimientos</h1><p>Dónde se está moviendo el dinero. Apertura → ahora en Pinnacle.</p></header>
     <section class="pz-stats" id="pzk"></section>
-    <nav class="pz-tabs" aria-label="Filtro">${[['fuertes','Fuertes'],['picks','Mis picks'],['todos','Todos']].map(([k,n])=>`<a href="#/movimientos/${sp}/${k}" class="${only===k?'on':''}">${n}</a>`).join('')}<span></span>
+    <nav class="pz-tabs" aria-label="Filtro">${[['fuertes','Fuertes'],['picks','Míos'],['todos','Todos'],['alertas','⚡ Alertas']].map(([k,n])=>`<a href="#/movimientos/${sp}/${k}" class="${only===k?'on':''}">${n}</a>`).join('')}<span></span>
     <label class="pz-sel"><span class="sr">Deporte</span><select id="pzsp">${PZ_SPORTS.map(([k,n])=>`<option value="${k}" ${k===sp?'selected':''}>${n}</option>`).join('')}</select></label></nav>
     <div id="pzl"><div class="skel">Cargando movimientos…</div></div></div>`;
   document.getElementById('pzsp').onchange=e=>{ location.hash=`#/movimientos/${e.target.value}/${only}`; };
+  if(only==='alertas'){ const k=document.getElementById('pzk'); if(k) k.remove(); return pzAlertsList(document.getElementById('pzl'), sp); }
   const b=await v4get('/api/movimientos',60000); if(!location.hash.startsWith('#/movimientos')) return;
   let G=(b.games||[]).filter(g=>sp==='todos'||pzSpOf(g)===sp);
   const pm=G.flatMap(g=>g.picks||[]).map(p=>(p.move||{}).clv_pp).filter(x=>x!=null);
@@ -271,7 +358,7 @@ function pzApuesta(d){
     <div class="pz-main"><div><div class="pz-pick xl">${pzPickName(l,g)}</div><div class="pz-mk">${esc(l.market==='ML'?pzMkName(l).toLowerCase():(l.label||''))}</div></div>
       <div class="pz-odds"><b class="m xl">${pzAm(l.price)}</b><small class="m">${esc((l.book||'').toUpperCase())}</small></div></div>
     ${val&&mx!=null?`<p class="pz-lim">Juégalo hasta <b class="m pos">${pzAm(mx)}</b>. Si baja de ahí, ya no tiene valor.</p>`:(!val&&p.discard_reason?`<p class="pz-lim">No se recomienda: ${esc(p.discard_reason)}</p>`:'')}
-    ${l.units?`<p class="pz-lim">Apuesta sugerida: <b class="m pos">${l.units}u</b> <span class="mut">(1u = 1% de tu banca · ¼ de Kelly)</span></p>`:''}
+    ${l.units?`<p class="pz-lim">Apuesta sugerida: <b class="m pos">${pzU(l.units)}</b> <span class="mut">(1u = 1% de tu banca · ¼ de Kelly)</span></p>`:''}
     <div class="pz-3 m"><div><small>PROB NRNM</small><b>${pzPc(l.p_final,1)}</b></div><div><small>JUSTO ${l.nv_src==='Pinnacle'?'PIN':'MERC'}</small><b>${pzPc(l.p_nv,1)}</b></div><div><small>EV</small><b class="${l.ev>0?'pos':l.ev<0?'neg':''}">${pzSg(l.ev,1,'%')}</b></div></div>
     ${l.why_short&&l.why_short.length?`<div class="pz-sec"><span>Por qué</span></div>${pzWhy(l.why_short,4)}`:''}
     ${books.length?`<div class="pz-sec"><span>Momio por casa</span><span class="m">${esc((l.label||'').toUpperCase())}</span></div>${books.slice(0,6).map(brow).join('')}`:''}
@@ -432,3 +519,4 @@ async function pzLiveSection(){
   viewPartidos = async function(sp, scope){ PZ.sp=sp||PZ.sp||'todos'; const r=_vp(sp, scope);
     setTimeout(()=>{ const l=document.getElementById('pzl'); if(l&&!document.getElementById('pzlive')){ const b=document.createElement('div'); b.id='pzlive'; l.parentNode.insertBefore(b,l); pzLiveSection(); } },0);
     return r; }; }
+setTimeout(()=>{ if(typeof pzBellDot==='function') pzBellDot(); }, 3500);

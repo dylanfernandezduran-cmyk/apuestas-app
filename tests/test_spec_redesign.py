@@ -183,7 +183,7 @@ def test_screens_nav_footer_tokens_and_copy():
     blob = html + app + rec + ch + tk + det
     for label in ("Picks", "Movimientos", "Récord", "Juegos"):   # dic-2026 «Pizarra»: 4 secciones
         assert label in html
-    assert 'id="bnav"' in html and 'href="#/lineas"' in html
+    assert 'id="bnav"' in html and 'href="#/avisos"' in html and 'href="#/cuenta"' in html   # campana = avisos; persona = mi banca (las alertas de línea viven en Movimientos)
     bnav = html.split('id="bnav"',1)[1].split("</nav>",1)[0]
     assert 'data-n="record"' not in bnav   # «Récord» ahora es la pestaña de rendimiento (#/rendimiento)
     assert 'data-n="picks"' in bnav and 'href="#/rendimiento"' in bnav
@@ -205,7 +205,7 @@ def test_screens_nav_footer_tokens_and_copy():
     # emojis se conservan
     assert "🔥" in app and "🎟️" in src("static", "ticket.js")
     # rutas
-    for frag in ("#/picks", "#/deportes", "#/lineas", "#/record", "#/ia", "#/metodo", "viewLineas", "viewPicks"):
+    for frag in ("#/picks", "#/deportes", "'lineas'", "#/record", "#/ia", "#/metodo", "viewPicks"):
         assert frag in blob
     # chips
     assert "Alta confianza" in app and "Mejor pick de hoy" in app

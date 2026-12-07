@@ -182,7 +182,9 @@ async function route(){
     if(h[0]==='errores'&&typeof viewErrores==='function'){ setNav('rendimiento'); return await viewErrores(); }
     if((h[0]==='movimientos'||h[0]==='parlays')&&typeof viewMovimientos==='function'){ setNav('movimientos'); return await viewMovimientos(h[0]==='parlays'?null:h[1], h[2]); }
     if(h[0]==='rendimiento'&&typeof viewRendimiento==='function'){ setNav('rendimiento'); return await viewRendimiento(); }
-    if(h[0]==='lineas'){ setNav('lineas'); return await viewLineas(h[1]||'todos'); }
+    if(h[0]==='lineas'){ location.replace('#/movimientos/todos/alertas'); return; }
+    if(h[0]==='avisos'&&typeof viewAvisos==='function'){ setNav('picks'); return await viewAvisos(); }
+    if(h[0]==='cuenta'&&typeof viewCuenta==='function'){ setNav('picks'); return viewCuenta(); }
     if(h[0]==='ia'){ /* ruta #/ia: abre el chat del FAB */ if(typeof chOpen==='function') chOpen(true); setNav('inicio'); refreshNavDots(); return await viewHome(); }
     if(h[0]==='deportes'){ setNav('sports'); return await viewSports(); }
     if(h[0]==='deporte'){ setNav('sports'); return await viewSport(h[1], h[2]); }
@@ -1030,6 +1032,7 @@ if(STATIC){ try{ const b=document.createElement('div'); b.className='stbar';
         const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
         if(!typing && typeof route==='function'){ const y=window.scrollY; try{ await route(); }catch(e){} window.scrollTo(0,y); }
         if(typeof pzNotifyNew==='function') pzNotifyNew();
+        if(typeof pzBellDot==='function') pzBellDot();
       }
       else if(j.built && !newer) built=j.built;
     }catch(e){}
