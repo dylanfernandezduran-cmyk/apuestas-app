@@ -30,16 +30,30 @@ function pzU(u){ const b=pzBank(); if(!u) return ''; const unit=b&&b.bank>0?b.ba
   return `${u}u${unit?` · $${Math.round(u*unit).toLocaleString('es-MX')}`:''}`; }
 function pzCount(el, n){ if(!el) return; if(matchMedia('(prefers-reduced-motion: reduce)').matches||n<2){ el.textContent=n; return; }
   let i=0; const t=setInterval(()=>{ i++; el.textContent=i; if(i>=n) clearInterval(t); }, Math.max(30, 500/n)); }
+// resultado de ayer arriba de Picks (sin inclinaciones: igual que el récord)
+async function pzAyer(day){
+  const el=document.getElementById('pzy'); if(!el) return;
+  let d; try{ d=await v4get('/api/record/day?date='+day,300000); }catch(e){ return; }
+  const rows=((d&&d.picks)||[]).filter(r=>r.tier!=='inclinacion'&&r.status!=='ANULADO');
+  const W=rows.filter(r=>r.status==='GANADO').length+.5*rows.filter(r=>r.status==='MEDIO_GANADO').length;
+  const L=rows.filter(r=>r.status==='PERDIDO').length+.5*rows.filter(r=>r.status==='MEDIO_PERDIDO').length;
+  if(!(W+L)) return;
+  const u=rows.reduce((a,r)=>a+(['GANADO','PERDIDO','PUSH','MEDIO_GANADO','MEDIO_PERDIDO'].includes(r.status)&&r.units!=null?r.units:0),0);
+  el.className='pz-ayer '+(u>0?'w':u<0?'l':'');
+  el.innerHTML=`<span>Ayer</span><b class="m">${W}-${L}</b><b class="m ${u>0?'pos':u<0?'neg':''}">${pzSg(u,1,'u')}</b><i aria-hidden="true">${u>0?'✅':u<0?'❌':'➖'}</i><span class="m">ver ›</span>`;
+  el.hidden=false;
+}
 // ---------- Picks
 async function viewRadar(scope, sp){
   scope = (scope==='manana') ? 'manana' : 'hoy'; sp = sp || PZ.sp; PZ.sp = sp;
   const yest = (()=>{ const d=new Date(Date.now()-864e5); return new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(d); })();
-  $app.innerHTML = `<div class="pz"><section class="pz-hero" id="pzh"><span class="pz-n">…</span><span class="pz-h">🔥 apuestas con<br>valor ${scope==='hoy'?'hoy':'mañana'}</span></section><div class="pz-sub m" id="pzs">&nbsp;</div>
+  $app.innerHTML = `<div class="pz"><section class="pz-hero" id="pzh"><span class="pz-n">…</span><span class="pz-h">🔥 apuestas con<br>valor ${scope==='hoy'?'hoy':'mañana'}</span></section><div class="pz-sub m" id="pzs">&nbsp;</div><a class="pz-ayer" id="pzy" href="#/record/dia/${yest}" hidden></a>
     <nav class="pz-tabs" aria-label="Día"><a href="#/record/dia/${yest}">Ayer</a><a href="#/picks/hoy/${sp}" class="${scope==='hoy'?'on':''}">Hoy</a><a href="#/picks/manana/${sp}" class="${scope==='manana'?'on':''}">Mañana</a><span></span>
     <label class="pz-sel"><span class="sr">Deporte</span><select id="pzsp">${PZ_SPORTS.map(([k,n])=>`<option value="${k}" ${k===sp?'selected':''}>${n}</option>`).join('')}</select></label></nav>
     <a class="pz-cta" href="#/retos"><b>🎯 Parlay del día · 🪜 Reto escalera</b><span>Armados por el sistema con los picks registrados de hoy ›</span></a>
     <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
   document.getElementById('pzsp').onchange=e=>{ location.hash=`#/picks/${scope}/${e.target.value}`; };
+  pzAyer(yest);
   const [items, rec] = await Promise.all([v4items(scope), v4get('/api/record?limit=80',120000).catch(()=>null)]);
   if(!location.hash.startsWith('#/picks')&&location.hash.replace(/^#\/?/,'')!=='') return;
   const f = items.filter(x=>x.lean.price!=null && (sp==='todos'||pzSpOf(x.game)===sp));
@@ -65,6 +79,7 @@ async function viewRadar(scope, sp){
     (val.length ? val.map(row).join('') : `<div class="pz-empty">Ningún juego tiene valor ahora mismo. Es normal: casi siempre el mercado está bien puesto. La app se actualiza sola cada pocos minutos.</div>`) +
     `<div id="pzprops"></div><div id="pzextra"></div>` +
     (inc.length ? `<div class="pz-sec"><span>Inclinaciones</span><span class="m">SIN VALOR · ${inc.length}</span></div>${inc.map(lrow).join('')}` : '') +
+    `<a class="pz-tr pz-all" href="#/partidos/${sp}/${scope}"><span>🗓️ Todos los juegos ${scope==='hoy'?'de hoy':'de mañana'}</span><span class="m">›</span></a>` +
     `<a class="pz-cta" href="#/alertas"><b>🔔 Alertas al celular</b><span>Que te avise en cuanto aparezca un pick con valor, antes de que se mueva el precio ›</span></a>`;
   pzFillMoves(document.getElementById('pzl'));
   pzProps(document.getElementById('pzprops'), sp);
@@ -520,3 +535,7 @@ async function pzLiveSection(){
     setTimeout(()=>{ const l=document.getElementById('pzl'); if(l&&!document.getElementById('pzlive')){ const b=document.createElement('div'); b.id='pzlive'; l.parentNode.insertBefore(b,l); pzLiveSection(); } },0);
     return r; }; }
 setTimeout(()=>{ if(typeof pzBellDot==='function') pzBellDot(); }, 3500);
+// el botón del chat se encoge mientras bajas la pantalla (para no tapar los momios)
+(function(){ let y=window.scrollY, t=null;
+  window.addEventListener('scroll',()=>{ const n=window.scrollY; if(Math.abs(n-y)<6) return;
+    document.body.classList.toggle('pz-down', n>y && n>120); y=n; clearTimeout(t); t=setTimeout(()=>document.body.classList.remove('pz-down'),1200); },{passive:true}); })();

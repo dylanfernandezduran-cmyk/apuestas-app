@@ -181,7 +181,7 @@ def test_screens_nav_footer_tokens_and_copy():
     html, css, app = src("static", "index.html"), src("static", "style.css"), src("static", "app.js")
     rec, ch, tk, det = src("static","recdia.js"), src("static","chat.js"), src("static","ticket.js"), src("static","detalle.js")
     blob = html + app + rec + ch + tk + det
-    for label in ("Picks", "Movimientos", "Récord", "Juegos"):   # dic-2026 «Pizarra»: 4 secciones
+    for label in ("Picks", "Movimientos", "Récord", "Retos"):   # dic-2026 «Pizarra»: 4 secciones
         assert label in html
     assert 'id="bnav"' in html and 'href="#/avisos"' in html and 'href="#/cuenta"' in html   # campana = avisos; persona = mi banca (las alertas de línea viven en Movimientos)
     bnav = html.split('id="bnav"',1)[1].split("</nav>",1)[0]

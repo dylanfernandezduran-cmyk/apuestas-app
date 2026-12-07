@@ -1370,3 +1370,14 @@ body.pzui .pz-nav a{font-family:'Bricolage Grotesque',sans-serif;font-weight:700
 .pz-fld input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:800 30px 'Unbounded',sans-serif;letter-spacing:-.03em}
 a.pz-tr{text-decoration:none;color:var(--pz-tx);padding:14px 0;border-bottom:1px solid var(--pz-line)}
 .pz .pz-tabs{gap:18px}
+/* resultado de ayer */
+.pz-ayer{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:10px 14px;border-radius:14px;text-decoration:none;color:var(--pz-tx);
+  background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.10);animation:pzUp .4s both}
+.pz-ayer.w{border-color:rgba(212,255,58,.35)}.pz-ayer.l{border-color:rgba(255,138,61,.35)}
+.pz-ayer>span:first-child{font-weight:700}.pz-ayer b{font-size:15px}.pz-ayer i{font-style:normal}.pz-ayer>span:last-child{margin-left:auto;color:var(--pz-mut);font-size:12px}
+.pz-all{margin-top:8px}
+/* botón del chat: más chico, arriba de la barra de abajo, se encoge al bajar */
+body.pzui #chb{width:44px;height:44px;right:14px;bottom:calc(10px + 64px + 16px + env(safe-area-inset-bottom));transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .25s}
+body.pzui #chb .ic,body.pzui #chb svg{width:22px;height:21px}
+body.pzui.pz-down #chb{transform:scale(.72) translate(10px,6px);opacity:.55}
+.pz-ayer[hidden]{display:none!important}
