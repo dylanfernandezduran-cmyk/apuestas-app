@@ -213,6 +213,8 @@ def label(r, H, A):
 def book_cands(r, rows, bp):
     """Precios de casas comparables con el renglón de Pinnacle `r` (misma línea, mismas opciones, no absurdos)."""
     cands = bp.get((r["per"], r["mkt"], r["sel"], r["line"])) or []
+    if r["mkt"] == "ml" and r["per"] and r.get("fam") in ("hockey", "soccer"):
+        return []      # ganador de un periodo en hockey/fútbol: cada casa lo da con o sin empate y no siempre lo dice -> no comparable
     if r["mkt"] == "ml" and r["per"]:
         # el ganador de un periodo puede ser de 2 opciones (empate = devolución) o de 3 (con empate): sólo se compara lo mismo
         pin3 = any(x["mkt"] == "ml" and x["per"] == r["per"] and x["sel"] == "draw" for x in rows)
@@ -230,6 +232,7 @@ async def game_extra(league, game, btts_dk=None):
     (m, k, mid), an = await asyncio.gather(pin_game(league, H, A, start), an_game(league, H, A, start))
     if not mid: return None
     rows = pin_rows(m, k, mid, fam, H, A)
+    for r in rows: r["fam"] = fam
     bp = an_prices(an, fam)
     if btts_dk:
         bp[(0, "btts", "yes", None)] = [(btts_dk["yes"], "DraftKings")]
@@ -262,6 +265,8 @@ def _ensure():
                      UNIQUE(league, eid))""")
         # picks con valor imposible (dato roto: p. ej. ganador del 1er periodo de 3 opciones contra uno de 2) quedan anulados
         c.execute("UPDATE extra_picks SET status='ANULADO', score='dato roto: mercados distintos' WHERE status='PENDIENTE' AND ev>?", (EV_SANE,))
+        c.execute("""UPDATE extra_picks SET status='ANULADO', score='ganador de periodo no comparable (con/sin empate)'
+                     WHERE status='PENDIENTE' AND mkt='ml' AND code IN ('p1','h1') AND league NOT IN ('nba','nfl','mlb')""")
         c.commit()
 
 
