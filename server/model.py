@@ -190,13 +190,22 @@ def _best_price(mk, mkt, side, line, ref=None):
         if best is None or am_to_dec(pr) > am_to_dec(best[1]): best = (b.get("name"), int(pr))
     return best
 
-def reprice(cands, mk):
+def reprice(cands, mk, sport=None):
     """Base = Pinnacle sin vig; precio = la mejor cuota entre casas a la misma línea. Recalcula p_final/EV/edge/estado.
     Si no hay Pinnacle para ese mercado, se queda la referencia anterior (consenso/DraftKings) con el mismo tope de ±3 pp."""
     if not mk: return cands
+    soccer = sport == "futbol"
+    if soccer:
+        # en fútbol el hándicap ±0.5 es la MISMA apuesta que el ganador (gana sólo si gana): se queda una sola
+        sides_ml = {c["side"] for c in cands or [] if c.get("market") == "ML"}
+        cands[:] = [c for c in cands if not (c.get("market") == "Spread" and c.get("line") is not None
+                                             and abs(abs(float(c["line"])) - 0.5) < 1e-9 and c.get("side") in sides_ml)]
+    pdraw = ((mk.get("sharp_nv") or {}).get("ml") or {}).get("draw")
     for c in cands or []:
         mkt = _MK.get(c.get("market"))
         if not mkt: continue
+        if soccer and pdraw is not None and c.get("market") in ("ML", "Spread") and c.get("side") in ("home", "away"):
+            c["p_draw"] = pdraw
         pin = _sharp_nv(mk, mkt, c["side"], c.get("line"))
         best = _best_price(mk, mkt, c["side"], c.get("line"), ref=pin if pin is not None else c.get("p_nv"))
         p_nv = pin if pin is not None else c.get("p_nv")
@@ -204,7 +213,10 @@ def reprice(cands, mk):
         if p_nv is None or price is None: continue
         pm = c.get("p_off") if c.get("p_off") is not None else c.get("p_model_raw")
         if pm is None: continue
-        x = _cand(c["market"], c["side"], c["label"], price, pm, p_nv, c.get("w", 0.5), line=c.get("line"))
+        # fútbol: el modelo subestima el empate (17 de 32 picks de lado perdidos fueron empates, 29% de los partidos).
+        # Ahí la probabilidad es la de Pinnacle tal cual (peso del modelo 0): el valor sólo puede venir del precio.
+        w = 0.0 if soccer and c.get("market") in ("ML", "Spread") else c.get("w", 0.5)
+        x = _cand(c["market"], c["side"], c["label"], price, pm, p_nv, w, line=c.get("line"))
         for k in ("price", "price_txt", "p_model", "p_model_raw", "clipped", "p_nv", "p_final", "edge", "ev", "fair", "fair_txt",
                   "max_price", "max_txt", "implied_raw", "divergence", "divergence_high"):
             c[k] = x[k]

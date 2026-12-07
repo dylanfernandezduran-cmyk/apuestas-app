@@ -512,7 +512,7 @@ async def _analyze(league, eid):
         from . import official as OFF
         mdl_cal, cal_info = OFF.calibrate(mdl, cands, fam)
         OFF.apply(cands, mdl_cal, fam)
-        M.reprice(cands, mk)                              # base Pinnacle sin vig + mejor cuota entre casas
+        M.reprice(cands, mk, game.get("sport"))           # base Pinnacle sin vig + mejor cuota entre casas
         dec = M.decide(cands, mdl, H["name"], A["name"])
         conf = M.confidence(mdl, odds, flags, fam)
         M.apply_confidence(cands, conf)
