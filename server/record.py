@@ -132,7 +132,7 @@ def extract(a, now=None):
             ok = lambda c: c and MKT.get(c.get("market")) and c.get("side") and c.get("price") is not None and _coherent(c)
             if ok(lean):
                 tier = "valor" if published else "inclinacion"
-                if tier == "valor" or near: out.append(row(lean, "main", tier))
+                if tier == "valor" or (near and not lean.get("blocked")): out.append(row(lean, "main", tier))
             for c in (pk.get("suggestions") or [])[:1]:
                 if ok(c) and near and not (lean and c.get("market") == lean.get("market") and c.get("side") == lean.get("side")):
                     out.append(row(c, "suggestion", "seguro"))
@@ -412,6 +412,8 @@ def record_rows(rows):
                     "SELECT 1 FROM picks WHERE league=? AND eid=? AND type='suggestion' AND status<>'ANULADO'", (r["league"], r["eid"])).fetchone():
                 continue                                   # a lo sumo 1 sugerencia por juego
             has_main = c.execute("SELECT 1 FROM picks WHERE league=? AND eid=? AND type='main' AND status<>'ANULADO'", (r["league"], r["eid"])).fetchone()
+            if r.get("tier") and r["type"] == "main" and has_main:
+                continue          # 1 pick por juego: un segundo «principal» ya NO se convierte en sugerencia (eso daba 3 picks por juego)
             typ = r["type"] if not (r["type"] == "main" and has_main) else "suggestion"
             vals = (r["sport"], r["league"], r["eid"], r["start_ts"], r["home"], r["away"], r["home_id"], r["away_id"], r["market"], r["selection"], r["line"], r["label"],
                     r["odds"], r["book"], r["p_model"], r["p_final"], r["p_nv"], r["edge"], r["basis"], typ, r["created_at"], r["source"])
@@ -628,6 +630,7 @@ def summary(sport=None, typ=None, days=None, basis=None, tier=None):
     if typ in ("main", "suggestion"): w.append("type=?"); a.append(typ)
     if basis in ("modelo", "mercado"): w.append("basis=?"); a.append(basis)
     if tier in ("valor", "inclinacion", "seguro"): w.append("tier=?"); a.append(tier)
+    elif tier != "all": w.append("(tier IS NULL OR tier<>'inclinacion')")    # las inclinaciones (sin valor) no cuentan en el récord
     if days: w.append("start_ts>=?"); a.append(int(time.time() - days * 86400))
     since = _rows("SELECT MIN(created_at) m FROM picks")[0]["m"]
     try: backfill_clv()
