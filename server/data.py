@@ -430,6 +430,13 @@ async def _analyze(league, eid):
     gaps = []
     tsum = {H["id"]: RT.team_summary(R, H["id"]), A["id"]: RT.team_summary(R, A["id"])}
     inj = _injuries(summ); lead = _leaders(summ)
+    intel = None
+    if game["state"] != "post":
+        try:
+            from . import intel as INTEL
+            intel = await INTEL.game_intel(league, game, inj, lead)
+        except Exception:
+            intel = None
     if not inj: gaps.append("Lesiones: Sin dato (la fuente no las publica para esta liga/juego)")
     if not lead: gaps.append("Líderes/jugadores clave: Sin dato")
     if not odds and game["state"] == "pre": gaps.append("Cuotas: Sin dato (ni ESPN/DraftKings, ni Action Network, ni Pinnacle publican línea para este juego todavía)")
@@ -444,6 +451,9 @@ async def _analyze(league, eid):
             if pitchers.get("home") and pitchers.get("away"):
                 extra = _era_adj(pitchers["home"]) - _era_adj(pitchers["away"])
             else: gaps.append("Abridor probable de uno de los equipos: Sin dato (no anunciado)")
+    elif league == "nhl" and intel and intel.get("goalie_adj"):
+        extra = intel["goalie_adj"]
+        gaps.append("Ajuste por porteros: " + (intel.get("goalie_note") or ""))
     elif league == "nfl":
         qb_out = nfl_qb_out(H["id"], A["id"], inj, lead)
         extra = qb_out["extra_margin"]
@@ -461,6 +471,7 @@ async def _analyze(league, eid):
                espn_predictor=(summ.get("predictor") and dict(home=summ["predictor"]["homeTeam"].get("gameProjection"), away=summ["predictor"]["awayTeam"].get("gameProjection"))),
                ats=_ats(summ))
     out["market"] = mk; out["odds_note"] = odds_note
+    out["intel"] = intel
     out["trends"] = _trends(league, fam, tsum, H["id"], A["id"], H["name"], A["name"], odds, inj)
     try:
         from .enrich import rest_info
@@ -483,11 +494,17 @@ async def _analyze(league, eid):
             if i["id"] in ids and i["status"] and i["status"].lower() not in ("probable",):
                 key = True; key_names.append(f"{i['name']} ({i['status']})")
                 if _is_doubt(i["status"]): doubt_names.append(f"{i['name']} ({i['status']})")
+    if intel:
+        from . import intel as INTEL
+        for t in INTEL.key_doubts(intel):
+            nm = t.split(" (")[0]
+            if not any(INTEL.same_player(nm, d.split(" (")[0]) for d in doubt_names):
+                doubt_names.append(t)
     flags = dict(key_injury=key, key_doubt=bool(doubt_names), key_doubt_names=doubt_names,
                  pitchers_known=bool(pitchers and pitchers.get("home") and pitchers.get("away")))
     mout = dict(kind=mdl["kind"], p_home=mdl["p_home"], p_draw=mdl.get("p_draw"), p_away=mdl["p_away"], exp_total=mdl.get("exp_total"), exp_margin=mdl.get("mu"),
                 sample=mdl["sample"], n_home=mdl["n_home"], n_away=mdl["n_away"], w_model=M.blend_weight(mdl), hfa=mdl.get("hfa"),
-                lam_home=mdl.get("lam_home"), lam_away=mdl.get("lam_away"), pitcher_adj=extra if league == "mlb" else None,
+                lam_home=mdl.get("lam_home"), lam_away=mdl.get("lam_away"), pitcher_adj=extra if league == "mlb" else None, goalie_adj=extra if league == "nhl" else None,
                 qb_adj=extra if league == "nfl" else None, qb_total_adj=extra_total if league == "nfl" else None,
                 qb_out=qb_out,
                 rating_home=mdl.get("rating_home"), rating_away=mdl.get("rating_away"), top_scores=mdl.get("mat_top"), key_injuries=key_names,
@@ -522,6 +539,9 @@ async def _analyze(league, eid):
         out["picks"] = dict(lean=dec["lean"], status=dec["status"], candidates=dec["candidates"], confidence=conf)
         wx = game.get("weather") or {}
         crit = "abridor de MLB sin confirmar" if league == "mlb" and not flags["pitchers_known"] else None
+        if not crit and intel:
+            from . import intel as INTEL
+            crit = INTEL.critical_missing(league, intel, game.get("date"))
         # candados de contexto (antes sólo en el modo estricto): jugador clave en duda / abridor de MLB sin confirmar
         out["picks"]["ctx"] = dict(key_doubt=flags.get("key_doubt"), key_doubt_names=flags.get("key_doubt_names") or [], critical_missing=crit)
         from . import quality as Q

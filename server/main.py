@@ -390,6 +390,19 @@ async def movimientos(hours: int = 48):
     from . import movimientos as MV
     return MV.board(hours=max(1, min(int(hours), 168)))
 
+@app.get("/api/props_valor")
+async def props_valor():
+    """Props de jugador con valor (DraftKings vs Pinnacle sin vig, confirmados por el modelo por jugador) + su récord."""
+    from . import propvalor as PV
+    return await PV.board()
+
+@app.get("/api/fuentes")
+async def fuentes():
+    """Estado de cada fuente externa (última vez que respondió)."""
+    from .sources import STATUS
+    import time as _t
+    return dict(sources=[dict(url=u, ok=v["ok"], age_min=round((_t.time() - v["ts"]) / 60, 1), n=v["n"]) for u, v in sorted(STATUS.items())])
+
 @app.get("/api/lineas")
 async def lineas(hours: int = 36):
     """Alertas STEAM / RLM / REZAGADA a partir del historial real de líneas. Sólo movimientos ≥ 3 pp."""
