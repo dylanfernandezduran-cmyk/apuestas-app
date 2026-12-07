@@ -37,7 +37,7 @@ def _c():
             UNIQUE(league, eid, market, selection))""")
         for col, typ in (("open_line", "REAL"), ("open_odds", "INTEGER"), ("state", "TEXT"), ("moves", "TEXT"), ("updated_at", "INTEGER"),
                          ("conf_level", "TEXT"), ("ev", "REAL"), ("signals_json", "TEXT"), ("why_json", "TEXT"),
-                         ("close_line", "REAL"), ("close_odds", "INTEGER"), ("clv", "REAL"), ("tier", "TEXT")):
+                         ("close_line", "REAL"), ("close_odds", "INTEGER"), ("clv", "REAL"), ("tier", "TEXT"), ("stake", "REAL")):
             try: c.execute(f"ALTER TABLE picks ADD COLUMN {col} {typ}")
             except Exception: pass
         c.execute("UPDATE picks SET open_line=line, open_odds=odds WHERE open_line IS NULL AND open_odds IS NULL")
@@ -128,7 +128,7 @@ def extract(a, now=None):
             def row(c, typ, tier):
                 return mk(market=MKT[c["market"]], selection=c["side"], line=c.get("line"), label=c["label"], odds=c.get("price"),
                           book=(c.get("book") or book), p_model=c.get("p_model"), p_final=c.get("p_final"), p_nv=c.get("p_nv"),
-                          edge=c.get("edge"), basis="modelo", type=typ, tier=tier, ev=c.get("ev"))
+                          edge=c.get("edge"), basis="modelo", type=typ, tier=tier, ev=c.get("ev"), stake=c.get("units"))
             ok = lambda c: c and MKT.get(c.get("market")) and c.get("side") and c.get("price") is not None and _coherent(c)
             if ok(lean):
                 tier = "valor" if published else "inclinacion"
@@ -420,8 +420,8 @@ def record_rows(rows):
             cur = c.execute(f"INSERT OR IGNORE INTO picks({COLS}) VALUES ({','.join('?' * 22)})", vals)
             if cur.rowcount:
                 n += 1
-                c.execute("UPDATE picks SET open_line=line, open_odds=odds, state='ACTIVO', conf_level=?, ev=?, signals_json=?, why_json=?, tier=? WHERE id=?",
-                          (r.get("conf_level"), r.get("ev"), r.get("signals_json"), r.get("why_json"), r.get("tier"), cur.lastrowid))
+                c.execute("UPDATE picks SET open_line=line, open_odds=odds, state='ACTIVO', conf_level=?, ev=?, signals_json=?, why_json=?, tier=?, stake=? WHERE id=?",
+                          (r.get("conf_level"), r.get("ev"), r.get("signals_json"), r.get("why_json"), r.get("tier"), r.get("stake"), cur.lastrowid))
             elif typ == "main" and not has_main:
                 # el pick ya existía como sugerencia y el juego aún no tenía principal: se asciende (línea/cuota registradas NO cambian)
                 c.execute("UPDATE picks SET type='main' WHERE league=? AND eid=? AND market=? AND selection=? AND type='suggestion' AND status='PENDIENTE'",
@@ -635,9 +635,9 @@ def summary(sport=None, typ=None, days=None, basis=None, tier=None):
     since = _rows("SELECT MIN(created_at) m FROM picks")[0]["m"]
     try: backfill_clv()
     except Exception: pass
-    rows = _rows(f"SELECT status, odds, open_odds, units, source, clv FROM picks WHERE {' AND '.join(w)}", tuple(a))
+    rows = _rows(f"SELECT status, odds, open_odds, units, source, clv, stake FROM picks WHERE {' AND '.join(w)}", tuple(a))
     cnt = {s: 0 for s in STATUSES}
-    units = 0.0; n_priced = 0; n_unpriced = 0; clvs = []
+    units = 0.0; n_priced = 0; n_unpriced = 0; clvs = []; u_st = 0.0; risk_st = 0.0
     imps = []
     pc = {s: 0 for s in STATUSES}   # sólo picks con cuota: misma muestra para acierto y ROI
     for r in rows:
@@ -647,6 +647,8 @@ def summary(sport=None, typ=None, days=None, basis=None, tier=None):
             if u is None: n_unpriced += 1
             else:
                 units += u; n_priced += 1; pc[r["status"]] += 1
+                stv = r.get("stake") or 1.0
+                u_st += u * stv; risk_st += stv if r["status"] != "PUSH" else 0
                 if r["status"] in ("GANADO", "PERDIDO"): imps.append(1.0 / am_to_dec(int(r["odds"])))
             v = r.get("clv")
             if v is not None and v > -900: clvs.append(v)
@@ -659,6 +661,7 @@ def summary(sport=None, typ=None, days=None, basis=None, tier=None):
                 W_all=Wa, L_all=La, breakeven=(sum(imps) / len(imps) * 100 if imps else None), win_pct_all=(Wa / (Wa + La) * 100 if (Wa + La) else None),
                 win_pct=(W / (W + L) * 100 if (W + L) else None), units=round(units, 2), n_priced=n_priced, n_unpriced=n_unpriced,
                 roi=(units / n_priced * 100 if n_priced else None),
+                units_staked=round(u_st, 2), roi_staked=(round(u_st / risk_st * 100, 1) if risk_st else None),
                 clv_avg=(round(sum(clvs) / len(clvs), 2) if clvs else None), clv_n=len(clvs),
                 clv_beat=(round(100 * sum(1 for v in clvs if v > 0) / len(clvs), 1) if clvs else None),
                 backfilled=sum(1 for r in rows if r["source"] != "live"), since=since)

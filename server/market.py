@@ -18,16 +18,17 @@ UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, 
 AN_URL = "https://api.actionnetwork.com/web/v2/scoreboard/publicbetting/{slug}"
 AN_BOOKS = {15: ("Consenso AN", "consensus"), 30: ("Apertura AN", "open"), 68: ("DraftKings", "book"), 69: ("FanDuel", "book"), 75: ("BetMGM", "book"),
             123: ("Caesars", "book"), 71: ("BetRivers", "book"), 79: ("bet365", "book"), 2988: ("Fanatics", "book"), 247: ("Unibet", "book")}
-AN_SLUG = {"mlb": "mlb", "nfl": "nfl", "nba": "nba", "nhl": "nhl", "eng.1": "soccer", "esp.1": "soccer", "ita.1": "soccer", "ger.1": "soccer", "uefa.champions": "soccer", "uefa.nations": "soccer", "concacaf.nations.league": "soccer", "fifa.friendly": "soccer"}
+AN_SLUG = {"mlb": "mlb", "nfl": "nfl", "nba": "nba", "nhl": "nhl", "eng.1": "soccer", "esp.1": "soccer", "ita.1": "soccer", "ger.1": "soccer", "uefa.champions": "soccer", "fra.1": "soccer", "usa.1": "soccer", "uefa.europa": "soccer", "uefa.europa.conf": "soccer", "uefa.nations": "soccer", "concacaf.nations.league": "soccer", "fifa.friendly": "soccer"}
 SPLIT_ORDER = [15, 68, 69, 75, 123, 71, 79, 2988, 247]
 
 # ---------------------------------------------------------------- Pinnacle (guest API pública)
 PIN_ON = os.environ.get("PINNACLE", "1") != "0"
 PIN_URL = "https://guest.api.arcadia.pinnacle.com/0.1"
 PIN_KEY = os.environ.get("PINNACLE_GUEST_KEY", "CmX2KcMrXuFmNg6YFbmTxE0y9CIrOi0R")   # llave 'guest' pública del sitio web (sin cuenta); configurable/desactivable
-PIN_SPORT = {"nba": 4, "nfl": 15, "nhl": 19, "mlb": 3, "mex.1": 29, "eng.1": 29, "esp.1": 29, "ita.1": 29, "ger.1": 29, "uefa.champions": 29, "uefa.nations": 29, "concacaf.nations.league": 29, "fifa.friendly": 29, "atp": 33, "wta": 33}
+PIN_SPORT = {"nba": 4, "nfl": 15, "nhl": 19, "mlb": 3, "mex.1": 29, "eng.1": 29, "esp.1": 29, "ita.1": 29, "ger.1": 29, "uefa.champions": 29, "fra.1": 29, "usa.1": 29, "uefa.europa": 29, "uefa.europa.conf": 29, "uefa.nations": 29, "concacaf.nations.league": 29, "fifa.friendly": 29, "atp": 33, "wta": 33}
 PIN_NAME = {"nba": "NBA", "nfl": "NFL", "nhl": "NHL", "mlb": "MLB", "mex.1": "Mexico - Liga MX", "eng.1": "England - Premier League", "esp.1": "Spain - La Liga",
-            "ita.1": "Italy - Serie A", "ger.1": "Germany - Bundesliga", "uefa.champions": "UEFA - Champions League",
+            "ita.1": "Italy - Serie A", "ger.1": "Germany - Bundesliga", "uefa.champions": "UEFA - Champions League", "fra.1": "France - Ligue 1", "usa.1": "USA - Major League Soccer",
+            "uefa.europa": "UEFA - Europa League", "uefa.europa.conf": "UEFA - Conference League",
             "uefa.nations": ["UEFA - Nations League A", "UEFA - Nations League B", "UEFA - Nations League C", "UEFA - Nations League D"],
             "concacaf.nations.league": "CONCACAF - Nations League",
             "fifa.friendly": "International - Friendlies"}

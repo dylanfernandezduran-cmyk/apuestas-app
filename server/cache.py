@@ -105,7 +105,7 @@ def _curl_run(full_url, headers):
     body = _curl_raw(full_url, headers)
     return None if body is None else json.loads(body)
 
-async def fetch_bytes(url: str, headers: dict | None = None):
+async def fetch_bytes(url: str, headers: dict | None = None, accept: str = "image/*"):
     """GET binario (imágenes). Devuelve (bytes, content_type) o None. Mismo respaldo con curl si ESPN/Akamai da 403 a httpx."""
     blocked = time.time() < _curl_until
     if not blocked:
@@ -121,7 +121,7 @@ async def fetch_bytes(url: str, headers: dict | None = None):
             return None
     try:
         async with _sem:
-            body = await asyncio.to_thread(_curl_raw, url, headers, "image/*")
+            body = await asyncio.to_thread(_curl_raw, url, headers, accept)
     except Exception:
         return None
     if not body: return None

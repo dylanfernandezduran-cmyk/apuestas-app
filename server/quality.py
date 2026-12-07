@@ -844,6 +844,18 @@ SAFE_MIN_P = 0.57          # prob. NRNM mínima de la sugerencia «segura»
 SAFE_PRICE = (-200, -120)  # rango de momio: favorito claro pero no carísimo (−200 o peor perdió en el récord)
 
 
+def stake_units(c):
+    """Cuánto apostar (unidades, 1u = 1% de la banca): 1/4 de Kelly con la probabilidad oficial, redondeado a 0.5u, entre 0.5u y 2u.
+    Inclinación (sin valor confirmado): 0.5u. Sugerencia segura: máximo 1u (precio caro, ganancia chica)."""
+    from . import stake as STK
+    tier = c.get("tier")
+    if tier == "inclinacion": return 0.5
+    p, price = c.get("p_final"), c.get("price") if c.get("price") is not None else c.get("odds")
+    k = STK.quarter_kelly(p, price, 100.0, unit_pct=1.0) if p is not None and price is not None else None
+    u = 0.5 if not k or k["units"] <= 0 else max(0.5, min(2.0, round(k["units"] * 2) / 2))
+    return min(u, 1.0) if tier == "seguro" else u
+
+
 def safe_pick(cands, lean, pred, fam=None):
     """Sugerencia «segura» (acertar seguido): favorito con la prob. más alta, coherente con la predicción, distinto del pick."""
     best = None
@@ -928,6 +940,8 @@ def apply(out):
     # 3) a lo sumo UNA sugerencia: el favorito más seguro coherente con la predicción (balance: acertar seguido)
     safe = safe_pick(cands, lean, pred, fam)
     sugg = [safe] if safe else []
+    for c in [lean] + sugg:
+        if c is not None: c["units"] = stake_units(c)
     picks["tier"] = (lean or {}).get("tier")
     picks["lean"] = lean
     picks["status"] = status

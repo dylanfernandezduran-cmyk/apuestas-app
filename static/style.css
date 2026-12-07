@@ -1284,3 +1284,10 @@ body.pzui .ds-tabs button.on{color:#fff!important;border-bottom-color:var(--pz-o
 .pz-cta{display:block;margin-top:16px;padding:14px 0;border-top:1px solid var(--pz-line);border-bottom:1px solid var(--pz-line);text-decoration:none;color:var(--pz-tx)}
 .pz-cta b{display:block;font-size:15px}.pz-cta span{font-size:12.5px;color:var(--pz-mut)}
 .pz-learn p{font-size:13px;line-height:1.5;color:#cfcfcf;margin:0 0 10px}.pz-learn b{color:#fff}
+/* información cruzada, props, alertas (dic-2026) */
+.pz-info{padding:8px 0 4px;border-top:1px solid var(--pz-line,#222)}
+.pz-src{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;padding:6px 0 2px}.pz-src .mut{color:var(--pz-mut)}
+.pz-tr small.m{font-size:10px;color:var(--pz-mut)}
+.pz-nw{padding:8px 0;border-bottom:1px solid var(--pz-line,#222);font-size:14px}.pz-nw small{display:block;color:var(--pz-mut);font-size:12px;margin-top:3px;line-height:1.35}
+.pz-steps{margin:0 0 12px;padding-left:20px;line-height:1.6;font-size:15px}
+.pz-btn{display:block;width:100%;margin:8px 0 4px;padding:13px;border:1px solid #D4FF3A;background:transparent;color:#D4FF3A;border-radius:10px;font:600 15px 'Space Grotesk',sans-serif}

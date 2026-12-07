@@ -4,7 +4,7 @@ Por juego próximo (o en las últimas 3 h) y por mercado (ganador, hándicap, to
   · apertura → ahora en Pinnacle (la casa sharp; si no hay, el consenso de Action Network): línea, momio y prob. sin vig
   · cambio en puntos porcentuales de la prob. sin vig y de la línea, con la serie para la gráfica
   · % de apuestas / % de dinero (Action Network) cuando existen
-  · etiquetas: FUERTE (≥ 3 pp), RLM (la línea va contra el lado con más apuestas), NÚMERO CLAVE (NFL cruza 3 o 7)
+  · etiquetas: FUERTE (≥ 3 pp), RLM (la línea va contra el lado con más apuestas), NÚMERO CLAVE (NFL cruza 3 o 7), LÍNEA CONGELADA (≥ 70% de apuestas en un lado y la línea no se mueve)
   · mejor momio actual por casa
   · el pick registrado de NRNM y si el movimiento va a favor o en contra (CLV en vivo)
 Si algo no existe, no se inventa: el campo queda en None."""
@@ -76,6 +76,9 @@ def _market(rows, market, splits, sport):
         pub = s1 if t1[0] >= 50 else s2
         if moved_to != pub and max(t1[0], 100 - t1[0]) >= 55: tags.append("RLM")
     if steam: tags.append("STEAM")
+    # LÍNEA CONGELADA: ≥ 70% de las apuestas en un lado y la línea no se mueve (la casa no le teme a ese lado)
+    if t1 and t1[0] is not None and max(t1[0], 100 - t1[0]) >= 70 and len(pts) >= 4 and not d_line and (d_nv is None or abs(d_nv) < 1.0):
+        tags.append("LÍNEA CONGELADA")
     if sport == "nfl" and market == "spread" and o.get("line") is not None and n.get("line") is not None:
         lo, hi = sorted((abs(float(o["line"])), abs(float(n["line"]))))
         if any(lo < k <= hi or lo <= k < hi for k in (3, 7)) and lo != hi: tags.append("NÚMERO CLAVE")
@@ -97,7 +100,14 @@ def _market(rows, market, splits, sport):
     step = max(1, len(pts) // 40)
     spark = [[p["ts"], round(p["nv"], 4) if p["nv"] is not None else None, p["line"]] for p in pts[::step]]
     if spark and spark[-1][0] != n["ts"]: spark.append([n["ts"], round(n["nv"], 4) if n["nv"] is not None else None, n["line"]])
-    return dict(market=market, src=BOOK_NAMES.get(src, src), n_points=len(pts),
+    vig = None
+    try:
+        if n.get("a") is not None and n.get("b") is not None:
+            ip = lambda x: 100 / (x + 100) if x > 0 else -x / (-x + 100)
+            vig = round((ip(int(n["a"])) + ip(int(n["b"])) + (ip(int(n["d"])) if n.get("d") is not None else 0) - 1) * 100, 1)
+    except Exception:
+        vig = None
+    return dict(market=market, src=BOOK_NAMES.get(src, src), n_points=len(pts), vig=vig,
                 open=dict(line=o["line"], a=o["a"], b=o["b"], nv=o["nv"], ts=o["ts"]),
                 now=dict(line=n["line"], a=n["a"], b=n["b"], nv=n["nv"], ts=n["ts"]),
                 d_nv_pp=d_nv, d_line=d_line, steam=steam, to=(s1 if to1 else s2) if to1 is not None else None, strength=_strength(d_nv, d_line, sport), tags=tags, best=best, spark=spark,

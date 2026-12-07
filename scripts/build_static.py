@@ -105,10 +105,17 @@ async def main_():
         await get("/api/record/day")
         await get("/api/chat/status")
         await get("/api/movimientos")
+        await get("/api/props_valor")
+        await get("/api/fuentes")
         await get("/api/autopsia")
         await get("/api/live")
         await get("/api/lineas")
         await get("/api/lineas?hours=36")
+    try:
+        from server import alertas as ALR
+        print(f"alertas enviadas: {ALR.send()}")
+    except Exception as e:
+        print(f"alertas: {type(e).__name__}")
     digest = content_hash(OUT)
     http = {k: HTTPCACHE.STATS[k] for k in ("hits", "misses", "errors", "curl", "stale_budget") if k in HTTPCACHE.STATS}
     http["by_host"] = HTTPCACHE.STATS.get("by_host") or {}
