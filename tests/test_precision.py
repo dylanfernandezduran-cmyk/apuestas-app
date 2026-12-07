@@ -211,3 +211,20 @@ def test_segundo_principal_no_se_vuelve_sugerencia_y_inclinaciones_fuera_del_rec
     R.record_analysis(_a("inclinacion", NOW + 2 * 3600, eid="10"), now=NOW)
     assert R.summary()["total"] == 1                       # la inclinación no cuenta en el récord
     assert R.summary(tier="inclinacion")["total"] == 1 and R.summary(tier="all")["total"] == 2
+
+def test_futbol_sin_modelo_en_lado_y_sin_duplicar_menos_medio():
+    from server.market import nv_of
+    pin = dict(id="pin", name="Pinnacle", kind="sharp", ml=dict(home=-120, draw=260, away=330),
+               spread=dict(home=dict(line=-0.5, price=-120), away=dict(line=0.5, price=100)))
+    mk = dict(books=[pin], sharp_nv=nv_of(pin))
+    ml = _c("ML", "home", -120, 0.60, 0.50)
+    sp = _c("Spread", "home", -120, 0.60, 0.50, line=-0.5)
+    tot = _c("Total", "under", -110, 0.56, 0.52, line=2.5)
+    cands = [ml, sp, tot]
+    M.reprice(cands, mk, "futbol")
+    assert sp not in cands and ml in cands                        # −0.5 = ganador: queda uno solo
+    assert abs(ml["p_final"] - ml["p_nv"]) < 1e-9                 # fútbol: sin peso del modelo en el lado
+    assert ml.get("p_draw") and 0.2 < ml["p_draw"] < 0.3
+    from server import explain as EX
+    w = EX.explain(dict(ml, book="Pinnacle", nv_src="Pinnacle"), {}, {}, "inclinacion")
+    assert any("empatan" in x["t"] for x in w)

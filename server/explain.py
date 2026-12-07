@@ -43,6 +43,14 @@ def _price_line(c, tier):
     return None
 
 
+def _draw_line(c):
+    pd = c.get("p_draw")
+    if pd is None: return None
+    if c.get("market") == "Spread" and c.get("line") is not None and float(c["line"]) >= 0.5:
+        return dict(t=f"Si empatan, también gana (empate {_pc(pd)} según Pinnacle).", k="pos")
+    return dict(t=f"Si empatan, pierde: el empate tiene {_pc(pd)} según Pinnacle.", k="neg")
+
+
 def _model_line(c):
     pm, pnv = c.get("p_model_raw", c.get("p_model")), c.get("p_nv")
     if pm is None or pnv is None: return None
@@ -102,7 +110,7 @@ def explain(c, analysis=None, ctx=None, tier=None, reason=None):
                dict(t=f"Paga poco ({_am(c.get('price'))}): sirve para acertar seguido, no para ganar mucho.", k="info")]
         m = _move_line(analysis)
         return out + ([m] if m else [])
-    lines = [_price_line(c, tier), _move_line(analysis), _money_line(c, analysis), _model_line(c), _injury_line(analysis, ctx), _form_line(analysis)]
+    lines = [_price_line(c, tier), _draw_line(c), _move_line(analysis), _money_line(c, analysis), _model_line(c), _injury_line(analysis, ctx), _form_line(analysis)]
     lines = [x for x in lines if x]
     if tier == "valor":
         lines.sort(key=lambda x: {"pos": 0, "info": 1, "neg": 2}[x["k"]])     # primero lo que lo respalda
