@@ -199,3 +199,15 @@ def test_autopsia_separa_suerte_de_error():
     acc = AU.signal_accuracy([dict(base, clv=1), dict(status="GANADO", signals_json='{"verdicts":{"movimiento":"a_favor"}}')])
     mv = next(x for x in acc if x["key"] == "movimiento")
     assert mv["n"] == 2 and mv["hit"] == 1
+
+def test_segundo_principal_no_se_vuelve_sugerencia_y_inclinaciones_fuera_del_record(db):
+    a = _a("valor", NOW + 2 * 3600, eid="9")
+    R.record_analysis(a, now=NOW)
+    b = _a("valor", NOW + 2 * 3600, eid="9")
+    b["picks"]["lean"] = dict(b["picks"]["lean"], market="Total", side="over", line=220.5, label="Over 220.5")
+    R.record_analysis(b, now=NOW + 600)
+    rows = R.game_rows("nba", "9")
+    assert len(rows) == 1 and rows[0]["type"] == "main"
+    R.record_analysis(_a("inclinacion", NOW + 2 * 3600, eid="10"), now=NOW)
+    assert R.summary()["total"] == 1                       # la inclinación no cuenta en el récord
+    assert R.summary(tier="inclinacion")["total"] == 1 and R.summary(tier="all")["total"] == 2
