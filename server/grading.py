@@ -118,6 +118,7 @@ def parse_team_summary(summ, home_id=None, away_id=None, family=None):
     out = dict(state="final", home=h, away=a, note=None)
     ls = lambda c: [_ival(x) for x in (c.get("linescores") or [])]
     lh, la = ls(H), ls(A)
+    out["ls_home"], out["ls_away"] = lh, la
     if family == "soccer":
         if any(k in name for k in ("AET", "PEN", "EXTRA")) or "ET" in detail.split() or "Pen" in detail or "AET" in detail:
             if len(lh) >= 2 and len(la) >= 2 and None not in lh[:2] + la[:2]:

@@ -106,6 +106,8 @@ async def main_():
         await get("/api/chat/status")
         await get("/api/movimientos")
         await get("/api/props_valor")
+        await get("/api/mercados")
+        await get("/api/retos")
         await get("/api/fuentes")
         await get("/api/autopsia")
         await get("/api/live")
