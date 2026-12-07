@@ -1291,3 +1291,39 @@ body.pzui .ds-tabs button.on{color:#fff!important;border-bottom-color:var(--pz-o
 .pz-nw{padding:8px 0;border-bottom:1px solid var(--pz-line,#222);font-size:14px}.pz-nw small{display:block;color:var(--pz-mut);font-size:12px;margin-top:3px;line-height:1.35}
 .pz-steps{margin:0 0 12px;padding-left:20px;line-height:1.6;font-size:15px}
 .pz-btn{display:block;width:100%;margin:8px 0 4px;padding:13px;border:1px solid #D4FF3A;background:transparent;color:#D4FF3A;border-radius:10px;font:600 15px 'Space Grotesk',sans-serif}
+.pz-xm{display:grid;grid-template-columns:1fr 44px 74px 84px;gap:6px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--pz-line,#222);font-size:13px}
+.pz-xm .m{text-align:right;font-size:12px}.pz-xm small{display:block;font-size:10px;color:var(--pz-mut)}.pz-xm.on span:first-child{color:#D4FF3A}
+.pz-ladder{height:8px;background:#1a1a1a;border-radius:4px;margin:10px 0 4px;overflow:hidden}.pz-ladder i{display:block;height:100%;background:#D4FF3A}
+
+/* ===== Liquid glass + animaciones (dic-2026). Fondo negro y lima se conservan. ===== */
+body.pzui{background:#000 radial-gradient(1200px 600px at 85% -10%, rgba(212,255,58,.07), transparent 60%) fixed}
+body.pzui header.v4hd{background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border-bottom:1px solid rgba(255,255,255,.08);position:sticky;top:0;z-index:20}
+body.pzui .pz-nav{background:rgba(22,22,22,.55)!important;-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.6);border-radius:26px;
+  margin:0 10px calc(10px + env(safe-area-inset-bottom));left:0;right:0;width:auto}
+body.pzui .pz-nav a{transition:transform .25s cubic-bezier(.2,.8,.2,1),color .2s}
+body.pzui .pz-nav a:active{transform:scale(.9)}
+.pz-glass,.pz-ap,.pz-cta,.pz-big,.pz-info,.pz-tiers{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.02));
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.10)!important;
+  border-radius:20px;padding-left:16px!important;padding-right:16px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.45);margin:12px 0}
+.pz-ap::before,.pz-cta::before,.pz-big::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.10) 45%,transparent 60%);background-size:250% 100%;animation:pzShine 6s ease-in-out infinite}
+.pz-ap .pz-k.pos{text-shadow:0 0 18px rgba(212,255,58,.45)}
+.pz-cta{transition:transform .2s,border-color .2s}.pz-cta:active{transform:scale(.98);border-color:rgba(212,255,58,.5)!important}
+.pz-row{animation:pzUp .45s cubic-bezier(.2,.8,.2,1) both;transition:background .2s;border-radius:14px}
+.pz-row:active{background:rgba(255,255,255,.05)}
+.pz-row:nth-child(2){animation-delay:.04s}.pz-row:nth-child(3){animation-delay:.08s}.pz-row:nth-child(4){animation-delay:.12s}.pz-row:nth-child(5){animation-delay:.16s}.pz-row:nth-child(n+6){animation-delay:.2s}
+.pz-hero .pz-n{display:inline-block;animation:pzPop .6s cubic-bezier(.2,1.4,.4,1) both;text-shadow:0 0 30px rgba(212,255,58,.35)}
+.pz-bar i,.pz-ladder i{animation:pzGrow .9s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+.pz-ladder i{box-shadow:0 0 12px rgba(212,255,58,.6)}
+.pz-xm.on{animation:pzGlow 2.4s ease-in-out infinite}
+.pz-emo{display:inline-block;margin-right:4px;font-style:normal}
+.pz-live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#FF8A3D;margin-right:6px;animation:pzPulse 1.2s infinite}
+@keyframes pzUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pzPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes pzGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes pzShine{0%,70%{background-position:150% 0}100%{background-position:-100% 0}}
+@keyframes pzGlow{0%,100%{background:transparent}50%{background:rgba(212,255,58,.06)}}
+@keyframes pzPulse{0%{box-shadow:0 0 0 0 rgba(255,138,61,.6)}100%{box-shadow:0 0 0 10px rgba(255,138,61,0)}}
+@media (prefers-reduced-motion:reduce){.pz-row,.pz-hero .pz-n,.pz-bar i,.pz-ladder i,.pz-xm.on,.pz-ap::before,.pz-cta::before,.pz-big::before{animation:none!important}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body.pzui .pz-nav{background:rgba(22,22,22,.96)!important}}

@@ -67,6 +67,14 @@ async def grade_once():
     except Exception as ex: r["pred"] = dict(err=str(ex)[:80])
     try: r["tickets"] = await TK.grade_pending()
     except Exception as ex: r["tickets"] = dict(err=str(ex)[:80])
+    try:
+        from . import mercados as MX
+        await MX.grade()
+    except Exception as ex: r["extra"] = dict(err=str(ex)[:80])
+    try:
+        from . import retos as RETOS
+        RETOS.tick()
+    except Exception as ex: r["retos"] = dict(err=str(ex)[:80])
     GRADE_STATE.update(last=time.time(), runs=GRADE_STATE["runs"] + 1, graded=GRADE_STATE["graded"] + r["graded"] + r["void"], last_result=r, err=None)
     return r
 
@@ -395,6 +403,19 @@ async def props_valor():
     """Props de jugador con valor (DraftKings vs Pinnacle sin vig, confirmados por el modelo por jugador) + su récord."""
     from . import propvalor as PV
     return await PV.board()
+
+@app.get("/api/retos")
+async def retos():
+    """Reto escalera + parlays del día (sólo con picks ya registrados) y su récord."""
+    from . import retos as RETOS
+    RETOS.tick()
+    return dict(escalera=RETOS.ladder_view(), parlays=RETOS.parlay_view())
+
+@app.get("/api/mercados")
+async def mercados_board():
+    """Picks con valor en otros mercados (mitades, cuartos, totales por equipo, doble oportunidad, ambos anotan) + su récord."""
+    from . import mercados as MX
+    return MX.board()
 
 @app.get("/api/fuentes")
 async def fuentes():

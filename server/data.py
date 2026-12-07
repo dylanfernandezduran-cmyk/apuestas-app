@@ -552,6 +552,14 @@ async def _analyze(league, eid):
         out["official"] = OFF.summary(mdl, mdl_cal, cal_info, out["picks"]["candidates"], M.blend_weight(mdl))
         Q.finalize(out, mdl_cal, odds, fam, corners=cor, game=game)
         out["probs"] = PR.build(game, mdl, odds, mk, off=OFF.lookup(out["picks"]["candidates"], mdl_cal, fam))
+        try:
+            from . import mercados as MX
+            ex = await MX.game_extra(league, game, (odds or {}).get("btts"))
+            if ex:
+                out["extra"] = ex
+                MX.record(league, game, ex.get("best"))
+        except Exception:
+            out["extra"] = None
     else:
         out["picks"] = None
         gaps.append("Picks no disponibles: el juego ya empezó o terminó (las cuotas ya no son pre-juego)")
