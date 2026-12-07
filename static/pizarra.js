@@ -18,6 +18,11 @@ function pzPickName(l, g){
   return esc(typeof shortLbl==='function' ? shortLbl(l.label||'', g) : (l.label||''));
 }
 const PZ_SPORTS=[['todos','Todos'],['nba','NBA'],['nfl','NFL'],['futbol','Fútbol'],['nhl','NHL'],['mlb','MLB'],['tenis','Tenis']];
+const PZ_SPEMO={todos:'✨',nba:'🏀',nfl:'🏈',futbol:'⚽',nhl:'🏒',mlb:'⚾',tenis:'🎾'};
+// fila de deportes (antes un menú escondido en «Todos»)
+function pzSportChips(sp, href){
+  return `<nav class="pz-sports" aria-label="Deporte">${PZ_SPORTS.map(([k,n])=>`<a href="${href(k)}" class="${k===sp?'on':''}" ${k===sp?'aria-current="true"':''}><i aria-hidden="true">${PZ_SPEMO[k]}</i>${n}</a>`).join('')}</nav>`;
+}
 const pzSpOf = g => (g.sport==='futbol'||g.sport==='tenis') ? g.sport : g.league;
 function pzWhy(w, max){
   if(!w||!w.length) return '';
@@ -48,11 +53,10 @@ async function viewRadar(scope, sp){
   scope = (scope==='manana') ? 'manana' : 'hoy'; sp = sp || PZ.sp; PZ.sp = sp;
   const yest = (()=>{ const d=new Date(Date.now()-864e5); return new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(d); })();
   $app.innerHTML = `<div class="pz"><section class="pz-hero2" id="pzh"><div class="pz-kick m" id="pzk">&nbsp;</div><h1 class="pz-t" id="pzt">Picks</h1></section><div class="pz-sub m" id="pzs">&nbsp;</div><a class="pz-ayer" id="pzy" href="#/record/dia/${yest}" hidden></a>
-    <nav class="pz-tabs" aria-label="Día"><a href="#/record/dia/${yest}">Ayer</a><a href="#/picks/hoy/${sp}" class="${scope==='hoy'?'on':''}">Hoy</a><a href="#/picks/manana/${sp}" class="${scope==='manana'?'on':''}">Mañana</a><span></span>
-    <label class="pz-sel"><span class="sr">Deporte</span><select id="pzsp">${PZ_SPORTS.map(([k,n])=>`<option value="${k}" ${k===sp?'selected':''}>${n}</option>`).join('')}</select></label></nav>
+    <nav class="pz-tabs" aria-label="Día"><a href="#/record/dia/${yest}">Ayer</a><a href="#/picks/hoy/${sp}" class="${scope==='hoy'?'on':''}">Hoy</a><a href="#/picks/manana/${sp}" class="${scope==='manana'?'on':''}">Mañana</a><a href="#/partidos/${sp}/${scope}">Juegos</a></nav>
+    ${pzSportChips(sp, k=>`#/picks/${scope}/${k}`)}
     <a class="pz-cta" href="#/retos"><b>🎯 Parlay del día · 🪜 Reto escalera</b><span>Armados por el sistema con los picks registrados de hoy ›</span></a>
     <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
-  document.getElementById('pzsp').onchange=e=>{ location.hash=`#/picks/${scope}/${e.target.value}`; };
   pzAyer(yest);
   let [items, rec] = await Promise.all([v4items(scope), v4get('/api/record?limit=80',120000).catch(()=>null)]);
   if(!location.hash.startsWith('#/picks')&&location.hash.replace(/^#\/?/,'')!=='') return;
@@ -293,10 +297,9 @@ async function viewMovimientos(sp, only){
   sp=sp||'todos'; only=only||PZ.mv; PZ.mv=only;
   $app.innerHTML=`<div class="pz"><header class="pz-ph"><h1>Movimientos</h1><p>Dónde se está moviendo el dinero. Apertura → ahora en Pinnacle.</p></header>
     <section class="pz-stats" id="pzk"></section>
-    <nav class="pz-tabs" aria-label="Filtro">${[['fuertes','Fuertes'],['picks','Míos'],['todos','Todos'],['alertas','⚡ Alertas']].map(([k,n])=>`<a href="#/movimientos/${sp}/${k}" class="${only===k?'on':''}">${n}</a>`).join('')}<span></span>
-    <label class="pz-sel"><span class="sr">Deporte</span><select id="pzsp">${PZ_SPORTS.map(([k,n])=>`<option value="${k}" ${k===sp?'selected':''}>${n}</option>`).join('')}</select></label></nav>
+    <nav class="pz-tabs" aria-label="Filtro">${[['fuertes','Fuertes'],['picks','Míos'],['todos','Todos'],['alertas','⚡ Alertas']].map(([k,n])=>`<a href="#/movimientos/${sp}/${k}" class="${only===k?'on':''}">${n}</a>`).join('')}</nav>
+    ${pzSportChips(sp, k=>`#/movimientos/${k}/${only}`)}
     <div id="pzl"><div class="skel">Cargando movimientos…</div></div></div>`;
-  document.getElementById('pzsp').onchange=e=>{ location.hash=`#/movimientos/${e.target.value}/${only}`; };
   if(only==='alertas'){ const k=document.getElementById('pzk'); if(k) k.remove(); return pzAlertsList(document.getElementById('pzl'), sp); }
   const b=await v4get('/api/movimientos',60000); if(!location.hash.startsWith('#/movimientos')) return;
   let G=(b.games||[]).filter(g=>sp==='todos'||pzSpOf(g)===sp);
@@ -454,10 +457,9 @@ if(typeof dAnalisis==='function') dAnalisis = () => '';
 async function viewPartidos(sp, scope){
   sp=sp||PZ.sp||'todos'; scope=scope==='manana'?'manana':'hoy';
   $app.innerHTML=`<div class="pz"><header class="pz-ph"><h1>Juegos</h1><p>Todos los partidos con su proyección y el pick del modelo.</p></header>
-    <nav class="pz-tabs" aria-label="Día"><a href="#/partidos/${sp}/hoy" class="${scope==='hoy'?'on':''}">Hoy</a><a href="#/partidos/${sp}/manana" class="${scope==='manana'?'on':''}">Mañana</a><span></span>
-    <label class="pz-sel"><span class="sr">Deporte</span><select id="pzsp">${PZ_SPORTS.map(([k,n])=>`<option value="${k}" ${k===sp?'selected':''}>${n}</option>`).join('')}</select></label></nav>
+    <nav class="pz-tabs" aria-label="Día"><a href="#/partidos/${sp}/hoy" class="${scope==='hoy'?'on':''}">Hoy</a><a href="#/partidos/${sp}/manana" class="${scope==='manana'?'on':''}">Mañana</a></nav>
+    ${pzSportChips(sp, k=>`#/partidos/${k}/${scope}`)}
     <div id="pzl"><div class="skel">Cargando partidos…</div></div></div>`;
-  document.getElementById('pzsp').onchange=e=>{ location.hash=`#/partidos/${e.target.value}/${scope}`; };
   const items=await v4items(scope); if(!location.hash.startsWith('#/partidos')) return;
   const f=items.filter(x=>sp==='todos'||pzSpOf(x.game)===sp).sort((a,b)=>Date.parse(a.game.date)-Date.parse(b.game.date));
   const row=it=>{ const g=it.game, l=it.lean||{}, s=sides(g), sc=(it.pred||{}).score||{}, ok=v4state(it).k==='ok';
