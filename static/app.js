@@ -500,8 +500,8 @@ function marketBlocks(d){
       });
     }
     const keys=[...groups.keys()];
-    const stacked = m.key==='corners' || m.key==='corner' || (keys.length>1 && m.key!=='total');
-    const slider = m.key==='total' && keys.filter(k=>k!=='').length>1;
+    const stacked = m.key==='corners' || m.key==='corner' || keys.length>1;
+    const slider = false;      // sin selector con flechas: se muestran todas las líneas
     let body='';
     if(slider){
       const lines=keys.filter(k=>k!=='').sort((a,b)=>Number(a)-Number(b));
@@ -900,7 +900,7 @@ function movementSection(d){
    ${byBook.length?`<details class="dd"><summary>Por casa</summary><div class="tbl"><table><thead><tr><th>Casa</th><th>ML local</th><th>Spread</th><th>Total</th></tr></thead><tbody>${byBook.join('')}</tbody></table></div></details>`:''}`;
   return ds('move','Movimiento de líneas',body,{right:`<span class="tg2">${mk.movement_src?'Apertura real':'Sin apertura'}</span>`,info:`Apertura vs consenso actual${mk.movement_src?' · fuente: '+esc(mk.movement_src):''}. El cambio de ML se mide en prob. sin vig; spread/total en puntos. Las casas no publican aperturas individuales: por casa usamos nuestro propio historial. ${note}`});
 }
-const PAL=['#3C85F7','#06AAC4','#FF1179','#F5B942','#7f8b9c','#06AAC4','#e6ebf2','#FF1179','#94a3b8','#3C85F7','#34d399'];
+const PAL=['#8C8C8C','#E8E8E8','#D4FF3A','#F5B942','#7f8b9c','#E8E8E8','#e6ebf2','#D4FF3A','#94a3b8','#8C8C8C','#34d399'];
 function mvTab(t){ if(!MV) return; MV.tab=t; document.querySelectorAll('#mvtabs .pill').forEach(p=>p.classList.toggle('on',p.dataset.t===t)); mvDraw(); }
 function mvDraw(){
   const el=document.getElementById('mvchart'); if(!el||!MV) return;

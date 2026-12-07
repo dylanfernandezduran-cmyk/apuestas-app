@@ -591,7 +591,7 @@ async function chSend(q){
   function banner(){ if(document.getElementById(BAN)) return;
     const b=document.createElement('button'); b.id=BAN; b.type='button';
     b.textContent='Hay una versión nueva — toca para actualizar';
-    b.setAttribute('style','position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top,0px));z-index:80;padding:12px 16px;border:0;border-radius:14px;background:linear-gradient(135deg,#FF1179,#3C85F7);color:#fff;font:600 15px/1.3 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)');
+    b.setAttribute('style','position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top,0px));z-index:80;padding:12px 16px;border:0;border-radius:14px;background:#D4FF3A;color:#fff;font:600 15px/1.3 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)');
     b.onclick=()=>{ try{sessionStorage.removeItem(KEY);}catch(e){} location.href=location.pathname+(location.search?location.search+'&':'?')+'_='+Date.now()+location.hash; };
     document.body.appendChild(b); }
   async function chk(){ try{
