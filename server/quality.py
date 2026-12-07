@@ -17,7 +17,9 @@ SIGNALS = (
     ("tendencias", "Tendencias"),
     ("lesiones", "Lesiones y alineaciones"),
     ("fisico", "Contexto físico / clima"),
+    ("publico", "Público (% de apuestas)"),
 )
+CONTRARIAN_MAX = 35   # % de apuestas: con 35% o menos de este lado, el pick va CONTRA el público
 
 MIN_PRESENT = 4
 MIN_AGREE = 4
@@ -743,6 +745,23 @@ def _fisico(out, cand):
     return _sig("fisico", "sin_dato", "Descanso, viajes y clima: sin dato", figs)
 
 
+def _publico(cand, out):
+    """Público = % de apuestas (tickets) de este lado. En el récord (4-dic), los picks con ≤35% de las apuestas
+    perdieron fuerte aun controlando por el momio (112 picks, 30% de acierto vs 44% esperado, −42u). Contrario a la
+    creencia de «ir contra el público»; un estudio académico tampoco encontró rentable seguir el RLM. Se marca en contra."""
+    r = _rlm(cand, out); f = r.get("figures") or {}
+    t, m = f.get("tickets"), f.get("money")
+    try:
+        t = float(t) if t is not None else None; m = float(m) if m is not None else None
+    except (TypeError, ValueError):
+        t = m = None
+    if t is None: return _sig("publico", "sin_dato", "% de apuestas: sin dato", dict(tickets=None, money=m))
+    figs = dict(tickets=t, money=m)
+    if t <= CONTRARIAN_MAX:
+        return _sig("publico", "en_contra", f"Sólo {t:.0f}% de las apuestas de este lado: ir contra el público ha perdido en el récord", figs)
+    return _sig("publico", "neutral", f"{t:.0f}% de las apuestas de este lado", figs)
+
+
 def panel(out, cand, pred=None):
     """Las 6 señales para un candidato, con cifras reales o «sin dato»."""
     pred = pred or out.get("pred")
@@ -753,6 +772,7 @@ def panel(out, cand, pred=None):
         _trends(out, cand or {}, pred),
         _lesiones(out, cand or {}),
         _fisico(out, cand or {}),
+        _publico(cand or {}, out),
     ]
     present = [s for s in sigs if s["verdict"] != "sin_dato"]
     agree = [s for s in present if s["verdict"] == "a_favor"]
@@ -782,6 +802,10 @@ def publish_reason(cand, analysis, conf, status, ctx=None):
         return cand["blocked"]
     if status == "REVISAR" or cand.get("status") == "REVISAR":
         return "REVISAR"
+    pub = next((x for x in ((analysis or {}).get("signals") or []) if x.get("key") == "publico"), None)
+    if pub and pub.get("verdict") == "en_contra":
+        t = (pub.get("figures") or {}).get("tickets")
+        return f"contra el público: sólo {t:.0f}% de las apuestas de este lado (en el récord esos picks perdieron fuerte)"
     ctx = ctx or {}
     if ctx.get("key_doubt"):
         names = ", ".join((ctx.get("key_doubt_names") or [])[:3])

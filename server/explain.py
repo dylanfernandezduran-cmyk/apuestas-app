@@ -85,6 +85,14 @@ def _money_line(c, analysis):
     return None
 
 
+def _public_line(analysis):
+    s = _sig(analysis, "publico")
+    t = (s.get("figures") or {}).get("tickets")
+    if s.get("verdict") == "en_contra" and t is not None:
+        return dict(t=f"Sólo {t:.0f}% de las apuestas van de este lado: ir contra el público ha perdido en el récord.", k="neg")
+    return None
+
+
 def _injury_line(analysis, ctx):
     if (ctx or {}).get("key_doubt"):
         names = ", ".join(((ctx or {}).get("key_doubt_names") or [])[:2])
@@ -110,7 +118,7 @@ def explain(c, analysis=None, ctx=None, tier=None, reason=None):
                dict(t=f"Paga poco ({_am(c.get('price'))}): sirve para acertar seguido, no para ganar mucho.", k="info")]
         m = _move_line(analysis)
         return out + ([m] if m else [])
-    lines = [_price_line(c, tier), _draw_line(c), _move_line(analysis), _money_line(c, analysis), _model_line(c), _injury_line(analysis, ctx), _form_line(analysis)]
+    lines = [_price_line(c, tier), _draw_line(c), _move_line(analysis), _money_line(c, analysis), _public_line(analysis), _model_line(c), _injury_line(analysis, ctx), _form_line(analysis)]
     lines = [x for x in lines if x]
     if tier == "valor":
         lines.sort(key=lambda x: {"pos": 0, "info": 1, "neg": 2}[x["k"]])     # primero lo que lo respalda

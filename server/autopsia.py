@@ -28,7 +28,7 @@ LABELS = {
 }
 SIGNAL_NAMES = {"modelo": "Modelo", "movimiento": "Movimiento de línea", "rlm": "Dinero vs público", "lesiones": "Lesiones",
                 "tendencias": "Forma reciente", "fisico": "Descanso / físico", "clima": "Clima", "alineaciones": "Alineaciones",
-                "h2h": "Historial directo", "valor": "Precio / valor"}
+                "h2h": "Historial directo", "valor": "Precio / valor", "publico": "Contra el público"}
 
 
 def _clv(r):
