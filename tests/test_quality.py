@@ -221,7 +221,7 @@ def test_panel_never_invents_numbers():
                     continue
                 # no fabricated percents
     keys = {s["key"] for s in an["signals"]}
-    assert keys == {"modelo", "movimiento", "rlm", "tendencias", "lesiones", "fisico"}
+    assert keys == {"modelo", "movimiento", "rlm", "tendencias", "lesiones", "fisico", "publico"}
 
 
 def test_one_main_per_game_even_with_two_aligned_markets():

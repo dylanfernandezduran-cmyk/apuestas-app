@@ -16,6 +16,7 @@ SHARP, CONS, OPEN = "pin", "an15", "an30"
 BOOK_NAMES = {"pin": "Pinnacle", "an15": "Consenso", "an30": "Apertura", "an68": "DraftKings", "an69": "FanDuel", "an75": "BetMGM",
               "an71": "BetRivers", "an79": "bet365", "an123": "Caesars", "an247": "Fanatics", "an2988": "Unibet"}
 STRONG_PP = 3.0
+STEAM_PP, STEAM_WIN = 2.0, 3600     # STEAM: la prob. sin vig de Pinnacle cambia ≥ 2 pp en ≤ 1 hora (dinero fuerte y rápido)
 LINE_STRONG = {"nba": 1.5, "nfl": 1.5, "nhl": 0.5, "mlb": 0.5, "futbol": 0.5, "tenis": 1.5}   # movimiento de línea «fuerte»
 SIDES = {"ml": ("home", "away"), "spread": ("home", "away"), "total": ("over", "under")}
 
@@ -64,6 +65,7 @@ def _market(rows, market, splits, sport):
     sp = (splits or {}).get(market) or {}
     t1, t2 = sp.get(s1), sp.get(s2)
     tags = []
+    steam = _steam(pts)
     big_line = d_line is not None and abs(d_line) >= LINE_STRONG.get(sport, 1.0)
     if (d_nv is not None and abs(d_nv) >= STRONG_PP) or big_line: tags.append("FUERTE")
     # hacia qué lado se movió: prob. del lado 1 sube, o la línea se hace más favorable al lado 1 (hándicap más negativo / total más alto)
@@ -73,6 +75,7 @@ def _market(rows, market, splits, sport):
         moved_to = s1 if to1 else s2
         pub = s1 if t1[0] >= 50 else s2
         if moved_to != pub and max(t1[0], 100 - t1[0]) >= 55: tags.append("RLM")
+    if steam: tags.append("STEAM")
     if sport == "nfl" and market == "spread" and o.get("line") is not None and n.get("line") is not None:
         lo, hi = sorted((abs(float(o["line"])), abs(float(n["line"]))))
         if any(lo < k <= hi or lo <= k < hi for k in (3, 7)) and lo != hi: tags.append("NÚMERO CLAVE")
@@ -97,9 +100,23 @@ def _market(rows, market, splits, sport):
     return dict(market=market, src=BOOK_NAMES.get(src, src), n_points=len(pts),
                 open=dict(line=o["line"], a=o["a"], b=o["b"], nv=o["nv"], ts=o["ts"]),
                 now=dict(line=n["line"], a=n["a"], b=n["b"], nv=n["nv"], ts=n["ts"]),
-                d_nv_pp=d_nv, d_line=d_line, to=(s1 if to1 else s2) if to1 is not None else None, strength=_strength(d_nv, d_line, sport), tags=tags, best=best, spark=spark,
+                d_nv_pp=d_nv, d_line=d_line, steam=steam, to=(s1 if to1 else s2) if to1 is not None else None, strength=_strength(d_nv, d_line, sport), tags=tags, best=best, spark=spark,
                 tickets=dict(zip((s1, s2), (t1[0] if t1 else None, t2[0] if t2 else None))),
                 money=dict(zip((s1, s2), (t1[1] if t1 else None, t2[1] if t2 else None))))
+
+
+def _steam(pts):
+    """Movimiento rápido: ≥ STEAM_PP en ≤ 1 h a la misma línea. Devuelve {pp, side_first, ts} del más grande, o None."""
+    best = None
+    j = 0
+    for i in range(len(pts)):
+        while pts[i]["ts"] - pts[j]["ts"] > STEAM_WIN: j += 1
+        a, b = pts[j], pts[i]
+        if a.get("nv") is None or b.get("nv") is None or a.get("line") != b.get("line"): continue
+        d = (b["nv"] - a["nv"]) * 100
+        if abs(d) >= STEAM_PP and (best is None or abs(d) > abs(best["pp"])):
+            best = dict(pp=round(d, 1), ts=b["ts"], minutes=round((b["ts"] - a["ts"]) / 60))
+    return best
 
 
 def _strength(d_nv, d_line, sport):

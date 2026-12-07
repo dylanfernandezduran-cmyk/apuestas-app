@@ -228,3 +228,21 @@ def test_futbol_sin_modelo_en_lado_y_sin_duplicar_menos_medio():
     from server import explain as EX
     w = EX.explain(dict(ml, book="Pinnacle", nv_src="Pinnacle"), {}, {}, "inclinacion")
     assert any("empatan" in x["t"] for x in w)
+
+# ---- público / sharp
+def test_contra_el_publico_no_se_publica_y_se_explica():
+    c = _c(price=-110); c["ev"] = 3.0; c["signals"] = dict(tickets=28, money=40)
+    an = Q.panel(dict(market={}), c, None)
+    pub = next(x for x in an["signals"] if x["key"] == "publico")
+    assert pub["verdict"] == "en_contra"
+    why = Q.publish_reason(c, an, dict(level="Alta"), "PICK", {})
+    assert why and "contra el público" in why
+    c2 = dict(c, signals=dict(tickets=55, money=60)); an2 = Q.panel(dict(market={}), c2, None)
+    assert Q.publish_reason(c2, an2, dict(level="Alta"), "PICK", {}) is None
+
+def test_steam_en_movimientos():
+    from server import movimientos as MV
+    pts = [dict(ts=0, line=None, nv=0.50), dict(ts=1800, line=None, nv=0.515), dict(ts=3000, line=None, nv=0.53), dict(ts=9000, line=None, nv=0.535)]
+    st = MV._steam(pts)
+    assert st and st["pp"] == 3.0 and st["minutes"] == 50
+    assert MV._steam([dict(ts=0, line=None, nv=0.5), dict(ts=7200, line=None, nv=0.53)]) is None   # lento: no es steam

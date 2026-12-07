@@ -109,7 +109,13 @@ async function viewMovimientos(sp, only){
       ${pk?`<div class="pz-safe">Tu pick <b>${esc(pk.label||'')}</b>${cl!=null?` · <span class="m ${cl>0?'pos':'neg'}">${cl>0?'a favor':'en contra'} ${Math.abs(cl).toFixed(1)} pp</span>`:''}</div>`:''}
     </a>`; };
   document.getElementById('pzl').innerHTML=(G.length?G.map(row).join(''):`<div class="pz-empty">Sin movimientos para este filtro todavía. El historial se llena con cada actualización (cada pocos minutos).</div>`)+
-    `<p class="pz-foot">Fuerte = la probabilidad cambió 3 pp o más, o la línea se movió mucho. Contra el público (RLM) = la línea va contra el lado con más apuestas: suele ser dinero profesional. «A favor» en tu pick = el precio justo de ahora es mejor que el momio con que se registró.</p>`;
+    `<div class="pz-sec"><span>Cómo leerlo</span></div><div class="pz-learn">
+      <p><b>% apuestas vs % dinero.</b> Si un lado tiene pocas apuestas pero mucho dinero, ahí están las apuestas grandes (posibles profesionales).</p>
+      <p><b>RLM</b> (movimiento inverso): la línea se mueve <i>contra</i> el lado con más apuestas. La casa respeta más a quien apuesta del otro lado.</p>
+      <p><b>STEAM</b>: la probabilidad en Pinnacle cambia 2 pp o más en menos de una hora. Es dinero fuerte y rápido; cuando lo ves, el mejor precio casi siempre ya se fue.</p>
+      <p><b>FUERTE</b>: cambió 3 pp o más desde la apertura, o la línea se movió mucho.</p>
+      <p><b>Lo que dice tu récord:</b> ir <i>contra</i> el público (35% de las apuestas o menos de tu lado) perdió fuerte, aun en momios parejos. Por eso esos picks ya no se publican. Y seguir el RLM por sí solo no ha demostrado ganar: úsalo como contexto, no como razón para apostar.</p>
+      <p><b>«A favor» en tu pick</b> = el precio justo de ahora es mejor que el momio con que se registró (CLV en vivo): la mejor señal de que tomaste buen precio.</p></div>`;
 }
 
 // ---------- Récord
