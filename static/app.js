@@ -171,6 +171,7 @@ async function route(){
   const seq = ++ROUTE_SEQ;
   Live.stop();
   const h = location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);
+  try{ document.body.dataset.r = h[0]||'picks'; }catch(e){}
   window.scrollTo(0,0); $app.classList.remove('gd');
   try{
     if(h[0]!=='ia' && typeof chOpen==='function') chOpen(false);
