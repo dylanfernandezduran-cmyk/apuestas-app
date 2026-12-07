@@ -140,3 +140,11 @@ def test_ganador_de_periodo_2_vs_3_opciones_no_se_compara():
 def test_precio_absurdo_se_ignora():
     r = dict(per=0, mkt="tt_home", sel="over", line=2.5, p=0.48)
     assert MX.book_cands(r, [r], {(0, "tt_home", "over", 2.5): [(250, "X")]}) == []      # 29% implícito vs 48% justo
+
+
+def test_ganador_de_periodo_hockey_futbol_nunca_se_compara():
+    rows = [dict(per=1, mkt="ml", sel="home", line=None, p=0.5459, fam="hockey"), dict(per=1, mkt="ml", sel="away", line=None, p=0.4541, fam="hockey")]
+    bp = {(1, "ml", "home", None): [(110, "BetMGM")]}          # BetMGM no reporta el empate: era el +14.6% falso
+    assert MX.book_cands(rows[0], rows, bp) == []
+    nba = dict(per=1, mkt="ml", sel="home", line=None, p=0.55, fam="basketball")
+    assert MX.book_cands(nba, [nba], {(1, "ml", "home", None): [(-115, "FanDuel")]}) == [(-115, "FanDuel")]
