@@ -125,3 +125,18 @@ def test_parlay_del_dia(db):
     pv = next(p for p in v["today"] if p["kind"] == "valor")
     assert pv["status"] == "GANADO" and abs(pv["result_u"] - (pv["dec"] - 1)) < 0.01
     assert RT.pick_legs([], "valor") == []
+
+
+def test_ganador_de_periodo_2_vs_3_opciones_no_se_compara():
+    # Pinnacle: 1er periodo de 2 opciones (sin empate); Unibet: 3 opciones (con empate) -> no comparable (era el +38.9% falso)
+    rows = [dict(per=1, mkt="ml", sel="away", line=None, p=0.6369), dict(per=1, mkt="ml", sel="home", line=None, p=0.3631)]
+    bp = {(1, "ml", "away", None): [(118, "Unibet")], (1, "ml", "home", None): [(290, "Unibet")], ("_draw", 1): {"Unibet"}}
+    assert MX.book_cands(rows[0], rows, bp) == []
+    # misma casa de 2 opciones sí se compara (si el precio no es absurdo)
+    bp2 = {(1, "ml", "away", None): [(-180, "FanDuel")]}
+    assert MX.book_cands(rows[0], rows, bp2) == [(-180, "FanDuel")]
+
+
+def test_precio_absurdo_se_ignora():
+    r = dict(per=0, mkt="tt_home", sel="over", line=2.5, p=0.48)
+    assert MX.book_cands(r, [r], {(0, "tt_home", "over", 2.5): [(250, "X")]}) == []      # 29% implícito vs 48% justo

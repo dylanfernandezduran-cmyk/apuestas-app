@@ -14,6 +14,8 @@ from .market import (_pin_get, pin_league_ids, pin_wanted_names, PIN_SPORT, odds
 from .odds import am_to_dec, am_to_prob, devig, prob_to_am
 
 EV_MIN = 2.5
+EV_SANE = 15.0          # más de 15% de valor contra Pinnacle casi siempre es un dato roto (mercado distinto, línea equivocada): no se publica
+MAX_BOOK_GAP = 0.12     # precio de casa a más de 12 pp del justo: se ignora (mismo candado que en los picks principales)
 PRICE_MIN, PRICE_MAX = -200, 150
 AN_URL = "https://api.actionnetwork.com/web/v2/scoreboard/{slug}"
 BOOKS = {bid: nm for bid, (nm, kind) in AN_BOOKS.items() if kind == "book"}
@@ -174,7 +176,9 @@ def an_prices(an, fam):
                 for o in rows or []:
                     if o.get("is_live") or o.get("is_alt_market") or o.get("odds") in (None, 0): continue
                     s = o.get("side"); v = o.get("value")
-                    if typ == "moneyline": key = (per, "ml", s, None)
+                    if typ == "moneyline":
+                        key = (per, "ml", s, None)
+                        if s == "draw": out.setdefault(("_draw", per), set()).add(bk)
                     elif typ == "spread": key = (per, "spread", s, float(v) if v is not None else None)
                     elif typ == "total": key = (per, "total", s, float(v) if v is not None else None)
                     elif typ == "core_bet_type_6_team_score":
@@ -206,6 +210,17 @@ def label(r, H, A):
     return pre + m
 
 
+def book_cands(r, rows, bp):
+    """Precios de casas comparables con el renglón de Pinnacle `r` (misma línea, mismas opciones, no absurdos)."""
+    cands = bp.get((r["per"], r["mkt"], r["sel"], r["line"])) or []
+    if r["mkt"] == "ml" and r["per"]:
+        # el ganador de un periodo puede ser de 2 opciones (empate = devolución) o de 3 (con empate): sólo se compara lo mismo
+        pin3 = any(x["mkt"] == "ml" and x["per"] == r["per"] and x["sel"] == "draw" for x in rows)
+        with_draw = bp.get(("_draw", r["per"])) or set()
+        cands = [c for c in cands if (c[1] in with_draw) == pin3]
+    return [c for c in cands if abs(am_to_prob(c[0]) - r["p"]) <= MAX_BOOK_GAP]
+
+
 async def game_extra(league, game, btts_dk=None):
     """-> dict(rows=[...], best=pick con valor o None)."""
     fam = LEAGUES[league]["family"]
@@ -223,12 +238,12 @@ async def game_extra(league, game, btts_dk=None):
     for r in rows:
         r["label"] = label(r, H, A)
         r["fair"] = _fair_am(r["p"]); r["min"] = _min_am(r["p"])
-        cands = bp.get((r["per"], r["mkt"], r["sel"], r["line"])) or []
+        cands = book_cands(r, rows, bp)
         if cands:
             pr, bk = max(cands, key=lambda c: am_to_dec(c[0]))
             r["book"], r["book_price"] = bk, pr
             r["ev"] = round((r["p"] * am_to_dec(pr) - 1) * 100, 2)
-            if r["ev"] >= EV_MIN and PRICE_MIN <= pr <= PRICE_MAX and (not best or r["ev"] > best["ev"]):
+            if EV_MIN <= r["ev"] <= EV_SANE and PRICE_MIN <= pr <= PRICE_MAX and (not best or r["ev"] > best["ev"]):
                 best = r
         r["p"] = round(r["p"], 4)
     order = {"Partido": 0, "1ª mitad": 1, "1er cuarto": 2, "2ª mitad": 3, "1er periodo": 1, "Primeras 5 entradas": 1}
@@ -245,6 +260,8 @@ def _ensure():
                      home_id TEXT, away_id TEXT, start_ts INTEGER, code TEXT, mkt TEXT, sel TEXT, line REAL, label TEXT, price INTEGER, book TEXT,
                      p_fair REAL, ev REAL, units REAL, created_at INTEGER, status TEXT DEFAULT 'PENDIENTE', result_u REAL, score TEXT, graded_at INTEGER,
                      UNIQUE(league, eid))""")
+        # picks con valor imposible (dato roto: p. ej. ganador del 1er periodo de 3 opciones contra uno de 2) quedan anulados
+        c.execute("UPDATE extra_picks SET status='ANULADO', score='dato roto: mercados distintos' WHERE status='PENDIENTE' AND ev>?", (EV_SANE,))
         c.commit()
 
 

@@ -125,7 +125,8 @@ def evaluate(pin, dk, model, flag=None):
         if not (abs(dl - pl) < 1e-9 or (side == "over" and dl < pl) or (side == "under" and dl > pl)): continue
         p = nv[0] if side == "over" else nv[1]
         ev = p * am_to_dec(price) - 1
-        if ev < EV_MIN: continue
+        if ev < EV_MIN or ev > 0.15: continue          # > 15% contra Pinnacle = dato roto (otro jugador u otra línea)
+        if abs(am_to_prob(price) - p) > 0.12: continue
         pm = None
         if model and model.get("mu") is not None:
             po = PM.p_over(model, dl)
