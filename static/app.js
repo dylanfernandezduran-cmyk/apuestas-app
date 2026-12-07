@@ -177,11 +177,14 @@ async function route(){
     if(!h[0]||h[0]===''||h[0]==='inicio'){ setNav('picks'); refreshNavDots(); return await viewHome(); }
     if(h[0]==='picks'){ setNav('picks'); if(h[1]==='clasica') return await viewPicks(h[2]||'hoy'); return await viewRadar(h[1]==='radar'?'hoy':h[1], h[1]==='radar'?h[2]:h[2]); }
     if(h[0]==='partidos'&&typeof viewPartidos==='function'){ setNav('partidos'); return await viewPartidos(h[1],h[2]); }
+    if(h[0]==='retos'&&typeof viewRetos==='function'){ setNav('picks'); return await viewRetos(); }
     if(h[0]==='alertas'&&typeof viewAlertas==='function'){ setNav('picks'); return await viewAlertas(); }
     if(h[0]==='errores'&&typeof viewErrores==='function'){ setNav('rendimiento'); return await viewErrores(); }
     if((h[0]==='movimientos'||h[0]==='parlays')&&typeof viewMovimientos==='function'){ setNav('movimientos'); return await viewMovimientos(h[0]==='parlays'?null:h[1], h[2]); }
     if(h[0]==='rendimiento'&&typeof viewRendimiento==='function'){ setNav('rendimiento'); return await viewRendimiento(); }
-    if(h[0]==='lineas'){ setNav('lineas'); return await viewLineas(h[1]||'todos'); }
+    if(h[0]==='lineas'){ location.replace('#/movimientos/todos/alertas'); return; }
+    if(h[0]==='avisos'&&typeof viewAvisos==='function'){ setNav('picks'); return await viewAvisos(); }
+    if(h[0]==='cuenta'&&typeof viewCuenta==='function'){ setNav('picks'); return viewCuenta(); }
     if(h[0]==='ia'){ /* ruta #/ia: abre el chat del FAB */ if(typeof chOpen==='function') chOpen(true); setNav('inicio'); refreshNavDots(); return await viewHome(); }
     if(h[0]==='deportes'){ setNav('sports'); return await viewSports(); }
     if(h[0]==='deporte'){ setNav('sports'); return await viewSport(h[1], h[2]); }
@@ -499,8 +502,8 @@ function marketBlocks(d){
       });
     }
     const keys=[...groups.keys()];
-    const stacked = m.key==='corners' || m.key==='corner' || (keys.length>1 && m.key!=='total');
-    const slider = m.key==='total' && keys.filter(k=>k!=='').length>1;
+    const stacked = m.key==='corners' || m.key==='corner' || keys.length>1;
+    const slider = false;      // sin selector con flechas: se muestran todas las líneas
     let body='';
     if(slider){
       const lines=keys.filter(k=>k!=='').sort((a,b)=>Number(a)-Number(b));
@@ -899,7 +902,7 @@ function movementSection(d){
    ${byBook.length?`<details class="dd"><summary>Por casa</summary><div class="tbl"><table><thead><tr><th>Casa</th><th>ML local</th><th>Spread</th><th>Total</th></tr></thead><tbody>${byBook.join('')}</tbody></table></div></details>`:''}`;
   return ds('move','Movimiento de líneas',body,{right:`<span class="tg2">${mk.movement_src?'Apertura real':'Sin apertura'}</span>`,info:`Apertura vs consenso actual${mk.movement_src?' · fuente: '+esc(mk.movement_src):''}. El cambio de ML se mide en prob. sin vig; spread/total en puntos. Las casas no publican aperturas individuales: por casa usamos nuestro propio historial. ${note}`});
 }
-const PAL=['#3C85F7','#06AAC4','#FF1179','#F5B942','#7f8b9c','#06AAC4','#e6ebf2','#FF1179','#94a3b8','#3C85F7','#34d399'];
+const PAL=['#8C8C8C','#E8E8E8','#D4FF3A','#F5B942','#7f8b9c','#E8E8E8','#e6ebf2','#D4FF3A','#94a3b8','#8C8C8C','#34d399'];
 function mvTab(t){ if(!MV) return; MV.tab=t; document.querySelectorAll('#mvtabs .pill').forEach(p=>p.classList.toggle('on',p.dataset.t===t)); mvDraw(); }
 function mvDraw(){
   const el=document.getElementById('mvchart'); if(!el||!MV) return;
@@ -1029,6 +1032,7 @@ if(STATIC){ try{ const b=document.createElement('div'); b.className='stbar';
         const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
         if(!typing && typeof route==='function'){ const y=window.scrollY; try{ await route(); }catch(e){} window.scrollTo(0,y); }
         if(typeof pzNotifyNew==='function') pzNotifyNew();
+        if(typeof pzBellDot==='function') pzBellDot();
       }
       else if(j.built && !newer) built=j.built;
     }catch(e){}

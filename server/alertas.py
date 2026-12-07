@@ -42,6 +42,21 @@ def pending(now=None, window_h=2):
             out.append(dict(kind="prop", ref=pid, title=f"Prop con valor · {player}",
                             body=f"{'Más' if side == 'over' else 'Menos'} de {line:g} {label.lower()} {fmt_am(price)} en {book} · valor {ev:+.1f}% · {units:g}u",
                             start=st))
+        for kind, sql, fmt in (
+            ("extra", """SELECT id, label, price, book, ev, units, home, away, start_ts FROM extra_picks WHERE status='PENDIENTE' AND created_at>=? AND start_ts>?
+                         AND id NOT IN (SELECT ref FROM alerts_sent WHERE kind='extra')""",
+             lambda r: (f"Otro mercado con valor · {r[7]} @ {r[6]}", f"{r[1]} {fmt_am(r[2])} en {r[3]} · valor {r[4]:+.1f}% · {r[5]:g}u", r[8])),
+            ("parlay", """SELECT id, kind, dec, p, ev, legs, first_ts, 0, 0 FROM parlays WHERE status='PENDIENTE' AND created_at>=? AND first_ts>?
+                          AND id NOT IN (SELECT ref FROM alerts_sent WHERE kind='parlay')""",
+             lambda r: (f"Parlay del día ({'con valor' if r[1] == 'valor' else 'seguro'})",
+                        " + ".join(l["label"] for l in __import__("json").loads(r[5])) + f" · momio {r[2]:.2f} · prob {r[3] * 100:.0f}%", r[6]))):
+            try:
+                rs = c.execute(sql, (now - window_h * 3600, now)).fetchall()
+            except Exception:
+                rs = []
+            for r in rs:
+                t, b, st = fmt(r)
+                out.append(dict(kind=kind, ref=r[0], title=t, body=b, start=st))
     return out
 
 
