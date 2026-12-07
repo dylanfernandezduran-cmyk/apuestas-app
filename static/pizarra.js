@@ -196,6 +196,7 @@ function viewCuenta(){
     <a class="pz-tr" href="#/retos"><span>🎯 Parlay del día y 🪜 reto escalera</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/alertas"><span>🔔 Avisos en tu celular</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/errores"><span>🔬 Por qué se perdió cada pick</span><span class="m">›</span></a>
+    <a class="pz-tr" href="#/ia"><span>🤖 Pregúntale a la IA</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/info"><span>📘 Cómo funciona NRNM</span><span class="m">›</span></a></div>`;
   const upd=()=>{ const bk=+document.getElementById('bk').value||0, pc=+document.getElementById('bp').value||1, u=bk*pc/100, f=v=>bk?'$'+Math.round(v).toLocaleString('es-MX'):'—';
     document.getElementById('bu').textContent=f(u); document.getElementById('b2').textContent=f(2*u); document.getElementById('b8').textContent=f(8*u); };
