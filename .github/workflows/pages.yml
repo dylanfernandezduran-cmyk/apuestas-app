@@ -49,7 +49,13 @@ jobs:
           python -c "import sqlite3;c=sqlite3.connect('/tmp/state/history.db');c.execute('PRAGMA wal_checkpoint(TRUNCATE)');c.close()"
           mkdir -p /tmp/st && cd /tmp/st && git init -q && cp /tmp/state/history.db . && git add history.db
           git -c user.name="nrnm-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "estado $(date -u +%FT%TZ)"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:estado
+          # GitHub a veces rechaza el push con un error suyo («fatal error in commit_refs_rules», 8-dic): se reintenta;
+          # si aun así falla, se avisa y se sigue (se publica el sitio y la cadena continúa; la próxima corrida vuelve a guardar).
+          for i in 1 2 3 4; do
+            if git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:estado; then exit 0; fi
+            echo "push falló (intento $i), reintento en $((i * 15)) s"; sleep $((i * 15))
+          done
+          echo "::warning::no se pudo guardar la base en la rama estado tras 4 intentos"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -68,13 +74,14 @@ jobs:
   # GitHub retrasa o se salta los cron de repos con poca actividad (corría 1-4 veces al día), así que este job relanza el
   # workflow al terminar. Reglas para que NUNCA se multiplique (antes llegó a ~60 corridas por hora y GitHub Pages dejó
   # de publicar: tiene un límite de ~10 publicaciones por hora):
-  #   · sólo si este build terminó bien;
+  #   · si este build terminó (bien o con error), nunca si se canceló;
   #   · espera 8 min (ciclo ≈ 10-12 min → ~5-6 publicaciones por hora, debajo del límite);
   #   · si ya existe una corrida MÁS NUEVA de este workflow, esta cadena se termina (sobrevive sólo una).
   # El marcador en vivo no depende de esto: la app lo consulta directo cada 30 s.
   rearm:
     needs: [build, deploy]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    # también si el build FALLÓ (un error pasajero no debe cortar la cadena); nunca si fue CANCELADO (eso multiplicaba corridas)
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
