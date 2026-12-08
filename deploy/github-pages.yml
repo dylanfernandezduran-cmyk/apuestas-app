@@ -90,4 +90,15 @@ jobs:
           newer=$(gh run list -R "$REPO" --workflow pages.yml --limit 30 --json databaseId,status \
             --jq "[.[] | select(.databaseId > $RUN_ID) | select(.status != \"completed\")] | length")
           if [ "${newer:-0}" -gt 0 ]; then echo "Ya hay una corrida más nueva: esta cadena termina"; exit 0; fi
-          gh workflow run pages.yml --ref main -R "$REPO"
+          # GitHub a veces no logra arrancar la corrida lanzada («startup_failure», 0 jobs) y la cadena moría ahí
+          # (pasó el 7-dic: 9 h sin actualizar). Se verifica que la nueva corrida arranque; si no, se relanza (hasta 3 veces).
+          for intento in 1 2 3; do
+            antes=$(gh run list -R "$REPO" --workflow pages.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            gh workflow run pages.yml --ref main -R "$REPO" || true
+            sleep 60
+            info=$(gh run list -R "$REPO" --workflow pages.yml --limit 1 --json databaseId,conclusion --jq '.[0] | "\(.databaseId) \(.conclusion)"')
+            nuevo=${info%% *}; concl=${info#* }
+            if [ "$nuevo" != "$antes" ] && [ "$concl" != "startup_failure" ]; then echo "siguiente corrida $nuevo en marcha"; exit 0; fi
+            echo "la corrida no arrancó (intento $intento: $info); se relanza"
+          done
+          echo "no se pudo relanzar la cadena"; exit 1
