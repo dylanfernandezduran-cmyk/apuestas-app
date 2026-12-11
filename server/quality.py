@@ -792,6 +792,9 @@ def policy_block(cand):
     return None
 
 
+from .config import EV_PICK as EV_PIN_MIN     # el valor tiene que existir contra Pinnacle sola, sin el empujón del modelo
+
+
 def publish_reason(cand, analysis, conf, status, ctx=None):
     """None si se puede publicar; si no, motivo en español."""
     ev = cand.get("ev") if cand else None
@@ -816,6 +819,11 @@ def publish_reason(cand, analysis, conf, status, ctx=None):
         return "EV: sin dato (no se publica sin valor esperado)"
     if ev <= 0:
         return f"EV no positivo ({ev_as_pct(ev):+.1f}%)"
+    if cand.get("book_real") is False:
+        return "sin precio de una casa real (sólo el consenso de Action Network, que no se puede apostar)"
+    evp = cand.get("ev_pin")
+    if evp is not None and evp < EV_PIN_MIN:
+        return f"el valor sale sólo del modelo propio: contra Pinnacle el EV es {evp:+.1f}% (en el récord esos picks no ganan)"
     if level not in CONF_OK:
         return f"confianza {level or 'sin dato'} (se exige Media o Alta)"
     # las señales ya no se exigen «a favor» (casi nunca había 4 con dato): el valor sale del precio vs Pinnacle.
