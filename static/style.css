@@ -1408,3 +1408,4 @@ body.pzui header.v4hd{z-index:40}
 .pz-sports a.on{background:#D4FF3A;color:#000;border-color:#D4FF3A;box-shadow:0 0 18px rgba(212,255,58,.35)}
 .pz-sports a:active{transform:scale(.95)}
 .pz-sports{margin:0!important;padding-left:0!important;padding-right:0!important}
+.pz .pz-sports{width:auto!important;max-width:100%!important;box-sizing:border-box}
