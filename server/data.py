@@ -543,7 +543,7 @@ async def _analyze(league, eid):
             from . import intel as INTEL
             crit = INTEL.critical_missing(league, intel, game.get("date"))
         # candados de contexto (antes sólo en el modo estricto): jugador clave en duda / abridor de MLB sin confirmar
-        out["picks"]["ctx"] = dict(key_doubt=flags.get("key_doubt"), key_doubt_names=flags.get("key_doubt_names") or [], critical_missing=crit)
+        out["picks"]["ctx"] = dict(key_doubt=flags.get("key_doubt"), key_doubt_names=flags.get("key_doubt_names") or [], critical_missing=crit, family=fam)
         from . import quality as Q
         p_view = Q.pfinal_view(out["picks"]["candidates"], mdl, odds, fam)
         out["p_view"] = p_view

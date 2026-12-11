@@ -792,7 +792,13 @@ def policy_block(cand):
     return None
 
 
-from .config import EV_PICK as EV_PIN_MIN     # el valor tiene que existir contra Pinnacle sola, sin el empujón del modelo
+from .config import EV_PICK as EV_PIN_MIN
+EV_SOCCER_MIN = 4.0     # fútbol con valor 11-12 en el récord (11-dic): sólo con ventaja amplia hasta que demuestre ganancia
+
+
+def _is_soccer(cand, ctx):
+    fam = (ctx or {}).get("family") or (ctx or {}).get("fam") or cand.get("family") or cand.get("fam")
+    return fam == "soccer" or cand.get("p_draw") is not None     # el valor tiene que existir contra Pinnacle sola, sin el empujón del modelo
 
 
 def publish_reason(cand, analysis, conf, status, ctx=None):
@@ -822,6 +828,8 @@ def publish_reason(cand, analysis, conf, status, ctx=None):
     if cand.get("book_real") is False:
         return "sin precio de una casa real (sólo el consenso de Action Network, que no se puede apostar)"
     evp = cand.get("ev_pin")
+    if evp is not None and _is_soccer(cand, ctx) and evp < EV_SOCCER_MIN:
+        return f"fútbol: se exige {EV_SOCCER_MIN:.1f}% de valor contra Pinnacle (hay {evp:+.1f}%); en el récord el fútbol con valor chico no gana"
     if evp is not None and evp < EV_PIN_MIN:
         return f"el valor sale sólo del modelo propio: contra Pinnacle el EV es {evp:+.1f}% (en el récord esos picks no ganan)"
     if level not in CONF_OK:
@@ -853,12 +861,15 @@ SAFE_PRICE = (-200, -120)  # rango de momio: favorito claro pero no carísimo (�
 
 
 def stake_units(c):
-    """Cuánto apostar (unidades, 1u = 1% de la banca): 1/4 de Kelly con la probabilidad oficial, redondeado a 0.5u, entre 0.5u y 2u.
+    """Cuánto apostar (unidades, 1u = 1% de la banca): 1/4 de Kelly con la probabilidad de Pinnacle, redondeado a 0.5u, entre 0.5u y 2u.
     Inclinación (sin valor confirmado): 0.5u. Sugerencia segura: máximo 1u (precio caro, ganancia chica)."""
     from . import stake as STK
     tier = c.get("tier")
     if tier == "inclinacion": return 0.5
-    p, price = c.get("p_final"), c.get("price") if c.get("price") is not None else c.get("odds")
+    # la ventaja real es contra Pinnacle (récord: el empujón del modelo no gana), así que Kelly usa su probabilidad sin vig.
+    # Resultado: ~0.5u con 2-3% de valor y hasta 2u con 8% o más (esos van 12-3 en el récord).
+    p = c.get("p_nv") if c.get("p_nv") is not None else c.get("p_final")
+    price = c.get("price") if c.get("price") is not None else c.get("odds")
     k = STK.quarter_kelly(p, price, 100.0, unit_pct=1.0) if p is not None and price is not None else None
     u = 0.5 if not k or k["units"] <= 0 else max(0.5, min(2.0, round(k["units"] * 2) / 2))
     return min(u, 1.0) if tier == "seguro" else u
