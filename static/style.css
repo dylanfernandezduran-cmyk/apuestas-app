@@ -1418,3 +1418,5 @@ body.pzui header.v4hd{z-index:40}
 .pz-cmp input:focus{border-color:#D4FF3A}
 .pz-cmpr{font-size:13px;margin-top:8px;line-height:1.4}.pz-cmpr:empty{display:none}
 .pz-xm[data-cmp]{cursor:pointer}
+.pz-ph2>summary{list-style:none;cursor:pointer}.pz-ph2>summary::-webkit-details-marker{display:none}
+.pz-ph2[open]{padding-bottom:6px;border-bottom:1px solid var(--pz-line)}.pz-ph2 .pz-tr{padding:8px 0 8px 34px;font-size:14px}
