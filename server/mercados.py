@@ -213,8 +213,9 @@ def label(r, H, A):
 def book_cands(r, rows, bp):
     """Precios de casas comparables con el renglón de Pinnacle `r` (misma línea, mismas opciones, no absurdos)."""
     cands = bp.get((r["per"], r["mkt"], r["sel"], r["line"])) or []
-    if r["mkt"] == "ml" and r["per"] and r.get("fam") in ("hockey", "soccer"):
-        return []      # ganador de un periodo en hockey/fútbol: cada casa lo da con o sin empate y no siempre lo dice -> no comparable
+    if r["mkt"] == "ml" and r["per"] and r.get("fam") != "basketball":
+        return []      # ganador de un periodo: en hockey, fútbol, NFL (cuartos/mitades) y MLB (5 entradas) el empate es frecuente y cada
+                       # casa lo da con o sin empate sin decirlo -> no comparable. En NBA casi no hay empates.
     if r["mkt"] == "ml" and r["per"]:
         # el ganador de un periodo puede ser de 2 opciones (empate = devolución) o de 3 (con empate): sólo se compara lo mismo
         pin3 = any(x["mkt"] == "ml" and x["per"] == r["per"] and x["sel"] == "draw" for x in rows)
@@ -266,7 +267,7 @@ def _ensure():
         # picks con valor imposible (dato roto: p. ej. ganador del 1er periodo de 3 opciones contra uno de 2) quedan anulados
         c.execute("UPDATE extra_picks SET status='ANULADO', score='dato roto: mercados distintos' WHERE status='PENDIENTE' AND ev>?", (EV_SANE,))
         c.execute("""UPDATE extra_picks SET status='ANULADO', score='ganador de periodo no comparable (con/sin empate)'
-                     WHERE status='PENDIENTE' AND mkt='ml' AND code IN ('p1','h1') AND league NOT IN ('nba','nfl','mlb')""")
+                     WHERE status='PENDIENTE' AND mkt='ml' AND code IN ('p1','h1','h2','q1','f5') AND league NOT IN ('nba','wnba')""")
         c.commit()
 
 

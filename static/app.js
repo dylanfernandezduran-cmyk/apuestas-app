@@ -988,6 +988,8 @@ async function refreshLocalUrl(){
   // Si el iPhone/PC está en la misma Wi‑Fi, confirmar que el servidor vive (http desde Pages puede fallar por mixed content; no pasa nada)
   try{
     const probe = (window.__NRNM_LAN && window.__NRNM_LAN.url_ip) || LOCAL_URL;
+    // desde la versión en línea (https) el navegador bloquea pedir un http local: no se intenta (sólo llenaba la consola de errores)
+    if(location.protocol==='https:' && /^http:/.test(probe||'')) return;
     const ac = new AbortController(); const t = setTimeout(()=>ac.abort(), 2500);
     const r = await fetch(probe + '/api/lan', {signal:ac.signal}); clearTimeout(t);
     if(r.ok){ const j = await r.json(); window.__NRNM_LAN = j; if(j.url_local) LOCAL_URL = j.url_local; }

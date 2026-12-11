@@ -129,7 +129,7 @@ def test_parlay_del_dia(db):
 
 def test_ganador_de_periodo_2_vs_3_opciones_no_se_compara():
     # Pinnacle: 1er periodo de 2 opciones (sin empate); Unibet: 3 opciones (con empate) -> no comparable (era el +38.9% falso)
-    rows = [dict(per=1, mkt="ml", sel="away", line=None, p=0.6369), dict(per=1, mkt="ml", sel="home", line=None, p=0.3631)]
+    rows = [dict(per=1, mkt="ml", sel="away", line=None, p=0.6369, fam="basketball"), dict(per=1, mkt="ml", sel="home", line=None, p=0.3631, fam="basketball")]
     bp = {(1, "ml", "away", None): [(118, "Unibet")], (1, "ml", "home", None): [(290, "Unibet")], ("_draw", 1): {"Unibet"}}
     assert MX.book_cands(rows[0], rows, bp) == []
     # misma casa de 2 opciones sí se compara (si el precio no es absurdo)
@@ -148,3 +148,9 @@ def test_ganador_de_periodo_hockey_futbol_nunca_se_compara():
     assert MX.book_cands(rows[0], rows, bp) == []
     nba = dict(per=1, mkt="ml", sel="home", line=None, p=0.55, fam="basketball")
     assert MX.book_cands(nba, [nba], {(1, "ml", "home", None): [(-115, "FanDuel")]}) == [(-115, "FanDuel")]
+
+
+def test_ganador_de_periodo_nfl_mlb_tampoco():
+    for fam in ("football", "baseball"):
+        r = dict(per=1, mkt="ml", sel="home", line=None, p=0.52, fam=fam)
+        assert MX.book_cands(r, [r], {(1, "ml", "home", None): [(-104, "BetRivers")]}) == []
