@@ -762,6 +762,9 @@ def _publico(cand, out):
     return _sig("publico", "neutral", f"{t:.0f}% de las apuestas de este lado", figs)
 
 
+INFO_ONLY = {"tendencias", "fisico"}
+
+
 def panel(out, cand, pred=None):
     """Las 6 señales para un candidato, con cifras reales o «sin dato»."""
     pred = pred or out.get("pred")
@@ -775,8 +778,11 @@ def panel(out, cand, pred=None):
         _publico(cand or {}, out),
     ]
     present = [s for s in sigs if s["verdict"] != "sin_dato"]
-    agree = [s for s in present if s["verdict"] == "a_favor"]
-    against = [s for s in present if s["verdict"] == "en_contra"]
+    # «forma reciente» (44.8% de acierto) y «descanso/físico» (47.4%) no predicen en el récord (autopsia 11-dic):
+    # se siguen mostrando y midiendo, pero ya no cuentan ni a favor ni en contra del pick.
+    votes = [s for s in present if s["key"] not in INFO_ONLY]
+    agree = [s for s in votes if s["verdict"] == "a_favor"]
+    against = [s for s in votes if s["verdict"] == "en_contra"]
     return dict(signals=sigs, n_present=len(present), n_agree=len(agree), n_against=len(against),
                 n_required=MIN_PRESENT, min_agree=MIN_AGREE)
 
@@ -793,6 +799,7 @@ def policy_block(cand):
 
 
 from .config import EV_PICK as EV_PIN_MIN
+UNDER_BONUS = 0.5       # Under: se exige 0.5 pp menos de valor
 EV_SOCCER_MIN = 4.0     # fútbol con valor 11-12 en el récord (11-dic): sólo con ventaja amplia hasta que demuestre ganancia
 
 
@@ -828,9 +835,13 @@ def publish_reason(cand, analysis, conf, status, ctx=None):
     if cand.get("book_real") is False:
         return "sin precio de una casa real (sólo el consenso de Action Network, que no se puede apostar)"
     evp = cand.get("ev_pin")
-    if evp is not None and _is_soccer(cand, ctx) and evp < EV_SOCCER_MIN:
-        return f"fútbol: se exige {EV_SOCCER_MIN:.1f}% de valor contra Pinnacle (hay {evp:+.1f}%); en el récord el fútbol con valor chico no gana"
-    if evp is not None and evp < EV_PIN_MIN:
+    # Menos de (Under): 64% de acierto en 125 picks (fútbol 65%, tenis 69%): se pide un poco menos de ventaja.
+    # Ojo: su CLV promedio es negativo, así que es un ajuste chico y se vigila en el récord.
+    under = cand.get("market") == "Total" and cand.get("side") == "under"
+    need, need_soccer = (EV_PIN_MIN - UNDER_BONUS, EV_SOCCER_MIN - 1.5) if under else (EV_PIN_MIN, EV_SOCCER_MIN)
+    if evp is not None and _is_soccer(cand, ctx) and evp < need_soccer:
+        return f"fútbol: se exige {need_soccer:.1f}% de valor contra Pinnacle (hay {evp:+.1f}%); en el récord el fútbol con valor chico no gana"
+    if evp is not None and evp < need:
         return f"el valor sale sólo del modelo propio: contra Pinnacle el EV es {evp:+.1f}% (en el récord esos picks no ganan)"
     if level not in CONF_OK:
         return f"confianza {level or 'sin dato'} (se exige Media o Alta)"
@@ -838,7 +849,7 @@ def publish_reason(cand, analysis, conf, status, ctx=None):
     # Sólo se frena si varias señales con dato van EN CONTRA.
     n_against = (analysis or {}).get("n_against") or 0
     if n_against > MAX_AGAINST:
-        return f"{n_against} señales en contra (movimiento, dinero, lesiones o forma)"
+        return f"{n_against} señales en contra (movimiento, dinero, lesiones o público)"
     return None
 
 

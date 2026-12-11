@@ -124,7 +124,9 @@ def test_publishes_when_four_signals_agree_ev_and_confidence_ok():
     assert out["picks"]["lean"]["side"] == "home"
     assert out["picks"]["status"] in ("PICK", "LEAN")
     an = out["analysis"]
-    assert an["n_present"] >= 4 and an["n_agree"] >= 4
+    # forma reciente y descanso se muestran pero ya no votan (no predicen en el récord, autopsia 11-dic)
+    assert an["n_present"] >= 4 and an["n_agree"] >= 3
+    assert all(s["key"] not in Q.INFO_ONLY for s in an["signals"] if s["verdict"] == "a_favor") or an["n_agree"] < an["n_present"]
 
 
 def test_missing_signals_are_sin_dato_and_dont_block_anymore():
