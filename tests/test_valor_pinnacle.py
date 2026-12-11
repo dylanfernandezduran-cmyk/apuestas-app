@@ -41,3 +41,18 @@ def test_tamano_de_apuesta_con_pinnacle():
     chico = Q.stake_units(dict(tier="valor", p_nv=0.51, p_final=0.54, price=100))     # 2% de ventaja real
     grande = Q.stake_units(dict(tier="valor", p_nv=0.54, p_final=0.54, price=100))    # 8%
     assert chico == 0.5 and grande == 2.0
+
+
+def test_under_pide_un_poco_menos():
+    under = _cand(market="Total", side="under", ev_pin=1.7)
+    over = _cand(market="Total", side="over", ev_pin=1.7)
+    assert Q.publish_reason(under, None, "Alta", "PICK") is None
+    assert "modelo" in (Q.publish_reason(over, None, "Alta", "PICK") or "")
+
+
+def test_forma_y_descanso_no_votan():
+    a = {"tendencias": "en_contra", "fisico": "en_contra", "movimiento": "a_favor"}
+    sigs = [dict(key=k, verdict=v) for k, v in a.items()]
+    present = [s for s in sigs if s["verdict"] != "sin_dato"]
+    votes = [s for s in present if s["key"] not in Q.INFO_ONLY]
+    assert len([s for s in votes if s["verdict"] == "en_contra"]) == 0
