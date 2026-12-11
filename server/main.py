@@ -417,6 +417,14 @@ async def mercados_board():
     from . import mercados as MX
     return MX.board()
 
+@app.get("/api/mas_casas")
+async def mas_casas():
+    """Más casas vía OddsPapi (si hay llave): 1 revisión diaria de fútbol; casas que pagan más que el justo de Pinnacle."""
+    from . import mascasas as MC
+    try: await MC.daily()
+    except Exception: pass
+    return MC.board()
+
 @app.get("/api/fuentes")
 async def fuentes():
     """Estado de cada fuente externa (última vez que respondió)."""

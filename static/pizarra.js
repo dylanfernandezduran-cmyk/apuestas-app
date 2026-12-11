@@ -96,7 +96,7 @@ async function viewRadar(scope, sp){
     return `<a class="pz-lean" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}"><span>${pzPickName(l,g)} <small class="m">${pzLg(g)} ${esc(pzTime(g.date))}</small></span><span class="m">${pzAm(l.price)}</span></a>`; };
   document.getElementById('pzl').innerHTML =
     (val.length ? val.map(row).join('') : `<div class="pz-empty">Ningún juego tiene valor ahora mismo. Es normal: casi siempre el mercado está bien puesto. La app se actualiza sola cada pocos minutos.</div>`) +
-    `<div id="pzprops"></div><div id="pzextra"></div>` +
+    `<div id="pzprops"></div><div id="pzextra"></div><div id="pzmas"></div>` +
     (inc.length ? `<details class="pz-inc"><summary class="pz-sec"><span>Inclinaciones</span><span class="m">NO RECOMENDADAS · ${inc.length} ›</span></summary>
       <p class="pz-foot">El lado más probable de cada juego, pero sin ventaja sobre el precio. En el récord pierden dinero: sirven para informarte, no para apostar.</p>${inc.map(lrow).join('')}</details>` : '') +
     `<a class="pz-tr pz-all" href="#/partidos/${sp}/${scope}"><span>🗓️ Todos los juegos ${scope==='hoy'?'de hoy':'de mañana'}</span><span class="m">›</span></a>` +
@@ -104,6 +104,7 @@ async function viewRadar(scope, sp){
   pzFillMoves(document.getElementById('pzl'));
   pzProps(document.getElementById('pzprops'), sp, day);
   pzExtraList(document.getElementById('pzextra'), sp, day);
+  if(sp==='todos'||sp==='futbol') pzMasList(document.getElementById('pzmas'), day);
 }
 // ---------- Props de jugador con valor (DraftKings vs Pinnacle sin vig + modelo por jugador)
 const PZ_SIDE = s => s==='over'?'Más de':'Menos de';
@@ -399,6 +400,7 @@ function pzApuesta(d){
     ${val&&mx!=null?`<p class="pz-lim">Juégalo hasta <b class="m pos">${pzAm(mx)}</b>. Si baja de ahí, ya no tiene valor.</p>`:(!val&&p.discard_reason?`<p class="pz-lim">No se recomienda: ${esc(p.discard_reason)}</p>`:'')}
     ${l.units&&val?`<p class="pz-lim">Apuesta sugerida: <b class="m pos">${pzU(l.units)}</b> <span class="mut">(1u = 1% de tu banca · ¼ de Kelly)</span></p>`:''}
     <div class="pz-3 m"><div><small>PROB NRNM</small><b>${pzPc(l.p_final,1)}</b></div><div><small>JUSTO ${l.nv_src==='Pinnacle'?'PIN':'MERC'}</small><b>${pzPc(l.p_nv,1)}</b></div><div><small>EV</small><b class="${l.ev>0?'pos':l.ev<0?'neg':''}">${pzSg(l.ev,1,'%')}</b></div></div>
+    ${pzCmp(l.p_nv!=null?l.p_nv:l.p_final, true)}
     ${l.why_short&&l.why_short.length?`<div class="pz-sec"><span>Por qué</span></div>${pzWhy(l.why_short,4)}`:''}
     ${books.length?`<div class="pz-sec"><span>Momio por casa</span><span class="m">${esc((l.label||'').toUpperCase())}</span></div>${books.slice(0,6).map(brow).join('')}`:''}
     ${sg?`<div class="pz-sg"><div><small class="m">+ SEGURA</small><b>${esc(typeof shortLbl==='function'?shortLbl(sg.label,g):sg.label)}</b></div><div class="m" style="text-align:right"><b>${pzAm(sg.price)}</b><small>${esc((sg.book||'').toUpperCase())} · ${pzPc(sg.p_final)}</small></div></div>`:''}
@@ -410,7 +412,8 @@ if(typeof detailSections==='function' && !window.__pzDS){
     const mb = window.__pzMB ? window.__pzMB(d) : '';
     let info=''; try{ info=pzIntel(d); }catch(e){ info=''; }
     let ex=''; try{ ex=pzExtra(d); }catch(e){ ex=''; }
-    return top + info + ex + mb + window.__pzDS(d); };
+    setTimeout(()=>pzMasCasas(d), 0);
+    return top + '<div id="pzmc"></div>' + info + ex + mb + window.__pzDS(d); };
 }
 // ---------- Información cruzada (ESPN + RotoWire + CBS + DailyFaceoff + Covers)
 const PZ_GST={confirmed:'confirmado',likely:'probable',expected:'esperado',unconfirmed:'sin confirmar'};
@@ -435,15 +438,63 @@ function pzIntel(d){
     ${mins}${nw}</section>`;
 }
 // ---------- Más mercados (precio justo de Pinnacle + mejor casa que leemos)
+// ---------- Más casas (OddsPapi): todas las casas del partido contra el justo de Pinnacle
+const PZ_SIDE3={home:'Local',draw:'Empate',away:'Visitante'};
+const pzBook = s => String(s||'').replace(/[-_.]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+async function pzMasCasas(d){
+  const el=document.getElementById('pzmc'); if(!el||!d||!d.game) return;
+  let b; try{ b=await v4get('/api/mas_casas',600000); }catch(e){ return; }
+  const g=(b.games||[]).find(x=>String(x.eid)===String(d.game.id)&&x.league===d.game.league); if(!g) return;
+  const name={home:pzTeam(d.game.home),draw:'Empate',away:pzTeam(d.game.away)};
+  el.innerHTML=`<section class="pz-info"><div class="pz-k m">🏦 MÁS CASAS · ${g.n_books} CASAS</div>
+    ${(g.value||[]).length?g.value.map(v=>`<div class="pz-tr"><span>${v.mx?'🇲🇽 ':''}<b>${esc(name[v.side])}</b> en ${esc(pzBook(v.book))}</span><span class="m pos">${v.price.toFixed(2)} · ${pzSg(v.ev,1,'%')}</span></div>`).join('')
+      :'<p class="pz-foot">Ninguna casa paga más que el precio justo en este partido.</p>'}
+    <div class="pz-sec"><span>Mejor momio</span><span class="m">JUSTO (PINNACLE)</span></div>
+    ${['home','draw','away'].map(k=>g.best[k]?`<div class="pz-tr"><span>${esc(name[k])} · ${esc(pzBook(g.best[k].book))}</span><span class="m">${g.best[k].price.toFixed(2)} <small>justo ${(1/g.fair[k]).toFixed(2)}</small></span></div>`:'').join('')}
+    <p class="pz-foot">Revisión diaria de OddsPapi (${new Date(g.ts*1000).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}). Los momios pueden haber cambiado: confírmalo en tu casa.</p></section>`;
+}
+async function pzMasList(el, day){
+  if(!el) return; let b; try{ b=await v4get('/api/mas_casas',600000); }catch(e){ return; }
+  if(!b||!b.active) return;
+  const rows=[]; (b.games||[]).filter(g=>!day||pzDayOf(g.start_ts)===day).forEach(g=>(g.value||[]).slice(0,2).forEach(v=>rows.push(Object.assign({g},v))));
+  el.innerHTML=`<div class="pz-sec"><span>🏦 Valor en más casas</span><span class="m">${(b.games||[]).length} PARTIDOS REVISADOS</span></div>`+
+    (rows.length?rows.map(x=>`<a class="pz-row" href="#/juego/${encodeURIComponent(x.g.league)}/${encodeURIComponent(x.g.eid)}"><div class="pz-meta m">${esc(x.g.league.toUpperCase())} · ${esc(pzTime(new Date(x.g.start_ts*1000).toISOString()))} · ${esc(x.g.away)} @ ${esc(x.g.home)}</div>
+      <div class="pz-main"><div><div class="pz-pick">${x.side==='draw'?'Empate':'Gana '+esc(x.side==='home'?x.g.home:x.g.away)}</div></div><div class="pz-odds"><b class="m">${x.price.toFixed(2)}</b><small class="m">${x.mx?'🇲🇽 ':''}${esc(pzBook(x.book).toUpperCase())}</small></div></div>
+      <div class="pz-st m"><span class="pos">EV ${pzSg(x.ev,1,'%')}</span><span>justo ${pzPc(x.p)}</span></div></a>`).join(''):'<div class="pz-empty">Ninguna casa paga más que el precio justo en los partidos revisados hoy.</div>');
+}
+// ---------- Comparador: «¿cuánto paga tu casa?» -> valor contra el precio justo (Pinnacle sin vig)
+function pzCmp(p, open){
+  if(!(p>0&&p<1)) return '';
+  return `<div class="pz-cmp" data-p="${p}" ${open?'':'hidden'}><label><span>¿Cuánto paga tu casa?</span><input inputmode="decimal" autocomplete="off" placeholder="ej. 1.85 o -118" aria-label="Momio de tu casa"></label><div class="pz-cmpr m" aria-live="polite"></div></div>`;
+}
+function pzParseOdds(t){
+  t=String(t||'').trim().replace(',','.'); if(!t) return null; const x=parseFloat(t); if(!isFinite(x)) return null;
+  if(/^[+-]/.test(t)||Math.abs(x)>=100) return x>0?1+x/100:(x<0?1+100/-x:null);     // americano
+  return x>1.001?x:null;                                                              // decimal
+}
+function pzCmpEval(box){
+  const p=+box.dataset.p, d=pzParseOdds(box.querySelector('input').value), out=box.querySelector('.pz-cmpr');
+  if(!d){ out.innerHTML=''; return; }
+  const ev=p*d-1, need=1.02/p, needAm=need>=2?'+'+Math.round((need-1)*100):'-'+Math.round(100/(need-1));
+  if(ev>=0.02){ const k=(ev/(d-1))/4*100, u=Math.max(.5,Math.min(2,Math.round(k*2)/2));
+    out.className='pz-cmpr m pos'; out.innerHTML=`✅ Tiene valor: ${pzSg(ev*100,1,'%')} · apuesta ${pzU(u)}`; }
+  else if(ev>=0){ out.className='pz-cmpr m'; out.innerHTML=`➖ Casi justo (${pzSg(ev*100,1,'%')}). Para que valga, pide ${need.toFixed(2)} (${needAm}) o más.`; }
+  else { out.className='pz-cmpr m neg'; out.innerHTML=`❌ Sin valor (${pzSg(ev*100,1,'%')}). Necesitas ${need.toFixed(2)} (${needAm}) o más.`; }
+}
+if(!window.__pzCmpOn){ window.__pzCmpOn=1;
+  document.addEventListener('input', e=>{ const b=e.target.closest&&e.target.closest('.pz-cmp'); if(b) pzCmpEval(b); });
+  document.addEventListener('click', e=>{ const r=e.target.closest&&e.target.closest('[data-cmp]'); if(!r) return;
+    const b=r.nextElementSibling; if(b&&b.classList.contains('pz-cmp')){ b.hidden=!b.hidden; if(!b.hidden){ const i=b.querySelector('input'); if(i) i.focus(); } } });
+}
 function pzExtra(d){
   const ex=d.extra; if(!ex||!ex.rows||!ex.rows.length) return '';
   const grp={}; ex.rows.forEach(r=>{ (grp[r.grp]=grp[r.grp]||[]).push(r); });
   const row=r=>{ const v=r.ev!=null&&r.ev>=2.5;
-    return `<div class="pz-xm ${v?'on':''}"><span>${esc(r.label)}</span><span class="m">${pzPc(r.p)}</span><span class="m">justo ${pzAm(r.fair)}<small>desde ${pzAm(r.min)}</small></span><span class="m ${v?'pos':''}">${r.book_price!=null?`${pzAm(r.book_price)}<small>${esc((r.book||'').toUpperCase())}${r.ev!=null?' · '+pzSg(r.ev,1,'%'):''}</small>`:'—'}</span></div>`; };
+    return `<div class="pz-xm ${v?'on':''}" data-cmp role="button" tabindex="0"><span>${esc(r.label)}</span><span class="m">${pzPc(r.p)}</span><span class="m">justo ${pzAm(r.fair)}<small>desde ${pzAm(r.min)}</small></span><span class="m ${v?'pos':''}">${r.book_price!=null?`${pzAm(r.book_price)}<small>${esc((r.book||'').toUpperCase())}${r.ev!=null?' · '+pzSg(r.ev,1,'%'):''}</small>`:'—'}</span></div>${pzCmp(r.p, false)}`; };
   const b=ex.best;
   return `<section class="pz-info"><div class="pz-k m">📊 MÁS MERCADOS</div>
     ${b?`<p class="pz-lim">Con valor: <b class="pos">${esc(b.label)}</b> <span class="m">${pzAm(b.book_price)} en ${esc(b.book)} · ${pzSg(b.ev,1,'%')}</span></p>`:''}
-    <p class="pz-foot">«Justo» = precio sin ventaja de la casa (Pinnacle). «Desde» = el momio mínimo que todavía deja valor: compáralo con tu casa (Caliente, Codere…).</p>
+    <p class="pz-foot">«Justo» = precio sin ventaja de la casa (Pinnacle). «Desde» = el momio mínimo que todavía deja valor. <b>Toca un mercado</b> y escribe lo que paga tu casa (Playdoit, Caliente…): te digo si tiene valor.</p>
     ${Object.entries(grp).map(([g,rs])=>`<div class="pz-sec"><span>${esc(g)}</span><span class="m">PROB · JUSTO · MEJOR CASA</span></div>${rs.map(row).join('')}`).join('')}</section>`;
 }
 // «La apuesta» va hasta arriba: los bloques de momios bajan debajo de ella

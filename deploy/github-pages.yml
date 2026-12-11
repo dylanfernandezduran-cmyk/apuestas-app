@@ -28,6 +28,7 @@ jobs:
       APUESTAS_DB: /tmp/state/history.db
       TZ: America/Mexico_City
       NTFY_TOPIC: ${{ vars.NTFY_TOPIC || 'nrnm-59fff7981e' }}
+      ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
