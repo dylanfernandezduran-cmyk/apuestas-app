@@ -1411,3 +1411,10 @@ body.pzui header.v4hd{z-index:40}
 .pz .pz-sports{width:auto!important;max-width:100%!important;box-sizing:border-box}
 .pz-inc>summary{list-style:none;cursor:pointer}.pz-inc>summary::-webkit-details-marker{display:none}
 .pz-inc[open]>summary .m{color:var(--pz-mut)}
+/* comparador «¿cuánto paga tu casa?» */
+.pz-cmp{margin:10px 0 6px;padding:12px 14px;border-radius:14px;background:rgba(212,255,58,.06);border:1px solid rgba(212,255,58,.22)}
+.pz-cmp label{display:flex;align-items:center;gap:10px;justify-content:space-between}.pz-cmp label span{font-size:14px;font-weight:600}
+.pz-cmp input{width:120px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font:700 17px 'JetBrains Mono',monospace;text-align:right;outline:0}
+.pz-cmp input:focus{border-color:#D4FF3A}
+.pz-cmpr{font-size:13px;margin-top:8px;line-height:1.4}.pz-cmpr:empty{display:none}
+.pz-xm[data-cmp]{cursor:pointer}
