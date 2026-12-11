@@ -29,3 +29,15 @@ def test_reprice_calcula_ev_contra_pinnacle_y_casa_real():
     c2 = dict(market="ML", side="home", label="Casa", price=-110, p_model=0.56, p_model_raw=0.56, p_nv=0.5, line=None)
     M.reprice([c2], dict(books=[dict(name="Consenso AN", kind="consensus", ml=dict(home=120))], sharp_nv=dict(ml=dict(home=0.5, away=0.5))))
     assert c2["book_real"] is False
+
+
+def test_futbol_exige_mas_valor():
+    r = Q.publish_reason(_cand(ev_pin=3.0), None, "Alta", "PICK", dict(family="soccer"))
+    assert r and "fútbol" in r
+    assert Q.publish_reason(_cand(ev_pin=4.5), None, "Alta", "PICK", dict(family="soccer")) is None or "fútbol" not in (Q.publish_reason(_cand(ev_pin=4.5), None, "Alta", "PICK", dict(family="soccer")) or "")
+
+
+def test_tamano_de_apuesta_con_pinnacle():
+    chico = Q.stake_units(dict(tier="valor", p_nv=0.51, p_final=0.54, price=100))     # 2% de ventaja real
+    grande = Q.stake_units(dict(tier="valor", p_nv=0.54, p_final=0.54, price=100))    # 8%
+    assert chico == 0.5 and grande == 2.0
