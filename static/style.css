@@ -1409,3 +1409,5 @@ body.pzui header.v4hd{z-index:40}
 .pz-sports a:active{transform:scale(.95)}
 .pz-sports{margin:0!important;padding-left:0!important;padding-right:0!important}
 .pz .pz-sports{width:auto!important;max-width:100%!important;box-sizing:border-box}
+.pz-inc>summary{list-style:none;cursor:pointer}.pz-inc>summary::-webkit-details-marker{display:none}
+.pz-inc[open]>summary .m{color:var(--pz-mut)}

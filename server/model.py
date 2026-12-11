@@ -221,6 +221,11 @@ def reprice(cands, mk, sport=None):
                   "max_price", "max_txt", "implied_raw", "divergence", "divergence_high"):
             c[k] = x[k]
         if best: c["book"] = best[0]
+        # EV contra Pinnacle SIN el modelo propio, y si el precio es de una casa real (no el consenso de Action Network, que no se apuesta).
+        # Récord al 11-dic: valor con EV>=2% sólo contra Pinnacle 18-10 (+9.6u, 68% le ganó al cierre); valor que sólo existía por el
+        # modelo 51-42 (-0.3u, 15% le ganó al cierre). El consenso como «casa»: 3-7.
+        c["ev_pin"] = round((p_nv * am_to_dec(price) - 1) * 100, 2)
+        c["book_real"] = bool(best)
         c["nv_src"] = "Pinnacle" if pin is not None else "mercado"
         c["status"] = status_for(c["edge"], c["ev"])
     return cands

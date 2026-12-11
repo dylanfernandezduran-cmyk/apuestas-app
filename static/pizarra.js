@@ -97,7 +97,8 @@ async function viewRadar(scope, sp){
   document.getElementById('pzl').innerHTML =
     (val.length ? val.map(row).join('') : `<div class="pz-empty">Ningún juego tiene valor ahora mismo. Es normal: casi siempre el mercado está bien puesto. La app se actualiza sola cada pocos minutos.</div>`) +
     `<div id="pzprops"></div><div id="pzextra"></div>` +
-    (inc.length ? `<div class="pz-sec"><span>Inclinaciones</span><span class="m">SIN VALOR · ${inc.length}</span></div>${inc.map(lrow).join('')}` : '') +
+    (inc.length ? `<details class="pz-inc"><summary class="pz-sec"><span>Inclinaciones</span><span class="m">NO RECOMENDADAS · ${inc.length} ›</span></summary>
+      <p class="pz-foot">El lado más probable de cada juego, pero sin ventaja sobre el precio. En el récord pierden dinero: sirven para informarte, no para apostar.</p>${inc.map(lrow).join('')}</details>` : '') +
     `<a class="pz-tr pz-all" href="#/partidos/${sp}/${scope}"><span>🗓️ Todos los juegos ${scope==='hoy'?'de hoy':'de mañana'}</span><span class="m">›</span></a>` +
     `<a class="pz-cta" href="#/alertas"><b>🔔 Alertas al celular</b><span>Que te avise en cuanto aparezca un pick con valor, antes de que se mueva el precio ›</span></a>`;
   pzFillMoves(document.getElementById('pzl'));
