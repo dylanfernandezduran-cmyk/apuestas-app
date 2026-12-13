@@ -472,6 +472,11 @@ async def _analyze(league, eid):
                ats=_ats(summ))
     out["market"] = mk; out["odds_note"] = odds_note
     out["intel"] = intel
+    try:
+        from . import previa as PV
+        out["previa"] = PV.build(summ, game, fam)
+    except Exception:
+        out["previa"] = None
     out["trends"] = _trends(league, fam, tsum, H["id"], A["id"], H["name"], A["name"], odds, inj)
     try:
         from .enrich import rest_info

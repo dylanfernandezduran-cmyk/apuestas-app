@@ -417,9 +417,31 @@ if(typeof detailSections==='function' && !window.__pzDS){
   detailSections = function(d){ let top=''; try{ top=pzApuesta(d); }catch(e){ top=''; }
     const mb = window.__pzMB ? window.__pzMB(d) : '';
     let info=''; try{ info=pzIntel(d); }catch(e){ info=''; }
+    let pv=''; try{ pv=pzPrevia(d); }catch(e){ pv=''; }
     let ex=''; try{ ex=pzExtra(d); }catch(e){ ex=''; }
     setTimeout(()=>pzMasCasas(d), 0);
-    return top + '<div id="pzmc"></div>' + info + ex + mb + window.__pzDS(d); };
+    return top + pv + '<div id="pzmc"></div>' + info + ex + mb + window.__pzDS(d); };
+}
+// ---------- Previa: estadio, clima, cómo llega, historial, promedios, estilo y duelos clave
+const PZ_RES={W:['G','pos'],L:['P','neg'],D:['E','']};
+function pzPrevia(d){
+  const pv=d.previa, g=d.game; if(!pv) return '';
+  const nm=k=>pzTeam(g[k]);
+  const v=pv.venue, w=v&&v.weather;
+  const ven=v?`<div class="pz-pv-ven"><div><b>🏟️ ${esc(v.name)}</b>${v.city?`<small>${esc(v.city)}</small>`:''}</div>
+      <div class="pz-pv-tags m">${v.roof?`<span>${/Techado|domo/.test(v.roof)?'🏠':'☀️'} ${esc(v.roof)}</span>`:''}${v.surface?`<span>🌱 ${esc(v.surface)}</span>`:''}</div>
+      ${w?`<div class="pz-pv-tags m"><span>🌡️ ${w.temp_c}°C</span>${w.wind_kmh!=null?`<span>💨 ${w.wind_kmh} km/h</span>`:''}${w.rain_pct!=null?`<span>🌧️ ${w.rain_pct}%</span>`:''}</div>${w.note?`<p class="pz-lim">⚠️ ${esc(w.note)}</p>`:''}`:''}</div>`:'';
+  const fm=pv.form?['away','home'].filter(k=>pv.form[k]).map(k=>{ const f=pv.form[k];
+      return `<div class="pz-pv-form"><div class="pz-pv-fh"><b>${nm(k)}</b><span class="m">${esc(f.record)} · ${esc(f.streak)}</span></div>
+        <div class="pz-pv-dots">${f.games.map(x=>{const r=PZ_RES[x.res]||[x.res||'?',''];return `<div class="pz-pv-g"><i class="m ${r[1]}">${r[0]}</i><small class="m">${esc(x.where)} ${esc(x.opp||'')}</small><small class="m">${esc(x.score||'')}</small></div>`}).join('')}</div></div>`; }).join(''):'';
+  const h=pv.h2h?`<div class="pz-sec"><span>🤝 ${esc(pv.h2h.title)}</span><span class="m">${esc(pv.h2h.summary||'')}</span></div>${pv.h2h.games.map(x=>`<div class="pz-tr"><span>${esc(x.score||'')}</span><span class="m">${x.winner?`gana ${esc(x.winner)} · `:''}${esc(x.date)}</span></div>`).join('')}`:'';
+  const st=pv.stats?`<div class="pz-sec"><span>📊 Promedios</span><span class="m">${esc(pzTeam(g.away).toUpperCase())} · ${esc(pzTeam(g.home).toUpperCase())}</span></div>
+      ${pv.stats.map(r=>`<div class="pz-pv-st"><b class="m ${r.better==='away'?'pos':''}">${esc(r.away)}</b><span>${esc(r.label)}</span><b class="m ${r.better==='home'?'pos':''}">${esc(r.home)}</b></div>`).join('')}`:'';
+  const sy=pv.style?`<div class="pz-sec"><span>🏈 Estilo de juego</span><span class="m">% YARDAS POR TIERRA</span></div>${['away','home'].filter(k=>pv.style[k]).map(k=>`<div class="pz-tr"><span>${nm(k)}: <b>${esc(pv.style[k].label)}</b></span><span class="m">${pv.style[k].run_pct}% tierra</span></div>`).join('')}`:'';
+  const cl=pv.clashes?`<div class="pz-sec"><span>⚔️ Duelo clave</span></div>${pv.clashes.map(c=>`<div class="pz-nw"><b>${nm(c.side)} ${c.edge>=0?'tiene ventaja':'la tiene difícil'}</b> <span class="m ${c.edge>=0?'pos':'neg'}">${c.edge>0?'+':''}${c.edge}%</span><small>${esc(c.text)}</small></div>`).join('')}`:'';
+  const ld=pv.leaders?`<div class="pz-sec"><span>⭐ Jugadores clave</span></div>${pv.leaders.map(l=>`<div class="pz-pv-ld"><small class="m">${esc(l.cat.toUpperCase())}</small><div><b>${esc(l.away.name)}</b><small>${esc(l.away.value)}</small></div><div><b>${esc(l.home.name)}</b><small>${esc(l.home.value)}</small></div></div>`).join('')}`:'';
+  return `<section class="pz-info pz-pv"><div class="pz-k m">📋 PREVIA</div>${ven}
+    ${fm?`<div class="pz-sec"><span>📈 Cómo llegan</span><span class="m">ÚLTIMOS 5</span></div>${fm}`:''}${h}${cl}${sy}${st}${ld}</section>`;
 }
 // ---------- Información cruzada (ESPN + RotoWire + CBS + DailyFaceoff + Covers)
 const PZ_GST={confirmed:'confirmado',likely:'probable',expected:'esperado',unconfirmed:'sin confirmar'};

@@ -1420,3 +1420,27 @@ body.pzui header.v4hd{z-index:40}
 .pz-xm[data-cmp]{cursor:pointer}
 .pz-ph2>summary{list-style:none;cursor:pointer}.pz-ph2>summary::-webkit-details-marker{display:none}
 .pz-ph2[open]{padding-bottom:6px;border-bottom:1px solid var(--pz-line)}.pz-ph2 .pz-tr{padding:8px 0 8px 34px;font-size:14px}
+
+/* Previa */
+.pz-pv-ven{display:grid;gap:8px;padding:10px 0 4px}
+.pz-pv-ven small{display:block;color:var(--pz-mut,#8a8a8a);font-size:12px;margin-top:2px}
+.pz-pv-tags{display:flex;flex-wrap:wrap;gap:6px}
+.pz-pv-tags span{font-size:11.5px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.pz-pv-form{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.pz-pv-fh{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:6px}
+.pz-pv-fh .m{font-size:11.5px;color:var(--pz-mut,#8a8a8a)}
+.pz-pv-dots{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.pz-pv-g{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;background:rgba(255,255,255,.04);min-width:0}
+.pz-pv-g i{font-style:normal;font-weight:800;font-size:14px}
+.pz-pv-g small{font-size:10px;color:var(--pz-mut,#8a8a8a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pz-pv-st{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12.5px}
+.pz-pv-st span{text-align:center;color:var(--pz-mut,#8a8a8a)}
+.pz-pv-st b:last-child{text-align:right}
+.pz-pv-ld{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.pz-pv-ld>small{grid-column:1/-1;color:var(--pz-mut,#8a8a8a);font-size:10.5px;letter-spacing:.06em}
+.pz-pv-ld b{display:block;font-size:13px}
+.pz-pv-ld div small{font-size:11px;color:var(--pz-mut,#8a8a8a)}
+.pz-pv-ld div:last-child{text-align:right}
+.pz-pv-ven b{font-size:15px}
+.pz-pv-st b{font-weight:700}
+.pz-pv .pz-tr span:first-child{min-width:0}
