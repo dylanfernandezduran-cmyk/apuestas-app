@@ -72,6 +72,24 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
+      # 15/16-dic: GitHub respondió «success» en cada publicación pero siguió sirviendo la versión vieja más de 24 h.
+      # Revisamos el sitio en vivo: si su «built» tiene más de 60 min, se avisa (una vez, entre 60 y 75 min) por ntfy.
+      - name: Verificar que el sitio en vivo sí cambió
+        env:
+          NTFY_TOPIC: ${{ vars.NTFY_TOPIC || 'nrnm-59fff7981e' }}
+          URL: ${{ steps.d.outputs.page_url }}
+        run: |
+          sleep 90
+          b=$(curl -s "${URL}index.html?v=$(date +%s)" | grep -o "built:'[^']*'" | cut -d"'" -f2)
+          [ -z "$b" ] && { echo "::warning::no se pudo leer la hora del sitio en vivo"; exit 0; }
+          age=$(( ( $(date -u +%s) - $(date -u -d "$b" +%s) ) / 60 ))
+          echo "Sitio en vivo construido hace ${age} min ($b)"
+          if [ "$age" -gt 60 ]; then
+            echo "::warning::GitHub Pages sigue sirviendo una versión de hace ${age} min aunque la publicación dijo success"
+            if [ "$age" -le 75 ] && [ -n "$NTFY_TOPIC" ]; then
+              curl -s -H "Title: NRNM no se está actualizando" -d "GitHub Pages sigue mostrando la versión de hace ${age} min. Revisa el workflow." "https://ntfy.sh/$NTFY_TOPIC" >/dev/null || true
+            fi
+          fi
   # GitHub retrasa o se salta los cron de repos con poca actividad (corría 1-4 veces al día), así que este job relanza el
   # workflow al terminar. Reglas para que NUNCA se multiplique (antes llegó a ~60 corridas por hora y GitHub Pages dejó
   # de publicar: tiene un límite de ~10 publicaciones por hora):
