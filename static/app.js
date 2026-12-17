@@ -88,7 +88,7 @@ const API_TIMEOUT_MS = 45000;
 // Modo GitHub Pages (pt90u): sin servidor; las respuestas de /api vienen de JSON estáticos que un GitHub Action regenera (cron +, si se configura, un disparo externo)
 const STATIC = typeof window!=='undefined' && !!window.NRNM_STATIC;
 let LOCAL_URL = 'http://DESKTOP-NOG66RU.local:8765'; // estable ante DHCP (mDNS); IP se refresca abajo
-const NOSTATIC = [/^\/api\/prop\//, /^\/api\/search/, /^\/api\/grade/, /^\/api\/history\//];
+const NOSTATIC = [/^\/api\/search/, /^\/api\/grade/, /^\/api\/history\//];
 function staticUrl(path){
   if(/^\/api\/record(\?|$)/.test(path)) path='/api/record?limit=80';            // filtros del récord: se aplican sobre el último récord publicado
   let [p,q]=path.split('?'); p=p.replace(/^\/api\//,'');
@@ -100,6 +100,7 @@ async function api(path, ms){
   try{
     if(STATIC && NOSTATIC.some(r=>r.test(path))) throw new Error('Esto necesita el servidor: no está disponible en la versión en línea (GitHub). Ábrelo en el link local '+LOCAL_URL+' con la PC encendida.');
     const r = await fetch(STATIC ? staticUrl(path) : path, {signal: ac.signal, cache: STATIC ? 'no-store' : 'default'});
+    if(STATIC && r.status===404 && /^\/api\/prop\//.test(path)) throw new Error('Este prop todavía no tiene su detalle publicado (se genera cada ~10 min). Regresa a la lista e intenta en unos minutos.');
     if(STATIC && r.status===404) throw new Error('Sin datos publicados para esto todavía en la versión en línea (se refresca sola en GitHub; mira «actualizado hace»). Para datos al momento usa el link local '+LOCAL_URL+'.');
     if(!r.ok) throw new Error((await r.json().catch(()=>({detail:r.statusText}))).detail||r.statusText);
     return await r.json();

@@ -91,8 +91,30 @@ async def main_():
                 if g["state"] == "in" or (d and since <= d <= lim):
                     jobs.append((l, g))
         await asyncio.gather(*[get(f"/api/game/{l}/{g['id']}") for l, g in jobs])
-        await asyncio.gather(*[get(f"/api/props/{l}/{g['id']}") for l, g in jobs
-                               if LEAGUES[l]["family"] != "tennis" and g["state"] != "post" and (data.parse_dt(g.get("date")) or now) <= now + timedelta(hours=30)])
+        pjobs = sorted([(l, g) for l, g in jobs if LEAGUES[l]["family"] != "tennis" and g["state"] != "post"
+                        and (data.parse_dt(g.get("date")) or now) <= now + timedelta(hours=30)],
+                       key=lambda x: data.parse_dt(x[1].get("date")) or now)
+        plists = await asyncio.gather(*[get(f"/api/props/{l}/{g['id']}") for l, g in pjobs])
+        # 4b) detalle de cada prop (pantalla #/prop/...): antes sólo existía con el servidor local. Primero los props con
+        #     valor, luego los juegos que empiezan antes; tope PROP_DET_MAX para no alargar el ciclo (cachés de ESPN ayudan).
+        want, seen = [], set()
+        def add(l, e, aid, k):
+            t = (str(l), str(e), str(aid), str(k))
+            if t not in seen: seen.add(t); want.append(t)
+        try:
+            pv = await get("/api/props_valor", save=False)
+            for x in (pv.json().get("picks") or []) if pv else []:
+                if x.get("status") == "PENDIENTE": add(x["league"], x["eid"], x["aid"], x["key"])
+        except Exception: pass
+        for (l, g), r in zip(pjobs, plists):
+            if not r: continue
+            try:
+                for pl in r.json().get("players") or []:
+                    for pr in pl.get("props") or []: add(l, g["id"], pl["id"], pr["key"])
+            except Exception: continue
+        PMAX = int(os.environ.get("PROP_DET_MAX", "700"))
+        await asyncio.gather(*[get(f"/api/prop/{l}/{e}/{a}/{k}?hist=10") for l, e, a, k in want[:PMAX]])
+        print(f"detalle de props: {min(len(want), PMAX)} de {len(want)}")
         # 5) resúmenes (después de analizar: picks registrados/actualizados en este ciclo)
         for sc in ("24h", "hoy", "manana", "72h"): await get(f"/api/picks?scope={sc}")
         await get("/api/picks/agreeing")
