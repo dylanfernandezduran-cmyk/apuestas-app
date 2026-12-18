@@ -72,6 +72,10 @@ async def grade_once():
         await MX.grade()
     except Exception as ex: r["extra"] = dict(err=str(ex)[:80])
     try:
+        from . import esquinas as CC
+        r["esquinas"] = await CC.grade()
+    except Exception as ex: r["esquinas"] = dict(err=str(ex)[:80])
+    try:
         from . import retos as RETOS
         RETOS.tick()
     except Exception as ex: r["retos"] = dict(err=str(ex)[:80])
@@ -416,6 +420,20 @@ async def mercados_board():
     """Picks con valor en otros mercados (mitades, cuartos, totales por equipo, doble oportunidad, ambos anotan) + su récord."""
     from . import mercados as MX
     return MX.board()
+
+CC_STATE = dict(ts=0, board=[])
+
+@app.get("/api/esquinas")
+async def esquinas_board():
+    """Córners y tarjetas (fútbol): modelo propio vs. precio justo de Pinnacle, EN MEDICIÓN (no son picks con valor)."""
+    from . import esquinas as CC
+    if time.time() - CC_STATE["ts"] > 600:
+        try: CC_STATE.update(board=await CC.scan(), ts=time.time())
+        except Exception as ex: CC_STATE["err"] = str(ex)[:120]
+    try: wf = CC.walk_forward()
+    except Exception: wf = None
+    return dict(games=CC.shape_board(CC_STATE["board"]), validation=CC.validation(), backtest=wf, recent=CC.recent(30), ts=CC_STATE["ts"] or None,
+                note="En medición: se publica como pick sólo si, con 150+ predicciones calificadas, le gana a Pinnacle en Brier y calibración.")
 
 @app.get("/api/mas_casas")
 async def mas_casas():

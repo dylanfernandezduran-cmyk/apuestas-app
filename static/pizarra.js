@@ -436,7 +436,8 @@ if(typeof detailSections==='function' && !window.__pzDS){
     let pv=''; try{ pv=pzPrevia(d); }catch(e){ pv=''; }
     let ex=''; try{ ex=pzExtra(d); }catch(e){ ex=''; }
     setTimeout(()=>pzMasCasas(d), 0);
-    return top + pv + '<div id="pzmc"></div>' + info + ex + mb + window.__pzDS(d); };
+    setTimeout(()=>pzCC(d), 0);
+    return top + pv + '<div id="pzmc"></div><div id="pzcc"></div>' + info + ex + mb + window.__pzDS(d); };
 }
 // ---------- Previa: estadio, clima, cómo llega, historial, promedios, estilo y duelos clave
 const PZ_RES={W:['G','pos'],L:['P','neg'],D:['E','']};
@@ -485,6 +486,25 @@ function pzIntel(d){
 // ---------- Más casas (OddsPapi): todas las casas del partido contra el justo de Pinnacle
 const PZ_SIDE3={home:'Local',draw:'Empate',away:'Visitante'};
 const pzBook = s => String(s||'').replace(/[-_.]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+// ---------- Córners y tarjetas (fútbol): modelo propio vs. precio justo de Pinnacle — EN MEDICIÓN, no son picks
+async function pzCC(d){
+  const el=document.getElementById('pzcc'); if(!el||!d||!d.game) return;
+  let b; try{ b=await v4get('/api/esquinas',600000); }catch(e){ return; }
+  const g=(b.games||[]).find(x=>String(x.eid)===String(d.game.id)&&x.league===d.game.league); if(!g||!(g.rows||[]).length) return;
+  const nm={tt_home:pzTeam(d.game.home), tt_away:pzTeam(d.game.away), total:'Total'};
+  const sec=k=>{ const rs=g.rows.filter(r=>r.kind===k).sort((a,b)=>({total:0,tt_home:1,tt_away:2})[a.mkt]-({total:0,tt_home:1,tt_away:2})[b.mkt]); if(!rs.length) return '';
+    return `<div class="pz-sec"><span>${k==='corners'?'🚩 Córners':'🟨 Tarjetas'}</span><span class="m">MODELO · PINNACLE · CUOTA JUSTA</span></div>`+rs.map(r=>`<div class="pz-cc">
+      <span><b>${esc(nm[r.mkt])}</b> · ${r.line}${r.mu!=null?` <small class="m">proy. ${r.mu}</small>`:''}</span>
+      <span class="m">${r.p_model!=null?`<b class="${Math.abs(r.diff_pp)>=5?(r.diff_pp>0?'pos':'neg'):''}">Más ${pzPc(r.p_model)}</b> · `:''}${pzPc(r.p_pin)}</span>
+      <span class="m">Más ${pzAm(r.fair_over)} · Menos ${pzAm(r.fair_under)}</span></div>`).join(''); };
+  const v=b.validation||{}, bt=b.backtest||{};
+  const st=k=>{ const x=v[k]||{}, w=bt[k]||{}; return `${k==='corners'?'Córners':'Tarjetas'}: ${x.n||0} calificadas · ${esc(x.estado||'en medición')}${w.n?` · backtest ${w.n} partidos: ${esc(w.veredicto||'')}`:''}`; };
+  el.innerHTML=`<section class="pz-info"><div class="pz-k m">🧪 CÓRNERS Y TARJETAS · EN MEDICIÓN</div>
+    ${g.model?'':`<p class="pz-lim">Sin modelo para este partido: ${esc(g.why_none||'')}. Abajo, sólo el precio justo de Pinnacle.</p>`}
+    ${sec('corners')}${sec('cards')}
+    <p class="pz-foot">«Más X%» = probabilidad del modelo NRNM de que haya más de la línea; el segundo % es el precio justo de Pinnacle (sin margen). La cuota justa sirve para comparar con tu casa: si te pagan más que eso, hay valor. <b>No son picks</b>: se publican sólo si, con 150+ predicciones, el modelo le gana a Pinnacle.</p>
+    <p class="pz-foot">${st('corners')}<br>${st('cards')}<br>Tarjetas: amarilla = 1, roja = 2.</p></section>`;
+}
 async function pzMasCasas(d){
   const el=document.getElementById('pzmc'); if(!el||!d||!d.game) return;
   let b; try{ b=await v4get('/api/mas_casas',600000); }catch(e){ return; }
