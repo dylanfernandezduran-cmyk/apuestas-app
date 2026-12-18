@@ -437,7 +437,8 @@ if(typeof detailSections==='function' && !window.__pzDS){
     let ex=''; try{ ex=pzExtra(d); }catch(e){ ex=''; }
     setTimeout(()=>pzMasCasas(d), 0);
     setTimeout(()=>pzCC(d), 0);
-    return top + pv + '<div id="pzmc"></div><div id="pzcc"></div>' + info + ex + mb + window.__pzDS(d); };
+    setTimeout(()=>pzPM(d), 0);
+    return top + pv + '<div id="pzmc"></div><div id="pzcc"></div><div id="pzpm"></div>' + info + ex + mb + window.__pzDS(d); };
 }
 // ---------- Previa: estadio, clima, cómo llega, historial, promedios, estilo y duelos clave
 const PZ_RES={W:['G','pos'],L:['P','neg'],D:['E','']};
@@ -504,6 +505,20 @@ async function pzCC(d){
     ${sec('corners')}${sec('cards')}
     <p class="pz-foot">«Más X%» = probabilidad del modelo NRNM de que haya más de la línea; el segundo % es el precio justo de Pinnacle (sin margen). La cuota justa sirve para comparar con tu casa: si te pagan más que eso, hay valor. <b>No son picks</b>: se publican sólo si, con 150+ predicciones, el modelo le gana a Pinnacle.</p>
     <p class="pz-foot">${st('corners')}<br>${st('cards')}<br>Tarjetas: amarilla = 1, roja = 2.</p></section>`;
+}
+// ---------- Props NFL en medición: modelo por jugador vs. precio justo de Pinnacle (no son picks)
+async function pzPM(d){
+  const el=document.getElementById('pzpm'); if(!el||!d||!d.game||d.game.league!=='nfl') return;
+  let b; try{ b=await v4get('/api/props_med',600000); }catch(e){ return; }
+  const g=(b.games||[]).find(x=>String(x.eid)===String(d.game.id)); if(!g||!(g.rows||[]).length) return;
+  const v=b.validation||{};
+  const rows=g.rows.map(r=>`<div class="pz-cc"><span><b>${esc(r.player)}</b> <small class="m">${esc(r.team||'')}</small><br>${esc(r.label)} · ${r.line}${r.mu!=null?` <small class="m">proy. ${r.mu}</small>`:''}</span>
+      <span class="m">${r.p_model!=null?`<b class="${Math.abs(r.diff_pp)>=5?(r.diff_pp>0?'pos':'neg'):''}">Más ${pzPc(r.p_model)}</b> · `:''}${pzPc(r.p_pin)}</span>
+      <span class="m">Cuota justa: Más ${pzAm(r.fair_over)} · Menos ${pzAm(r.fair_under)}${r.hit10!=null?` · últimos 10: ${Math.round(r.hit10*100)}% más`:''}</span></div>`).join('');
+  el.innerHTML=`<section class="pz-info"><div class="pz-k m">🧪 PROPS NFL · EN MEDICIÓN · ${g.rows.length}</div>
+    <details class="pz-inc"><summary class="pz-sec"><span>🏈 Jugadores</span><span class="m">MODELO · PINNACLE ›</span></summary>${rows}</details>
+    <p class="pz-foot">«Más X%» = probabilidad del modelo NRNM de superar la línea; el segundo % es el precio justo de Pinnacle (sin margen). Si tu casa paga más que la cuota justa, hay valor. <b>No son picks</b>: ninguna fuente gratis trae el momio de otra casa para props de NFL.</p>
+    <p class="pz-foot">Validación: ${v.n||0} calificadas · ${esc(v.estado||'en medición')}${v.n?` · Brier modelo ${v.brier_modelo} vs Pinnacle ${v.brier_pinnacle}`:''}</p></section>`;
 }
 async function pzMasCasas(d){
   const el=document.getElementById('pzmc'); if(!el||!d||!d.game) return;

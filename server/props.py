@@ -52,6 +52,7 @@ STATS = {
         "shots": ("Tiros", ["totalShots"]), "sot": ("Tiros a puerta", ["shotsOnTarget"]), "ast": ("Asistencias", ["goalAssists"]),
         "goals": ("Gol (cualquier momento)", ["totalGoals"]), "goals2": ("2+ goles", ["totalGoals"]), "goals3": ("3+ goles", ["totalGoals"]),
         "cards": ("Tarjeta", ["yellowCards", "redCards"]),
+        "fouls": ("Faltas cometidas", ["foulsCommitted"]), "fouls_won": ("Faltas recibidas", ["foulsSuffered"]),
     },
 }
 
@@ -311,13 +312,20 @@ def _leaders_ref(summ, fam):
     lead = _leaders(summ) or {}
     out, seen = [], set()
     cats = LEADER_CAT.get(fam, {})
+    extra = SOCCER_REF_EXTRA if fam == "soccer" else ()
     for tid, rows in lead.items():
         n = 0
         for r in rows:
             k = cats.get(r.get("cat"))
             if k and r.get("id") and (r["id"], k) not in seen and n < 4:
                 seen.add((r["id"], k)); out.append((str(r["id"]), k, str(tid))); n += 1
+                # fútbol: del mismo jugador, también remates a puerta, goles y faltas (tendencia vs. referencia: lo que «debería» hacer)
+                for k2 in extra:
+                    if (r["id"], k2) not in seen: seen.add((r["id"], k2)); out.append((str(r["id"]), k2, str(tid)))
     return out
+
+
+SOCCER_REF_EXTRA = ("sot", "goals", "fouls", "fouls_won")
 
 async def _mini(league, fam, aid, key, prop, sem):
     async with sem:
@@ -360,6 +368,10 @@ async def game_props(league, eid, maxp=16):
         for a in keep:
             ps = sorted(by[a], key=lambda p: (0 if p["kind"] == "ou" else 1, main.index(p["key"]) if p["key"] in main else 9))
             for p in ps[:12]: jobs.append((a, p["key"], p))
+            if fam == "soccer":     # faltas: DraftKings no las publica -> tendencia contra REFERENCIA (lo que «debería» hacer)
+                have = {p["key"] for p in ps}
+                for k2 in ("fouls", "fouls_won"):
+                    if k2 not in have: jobs.append((a, k2, None))
     else:
         mode = "referencia"
         for aid, key, tid in _leaders_ref(summ, fam): jobs.append((aid, key, None))

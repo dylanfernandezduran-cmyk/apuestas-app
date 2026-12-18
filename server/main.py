@@ -76,6 +76,10 @@ async def grade_once():
         r["esquinas"] = await CC.grade()
     except Exception as ex: r["esquinas"] = dict(err=str(ex)[:80])
     try:
+        from . import propmed as PMED
+        r["props_med"] = await PMED.grade()
+    except Exception as ex: r["props_med"] = dict(err=str(ex)[:80])
+    try:
         from . import retos as RETOS
         RETOS.tick()
     except Exception as ex: r["retos"] = dict(err=str(ex)[:80])
@@ -434,6 +438,12 @@ async def esquinas_board():
     except Exception: wf = None
     return dict(games=CC.shape_board(CC_STATE["board"]), validation=CC.validation(), backtest=wf, recent=CC.recent(30), ts=CC_STATE["ts"] or None,
                 note="En medición: se publica como pick sólo si, con 150+ predicciones calificadas, le gana a Pinnacle en Brier y calibración.")
+
+@app.get("/api/props_med")
+async def props_med():
+    """Props de NFL EN MEDICIÓN: modelo por jugador vs. precio justo de Pinnacle (no son picks)."""
+    from . import propmed as PMED
+    return await PMED.endpoint()
 
 @app.get("/api/mas_casas")
 async def mas_casas():
