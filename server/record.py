@@ -731,3 +731,49 @@ def pending_mismatches(now=None, since_ts=None, only_open=True, date=None):
     """Delegado a consistency: pendientes que no coinciden con la predicción guardada."""
     from . import consistency as C
     return C.pending_mismatches(now=now, since_ts=since_ts, only_open=only_open, date=date)
+
+GOALIE_RETIRE_H = 3   # ventana antes del inicio en la que se revisa el portero
+
+
+def _goalies(c, league, eid, team_id, ts=None):
+    """Porteros de la foto de alineación vigente en `ts` (o la última). None si no hay foto."""
+    try:
+        if ts is None:
+            r = c.execute("SELECT players FROM lineup_snap WHERE league=? AND eid=? AND team_id=? ORDER BY ts DESC LIMIT 1",
+                          (league, str(eid), str(team_id))).fetchone()
+        else:
+            r = c.execute("SELECT players FROM lineup_snap WHERE league=? AND eid=? AND team_id=? AND ts<=? ORDER BY ts DESC LIMIT 1",
+                          (league, str(eid), str(team_id), int(ts))).fetchone() or \
+                c.execute("SELECT players FROM lineup_snap WHERE league=? AND eid=? AND team_id=? ORDER BY ts LIMIT 1",
+                          (league, str(eid), str(team_id))).fetchone()
+    except Exception:
+        return None
+    if not r: return None
+    import json
+    pl = [p for p in json.loads(r[0] or "[]") if (p.get("pos") or "G") == "G"]
+    return {p["id"]: p.get("name") for p in pl} or None
+
+
+def retire_goalie_changes(now=None):
+    """NHL: si ANTES del inicio cambia el portero titular de cualquiera de los dos equipos respecto al que había cuando se
+    dio el pick, el pick se RETIRA (ANULADO, no cuenta). Autopsia 17-dic: picks con el portero cambiado van 13-21 (−13u);
+    la premisa del pick ya no existe. Sólo antes del inicio: nunca se toca un pick con el juego empezado."""
+    now = int(now or time.time())
+    out = []
+    with history._lock:
+        c = _c()
+        if c is None: return out
+        rows = c.execute("SELECT id, league, eid, home_id, away_id, created_at, label FROM picks WHERE league='nhl' AND status='PENDIENTE' "
+                         "AND start_ts>? AND start_ts<=?", (now, now + GOALIE_RETIRE_H * 3600)).fetchall()
+        for pid, lg, eid, hid, aid, created, label in rows:
+            for tid in (hid, aid):
+                if not tid: continue
+                before, cur = _goalies(c, lg, eid, tid, created), _goalies(c, lg, eid, tid)
+                if before and cur and set(before) != set(cur):
+                    note = (f"Retirado antes del inicio: cambió el portero ({', '.join(before.values())} → {', '.join(cur.values())}); "
+                            "la premisa del pick ya no existe")
+                    c.execute("UPDATE picks SET status='ANULADO', state='RETIRADO', updated_at=?, note=? WHERE id=?", (now, note, pid))
+                    out.append(dict(id=pid, label=label, note=note))
+                    break
+        c.commit()
+    return out
