@@ -53,7 +53,7 @@ async function viewRadar(scope, sp){
   scope = (scope==='manana') ? 'manana' : 'hoy'; sp = sp || PZ.sp; PZ.sp = sp;
   const yest = (()=>{ const d=new Date(Date.now()-864e5); return new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(d); })();
   $app.innerHTML = `<div class="pz"><section class="pz-hero2" id="pzh"><div class="pz-kick m" id="pzk">&nbsp;</div><h1 class="pz-t" id="pzt">Picks</h1></section><div class="pz-sub m" id="pzs">&nbsp;</div><a class="pz-ayer" id="pzy" href="#/record/dia/${yest}" hidden></a>
-    <nav class="pz-tabs" aria-label="Día"><a href="#/record/dia/${yest}">Ayer</a><a href="#/picks/hoy/${sp}" class="${scope==='hoy'?'on':''}">Hoy</a><a href="#/picks/manana/${sp}" class="${scope==='manana'?'on':''}">Mañana</a><a href="#/partidos/${sp}/${scope}">Juegos</a></nav>
+    <nav class="pz-tabs" aria-label="Día"><a href="#/record/dia/${yest}">Ayer</a><a href="#/picks/hoy/${sp}" class="${scope==='hoy'?'on':''}">Hoy</a><a href="#/picks/manana/${sp}" class="${scope==='manana'?'on':''}">Mañana</a></nav>
     ${pzSportChips(sp, k=>`#/picks/${scope}/${k}`)}
     <a class="pz-cta" href="#/retos"><b>🎯 Parlay del día · 🪜 Reto escalera</b><span>Armados por el sistema con los picks registrados de hoy ›</span></a>
     <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
@@ -64,11 +64,13 @@ async function viewRadar(scope, sp){
   const dOf = iso => new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(iso));
   const today = dOf(Date.now()), tomorrow = dOf(Date.now()+864e5);
   const priced = a => (a||[]).filter(x=>x.lean&&x.lean.price!=null);
-  let rolled=false, day = scope==='manana' ? tomorrow : today;
+  let rolled=false, day = scope==='manana' ? tomorrow : today, allItems = items||[];
   if(scope==='hoy'){
     let t = priced(items).filter(x=>dOf(x.game.date)===today);
+    allItems = (items||[]).filter(x=>dOf(x.game.date)===today);
     if(!t.length){ const tm=await v4items('manana').catch(()=>[]); t=priced(tm).filter(x=>dOf(x.game.date)===today);
-      if(!t.length && priced(tm).length){ t=priced(tm); rolled=true; day=tomorrow; } }
+      if(!allItems.length) allItems=(tm||[]).filter(x=>dOf(x.game.date)===today);
+      if(!t.length && priced(tm).length){ t=priced(tm); rolled=true; day=tomorrow; allItems=(tm||[]).filter(x=>dOf(x.game.date)===tomorrow); } }
     items=t;
   }
   const dayTxt = new Intl.DateTimeFormat('es-MX',{timeZone:TZ,weekday:'long',day:'numeric',month:'short'}).format(new Date(Date.parse(day+'T18:00:00Z'))).replace('.','').toUpperCase();
@@ -76,6 +78,10 @@ async function viewRadar(scope, sp){
   const f = items.filter(x=>x.lean.price!=null && (sp==='todos'||pzSpOf(x.game)===sp));
   const val = f.filter(x=>v4state(x).k==='ok').sort((a,b)=>(b.lean.ev??-99)-(a.lean.ev??-99));
   const inc = f.filter(x=>v4state(x).k!=='ok').sort((a,b)=>Date.parse(a.game.date)-Date.parse(b.game.date));
+  // todos los juegos del día (con o sin pick), en orden de hora: lo que dice el sistema de cada uno
+  const seenG=new Set();
+  const allG = allItems.filter(x=>x&&x.game&&(sp==='todos'||pzSpOf(x.game)===sp)&&!seenG.has(x.game.league+'/'+x.game.id)&&seenG.add(x.game.league+'/'+x.game.id))
+                       .sort((a,b)=>Date.parse(a.game.date)-Date.parse(b.game.date));
   const t=document.getElementById('pzt');
   t.innerHTML = val.length ? `<em class="pz-num">${val.length}</em> ${val.length===1?'pick':'picks'} con valor` : 'Sin picks con valor';
   pzCount(t.querySelector('.pz-num'), val.length);
@@ -92,14 +98,24 @@ async function viewRadar(scope, sp){
       ${pzWhy(l.why_short,2)}
       ${sg?`<div class="pz-safe">+ segura <b>${esc(typeof shortLbl==='function'?shortLbl(sg.label,g):sg.label)}</b> <span class="m">${pzAm(sg.price)}${sg.book?' · '+esc(sg.book):''} · ${pzPc(sg.p_final)}</span></div>`:''}
     </a>`; };
+  const grow = it => { const g=it.game, l=it.lean, s=sides(g), st=l&&l.price!=null?v4state(it).k:null;
+    const live=g.state==='in', fin=g.state==='post';
+    const tag = st==='ok' ? `<span class="pz-gtag ok">✅ ${pzPickName(l,g)} <b class="m">${pzAm(l.price)}</b></span>`
+              : (l&&l.price!=null) ? `<span class="pz-gtag">Inclinación: ${pzPickName(l,g)} <b class="m">${pzAm(l.price)}</b></span>`
+              : `<span class="pz-gtag mut">Sin pick</span>`;
+    const sc = (live||fin)&&g[s[0]]&&g[s[0]].score!=null ? ` <b class="m">${esc(g[s[0]].score)}-${esc(g[s[1]].score)}</b>` : '';
+    return `<a class="pz-g" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}">
+      <div class="pz-g-t m">${live?'<span class="neg">● EN VIVO</span>':fin?'FINAL':esc(pzTime(g.date))}<small>${pzLg(g)}</small></div>
+      <div class="pz-g-m"><div class="pz-g-n">${esc(pzTeam(g[s[0]]))} ${isSoc(g)?'vs':'@'} ${esc(pzTeam(g[s[1]]))}${sc}</div>${tag}</div><span class="m">›</span></a>`; };
   const lrow = it => { const g=it.game, l=it.lean;
     return `<a class="pz-lean" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}"><span>${pzPickName(l,g)} <small class="m">${pzLg(g)} ${esc(pzTime(g.date))}</small></span><span class="m">${pzAm(l.price)}</span></a>`; };
   document.getElementById('pzl').innerHTML =
-    (val.length ? val.map(row).join('') : `<div class="pz-empty">Ningún juego tiene valor ahora mismo. Es normal: casi siempre el mercado está bien puesto. La app se actualiza sola cada pocos minutos.</div>`) +
+    (allG.length ? `<div class="pz-sec"><span>📅 Todos los juegos ${day===tomorrow?'de mañana':'de hoy'}</span><span class="m">${allG.length} ${allG.length===1?'JUEGO':'JUEGOS'}</span></div>
+      ${allG.map(grow).join('')}<p class="pz-foot">✅ = pick con valor. «Inclinación» es el lado más probable sin ventaja sobre el precio: informa, no es recomendación. Toca un juego para ver la previa y el análisis.</p>` : '') +
+    (val.length ? `<div class="pz-sec"><span>✅ Picks con valor</span><span class="m">${val.length}</span></div>`+val.map(row).join('') : (allG.length?'':`<div class="pz-empty">Ningún juego tiene valor ahora mismo. Es normal: casi siempre el mercado está bien puesto. La app se actualiza sola cada pocos minutos.</div>`)) +
     `<div id="pzprops"></div><div id="pzextra"></div><div id="pzmas"></div>` +
-    (inc.length ? `<details class="pz-inc"><summary class="pz-sec"><span>Inclinaciones</span><span class="m">NO RECOMENDADAS · ${inc.length} ›</span></summary>
-      <p class="pz-foot">El lado más probable de cada juego, pero sin ventaja sobre el precio. En el récord pierden dinero: sirven para informarte, no para apostar.</p>${inc.map(lrow).join('')}</details>` : '') +
-    `<a class="pz-tr pz-all" href="#/partidos/${sp}/${scope}"><span>🗓️ Todos los juegos ${scope==='hoy'?'de hoy':'de mañana'}</span><span class="m">›</span></a>` +
+
+
     `<a class="pz-cta" href="#/alertas"><b>🔔 Alertas al celular</b><span>Que te avise en cuanto aparezca un pick con valor, antes de que se mueva el precio ›</span></a>`;
   pzFillMoves(document.getElementById('pzl'));
   pzProps(document.getElementById('pzprops'), sp, day);
