@@ -10,7 +10,7 @@ from . import props as P
 from .config import LEAGUES
 
 COUNT_KEYS = {"fg3", "ast", "stl", "blk", "sb", "reb", "goals", "goals2", "goals3", "shots", "pts_nhl", "rec", "rush_att", "pass_td", "int", "td", "td2",
-              "pass_cmp", "pass_att", "hits", "runs", "rbi", "hr", "p_k", "p_bb", "p_er", "sot", "cards"}
+              "pass_cmp", "pass_att", "hits", "runs", "rbi", "hr", "p_k", "p_bb", "p_er", "sot", "cards", "fouls", "fouls_won"}
 MIN_GAMES = 6
 
 

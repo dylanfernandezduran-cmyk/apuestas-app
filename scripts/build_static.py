@@ -136,6 +136,7 @@ async def main_():
         await get("/api/retos")
         await get("/api/mas_casas")
         await get("/api/esquinas")
+        await get("/api/props_med")
         await get("/api/fuentes")
         await get("/api/autopsia")
         await get("/api/live")
