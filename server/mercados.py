@@ -17,6 +17,7 @@ EV_MIN = 2.5
 EV_SANE = 15.0          # más de 15% de valor contra Pinnacle casi siempre es un dato roto (mercado distinto, línea equivocada): no se publica
 MAX_BOOK_GAP = 0.12     # precio de casa a más de 12 pp del justo: se ignora (mismo candado que en los picks principales)
 PRICE_MIN, PRICE_MAX = -200, 150
+EV_MAX_PUB = 5.0       # autopsia 17-dic: mercados extra con 5% o más de «valor» van 1-5 (líneas mal emparejadas); con menos, 41-42
 AN_URL = "https://api.actionnetwork.com/web/v2/scoreboard/{slug}"
 BOOKS = {bid: nm for bid, (nm, kind) in AN_BOOKS.items() if kind == "book"}
 # periodo de Action Network -> (periodo de Pinnacle, nombre, código para calificar)
@@ -247,7 +248,7 @@ async def game_extra(league, game, btts_dk=None):
             pr, bk = max(cands, key=lambda c: am_to_dec(c[0]))
             r["book"], r["book_price"] = bk, pr
             r["ev"] = round((r["p"] * am_to_dec(pr) - 1) * 100, 2)
-            if EV_MIN <= r["ev"] <= EV_SANE and PRICE_MIN <= pr <= PRICE_MAX and (not best or r["ev"] > best["ev"]):
+            if EV_MIN <= r["ev"] < EV_MAX_PUB and PRICE_MIN <= pr <= PRICE_MAX and (not best or r["ev"] > best["ev"]):
                 best = r
         r["p"] = round(r["p"], 4)
     order = {"Partido": 0, "1ª mitad": 1, "1er cuarto": 2, "2ª mitad": 3, "1er periodo": 1, "Primeras 5 entradas": 1}

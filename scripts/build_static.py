@@ -115,6 +115,10 @@ async def main_():
         PMAX = int(os.environ.get("PROP_DET_MAX", "700"))
         await asyncio.gather(*[get(f"/api/prop/{l}/{e}/{a}/{k}?hist=10") for l, e, a, k in want[:PMAX]])
         print(f"detalle de props: {min(len(want), PMAX)} de {len(want)}")
+        try:
+            ret = REC.retire_goalie_changes()
+            if ret: print("retirados por cambio de portero:", [r["label"] for r in ret])
+        except Exception as e: print("retiro por portero:", type(e).__name__)
         # 5) resúmenes (después de analizar: picks registrados/actualizados en este ciclo)
         for sc in ("24h", "hoy", "manana", "72h"): await get(f"/api/picks?scope={sc}")
         await get("/api/picks/agreeing")

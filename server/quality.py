@@ -853,6 +853,23 @@ def publish_reason(cand, analysis, conf, status, ctx=None):
     return None
 
 
+MARKET_SIGNALS = ("movimiento", "rlm")
+
+
+def market_against(an):
+    """¿La línea o el dinero (RLM) se movieron EN CONTRA de este lado? Autopsia 17-dic: esos picks van 72-86 (−31.9u) en todo
+    el récord y 31-39 (−16.3u) desde el 11-dic; sin esa señal, 59-35 (+16.1u). Cuando el mercado se va en contra, se pasa."""
+    for s in (an or {}).get("signals") or []:
+        if s.get("key") in MARKET_SIGNALS and s.get("verdict") == "en_contra":
+            return s.get("key")
+    return None
+
+
+def _against_reason(k):
+    return ("la línea se movió en contra de este lado" if k == "movimiento" else "RLM / dinero profesional en contra de este lado") + \
+           " (en el récord esos picks pierden: 72-86, −32u)"
+
+
 def _fam(out):
     g = out.get("game") or {}
     if out.get("kind") == "tennis" or g.get("sport") == "tenis":
@@ -886,7 +903,7 @@ def stake_units(c):
     return min(u, 1.0) if tier == "seguro" else u
 
 
-def safe_pick(cands, lean, pred, fam=None):
+def safe_pick(cands, lean, pred, fam=None, against=None):
     """Sugerencia «segura» (acertar seguido): favorito con la prob. más alta, coherente con la predicción, distinto del pick."""
     best = None
     for c in cands or []:
@@ -895,6 +912,7 @@ def safe_pick(cands, lean, pred, fam=None):
         if c.get("blocked") or not consistent_with_pred(pred, c, fam): continue
         if not (SAFE_PRICE[0] <= c["price"] <= SAFE_PRICE[1]) or c["p_final"] < SAFE_MIN_P: continue
         if (c.get("ev") or -99) < -3: continue          # que no regale demasiado contra el precio justo
+        if against is not None and against(c): continue  # segura con el mercado en contra: 12-7 pero +0.1u (no paga el riesgo)
         if best is None or c["p_final"] > best["p_final"]: best = c
     if best is not None: best["tier"] = "seguro"
     return best
@@ -946,6 +964,7 @@ def apply(out):
         why = publish_reason(c, an, conf, raw_status or c.get("status"), picks.get("ctx"))
         if why is None: why = _learn_reason(c, an, conf, pred)
         if why is None: why = policy_block(c)
+        if why is None and market_against(an): why = _against_reason(market_against(an))
         if why is None:
             cand, analysis, published = c, an, True
             status = c.get("status") if c.get("status") in ("PICK", "LEAN") else "PICK"
@@ -959,6 +978,17 @@ def apply(out):
             cand = max(alt, key=lambda c: c.get("p_final") or 0) if alt else None
         reason = first_reason or ("sin candidato con precio coherente con la Predicción NRNM" if cand is None else
                                   "no pasa los filtros de valor: se muestra como inclinación")
+        # inclinación: nunca del lado contra el que se movió el mercado (inclinaciones así: 19-29, −13.5u desde el 11-dic);
+        # se prueba el siguiente candidato coherente y, si todos van contra el mercado, ese juego no tiene inclinación.
+        if cand is not None:
+            an_c = panel(out, cand, pred)
+            k = market_against(an_c)
+            if k:
+                alt = next((c for c in mains if c is not cand and c.get("price") is not None
+                            and not market_against(panel(out, c, pred))), None)
+                reason = reason + " · " + _against_reason(k)
+                if alt is not None: cand, analysis = alt, None
+                else: cand, analysis = None, an_c
         status = "REVISAR" if raw_status == "REVISAR" else "PASS"
     if analysis is None:
         analysis = panel(out, cand or (cands[0] if cands else {}), pred) if (cand or cands) else dict(
@@ -968,7 +998,7 @@ def apply(out):
     if lean is not None:
         lean["tier"] = "valor" if published else "inclinacion"
     # 3) a lo sumo UNA sugerencia: el favorito más seguro coherente con la predicción (balance: acertar seguido)
-    safe = safe_pick(cands, lean, pred, fam)
+    safe = safe_pick(cands, lean, pred, fam, against=lambda c: market_against(panel(out, c, pred)))
     sugg = [safe] if safe else []
     for c in [lean] + sugg:
         if c is not None: c["units"] = stake_units(c)
