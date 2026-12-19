@@ -73,6 +73,10 @@ def _c():
         # fútbol: el marcador guardado como "visitante X @ local Y" pasa a "local Y - X visitante" (local primero)
         c.execute("""UPDATE picks SET score_text = home || ' ' || CAST(final_home AS INTEGER) || ' - ' || CAST(final_away AS INTEGER) || ' ' || away
                      WHERE sport='futbol' AND score_text LIKE '% @ %' AND final_home IS NOT NULL AND final_away IS NOT NULL""")
+        try:   # una sola vez por proceso: nombres de casa unificados en los picks ya guardados
+            for bad, good in (("Draft Kings", "DraftKings"), ("Fan Duel", "FanDuel"), ("Bet MGM", "BetMGM"), ("Caesars Sportsbook", "Caesars")):
+                c.execute("UPDATE picks SET book=? WHERE book=?", (good, bad))
+        except Exception: pass
         c.commit(); _ready = True
     return c
 
@@ -387,12 +391,23 @@ def reconcile(rows, now=None, key=None, pred=None):
         c.commit()
     return cnt
 
+BOOK_FIX = {"draft kings": "DraftKings", "draftkings": "DraftKings", "fan duel": "FanDuel", "fanduel": "FanDuel", "bet mgm": "BetMGM",
+            "betmgm": "BetMGM", "caesars sportsbook": "Caesars", "bet rivers": "BetRivers", "betrivers": "BetRivers", "bet365": "bet365"}
+
+
+def norm_book(b):
+    """Un solo nombre por casa: ESPN escribe «Draft Kings» y Action Network «DraftKings» (partía las estadísticas en dos)."""
+    if not b: return b
+    return BOOK_FIX.get(str(b).strip().lower(), str(b).strip())
+
+
 def record_rows(rows):
     n = 0
     with history._lock:
         c = _c()
         if c is None: return 0
         for r in rows:
+            if r.get("book"): r["book"] = norm_book(r["book"])
             # una sola selección por juego+mercado (la primera registrada): si luego el modelo prefiere el lado contrario (la línea se movió),
             # NO se registra para no contar ambos lados de un mismo mercado como dos picks
             if r.get("tier") == "valor" and r["type"] == "main":

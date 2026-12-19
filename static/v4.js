@@ -14,6 +14,8 @@ async function v4get(path, ttl=60000){
 function v4state(it){
   const l=it.lean||{};
   if(it.published||it.approved||l.tier==='valor') return {k:'ok', t:'CON VALOR', why:'Pasa todos los filtros'};
+  // ya registrado con valor (cuenta en el récord): se sigue mostrando con el momio al que se registró
+  if(it.recorded&&it.recorded.tier==='valor') return {k:'ok', t:'CON VALOR', rec:true, why:`Registrado a ${v4am(it.recorded.odds)} en ${it.recorded.book||'—'}; el precio ya cambió`};
   if(l.price!=null) return {k:'wait', t:'INCLINACIÓN', why:it.discard_reason||it.block_reason||'No pasa todos los filtros de valor'};
   return {k:'no', t:'SIN LÍNEA', why:'Sin cuota disponible'};
 }
@@ -105,7 +107,7 @@ function v4mvLine(m, side, sport, short){
   return `${v4i('trend')}<span>${lineTxt}${momio}</span>${dir}${tags}`;
 }
 const V4SD={home:'local',away:'visita',over:'Over',under:'Under'};
-async function v4items(scope='hoy'){ const d=await v4get('/api/picks?scope='+scope); return (d.items||[]).filter(it=>it.game&&it.game.state==='pre'&&it.lean); }
+async function v4items(scope='hoy', all=false){ const d=await v4get('/api/picks?scope='+scope); return (d.items||[]).filter(it=>it.game&&it.game.state==='pre'&&(all||it.lean)); }
 async function v4nrnm(){ try{ return await v4get('/api/nrnm',120000); }catch(e){ return null; } }
 function v4kpis(items, nr){
   const r=(nr&&nr.record)||{}, mn=r.main||{}, D=r.daily||[];
@@ -167,7 +169,7 @@ async function viewRadar(sp, sort){
   document.getElementById('v4sort').onchange=e=>{ V4.sort=e.target.value; location.hash=`#/picks/radar/${sp}/${e.target.value}`; };
   const items=await v4items('24h'); if(!location.hash.startsWith('#/picks')) return;
   const by=(a,b)=> sort==='p'?((b.lean.p_final||0)-(a.lean.p_final||0)): sort==='t'?(Date.parse(a.game.date)-Date.parse(b.game.date)) : ((b.lean.ev??-999)-(a.lean.ev??-999));
-  const f=items.filter(x=>x.lean.price!=null&&(sp==='todos'||v4spOf(x)===sp));
+  const f=items.filter(x=>x.lean&&x.lean.price!=null&&(sp==='todos'||v4spOf(x)===sp));
   const val=f.filter(x=>v4state(x).k==='ok').sort(by), inc=f.filter(x=>v4state(x).k!=='ok').sort(by);
   const sec=(t,sub,arr)=>arr.length?`<div class="v4sh"><div><h2>${t} <span class="mono mut">${arr.length}</span></h2><p>${sub}</p></div></div>${arr.map(x=>v4card(x)).join('')}`:'';
   document.getElementById('v4list').innerHTML=(f.length?sec('Con valor','Pasan todos los filtros: estos son los picks a jugar.',val)+(val.length?'':`<div class="card mut">Ningún juego tiene valor ahora mismo. Es normal: el mercado suele estar bien. Revisa más tarde (se actualiza cada ~15 min).</div>`)+sec('Inclinaciones','Sin valor suficiente: se registran y califican aparte para medirlas, no para apostar fuerte.',inc):`<div class="card mut">Sin juegos con cuota para este filtro.</div>`)+

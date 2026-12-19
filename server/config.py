@@ -20,6 +20,12 @@ LEAGUES = {
     "uefa.europa": dict(path="soccer/uefa.europa", family="soccer", name="Europa League", sport="futbol", days=7),
     "uefa.europa.conf": dict(path="soccer/uefa.europa.conf", family="soccer", name="Conference League", sport="futbol", days=7),
     "usa.1": dict(path="soccer/usa.1", family="soccer", name="MLS", sport="futbol", days=7),
+    "fra.coupe_de_france": dict(path="soccer/fra.coupe_de_france", family="soccer", name="Copa de Francia", sport="futbol", days=7, intl=True, cup=True),
+    "esp.copa_del_rey": dict(path="soccer/esp.copa_del_rey", family="soccer", name="Copa del Rey", sport="futbol", days=7, intl=True, cup=True),
+    "eng.fa": dict(path="soccer/eng.fa", family="soccer", name="FA Cup", sport="futbol", days=7, intl=True, cup=True),
+    "eng.league_cup": dict(path="soccer/eng.league_cup", family="soccer", name="Carabao Cup", sport="futbol", days=7, intl=True, cup=True),
+    "ita.coppa_italia": dict(path="soccer/ita.coppa_italia", family="soccer", name="Coppa Italia", sport="futbol", days=7, intl=True, cup=True),
+    "ger.dfb_pokal": dict(path="soccer/ger.dfb_pokal", family="soccer", name="DFB-Pokal", sport="futbol", days=7, intl=True, cup=True),
     # internaciones (ventana FIFA/UEFA): no estaban en la lista; ESPN slug real, sin The Odds API
     "uefa.nations": dict(path="soccer/uefa.nations", family="soccer", name="Liga de Naciones UEFA", sport="futbol", days=7, intl=True),
     "concacaf.nations.league": dict(path="soccer/concacaf.nations.league", family="soccer", name="Liga de Naciones CONCACAF", sport="futbol", days=7, intl=True),
@@ -32,7 +38,8 @@ SPORTS = [
     dict(key="nba", name="NBA", emoji="🏀", leagues=["nba"]),
     dict(key="nhl", name="NHL", emoji="🏒", leagues=["nhl"]),
     dict(key="tenis", name="Tenis", emoji="🎾", leagues=["atp", "wta"]),
-    dict(key="futbol", name="Fútbol", emoji="⚽", leagues=["mex.1", "uefa.nations", "concacaf.nations.league", "fifa.friendly", "eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "uefa.champions", "uefa.europa", "uefa.europa.conf", "usa.1"]),
+    dict(key="futbol", name="Fútbol", emoji="⚽", leagues=["mex.1", "uefa.nations", "concacaf.nations.league", "fifa.friendly", "eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "uefa.champions", "uefa.europa", "uefa.europa.conf", "usa.1",
+                                                          "fra.coupe_de_france", "esp.copa_del_rey", "eng.fa", "eng.league_cup", "ita.coppa_italia", "ger.dfb_pokal"]),
 ]
 
 # Parámetros del modelo por familia (supuestos a priori, documentados en README)

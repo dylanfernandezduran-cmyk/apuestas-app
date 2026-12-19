@@ -613,7 +613,13 @@ async def picks(scope="24h"):
             a = await analyze(g["league"], g["id"])
         except Exception as ex:
             return None
-        if not a or not a.get("picks"): return None
+        if not a: return None
+        if not a.get("picks"):
+            # sin modelo (p. ej. copa contra equipo de otra liga): antes desaparecía de la lista; ahora sale «sin pick» con su detalle
+            return dict(game=a.get("game") or g, lean=None, approved=False, block_reason=None, status="SIN_MODELO", confidence=None,
+                        has_odds=bool(a.get("odds")), pred=None, top=[], model=None, brief=None, published=False,
+                        discard_reason="sin modelo: muestra insuficiente o equipos de ligas distintas (no se fuerza un pick)",
+                        analysis=None, suggestions=[], quality_ok=False)
         p = a["picks"]
         try:
             from . import validation as VAL
@@ -626,6 +632,22 @@ async def picks(scope="24h"):
                     published=bool(p.get("published")), discard_reason=p.get("discard_reason"),
                     analysis=p.get("analysis"), suggestions=p.get("suggestions") or [], quality_ok=bool(p.get("quality_ok")))
     rs = [r for r in await asyncio.gather(*[one(g) for g in games]) if r]
+    # Pick YA REGISTRADO con valor: se sigue mostrando aunque después cambie el precio (antes desaparecía de la pantalla pero
+    # seguía contando en el récord). Se muestra con el momio y la casa a los que se registró.
+    try:
+        from . import record as _REC
+        by = {}
+        for lg in {r["game"]["league"] for r in rs}:
+            for row in [x for v in (_REC.games_rows(lg, [r["game"]["id"] for r in rs if r["game"]["league"] == lg]) or {}).values() for x in v]:
+                if row.get("tier") in ("valor", "seguro") and row.get("status") == "PENDIENTE" and row.get("type", "main") == "main":
+                    by.setdefault((lg, str(row["eid"])), row)
+        for r in rs:
+            row = by.get((r["game"]["league"], str(r["game"]["id"])))
+            if row:
+                r["recorded"] = dict(label=row.get("label"), odds=row.get("odds"), book=row.get("book"), tier=row.get("tier"),
+                                     line=row.get("line"), market=row.get("market"), created_at=row.get("created_at"))
+    except Exception:
+        pass
     from . import quality as Q
     rs = Q.cap_daily(rs)
     pri = {"PICK": 0, "LEAN": 1, "REVISAR": 2, "PASS": 3, "SIN_LINEA": 4}
