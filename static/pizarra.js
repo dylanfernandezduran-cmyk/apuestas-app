@@ -58,7 +58,7 @@ async function viewRadar(scope, sp){
     <a class="pz-cta" href="#/retos"><b>🎯 Parlay del día · 🪜 Reto escalera</b><span>Armados por el sistema con los picks registrados de hoy ›</span></a>
     <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
   pzAyer(yest);
-  let [items, rec] = await Promise.all([v4items(scope), v4get('/api/record?limit=80',120000).catch(()=>null)]);
+  let [items, rec] = await Promise.all([v4items(scope, true), v4get('/api/record?limit=80',120000).catch(()=>null)]);   // con los juegos sin modelo (lista de todos los juegos)
   if(!location.hash.startsWith('#/picks')&&location.hash.replace(/^#\/?/,'')!=='') return;
   // el día se decide con la fecha real de los juegos (el archivo puede haberse armado antes de medianoche)
   const dOf = iso => new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(iso));
@@ -68,14 +68,14 @@ async function viewRadar(scope, sp){
   if(scope==='hoy'){
     let t = priced(items).filter(x=>dOf(x.game.date)===today);
     allItems = (items||[]).filter(x=>dOf(x.game.date)===today);
-    if(!t.length){ const tm=await v4items('manana').catch(()=>[]); t=priced(tm).filter(x=>dOf(x.game.date)===today);
+    if(!t.length){ const tm=await v4items('manana', true).catch(()=>[]); t=priced(tm).filter(x=>dOf(x.game.date)===today);
       if(!allItems.length) allItems=(tm||[]).filter(x=>dOf(x.game.date)===today);
       if(!t.length && priced(tm).length){ t=priced(tm); rolled=true; day=tomorrow; allItems=(tm||[]).filter(x=>dOf(x.game.date)===tomorrow); } }
     items=t;
   }
   const dayTxt = new Intl.DateTimeFormat('es-MX',{timeZone:TZ,weekday:'long',day:'numeric',month:'short'}).format(new Date(Date.parse(day+'T18:00:00Z'))).replace('.','').toUpperCase();
   document.getElementById('pzk').textContent = (day===today?'HOY':day===tomorrow?'MAÑANA':'')+' · '+dayTxt;
-  const f = items.filter(x=>x.lean.price!=null && (sp==='todos'||pzSpOf(x.game)===sp));
+  const f = items.filter(x=>x.lean&&x.lean.price!=null && (sp==='todos'||pzSpOf(x.game)===sp));
   const val = f.filter(x=>v4state(x).k==='ok').sort((a,b)=>(b.lean.ev??-99)-(a.lean.ev??-99));
   const inc = f.filter(x=>v4state(x).k!=='ok').sort((a,b)=>Date.parse(a.game.date)-Date.parse(b.game.date));
   // todos los juegos del día (con o sin pick), en orden de hora: lo que dice el sistema de cada uno
@@ -87,11 +87,13 @@ async function viewRadar(scope, sp){
   pzCount(t.querySelector('.pz-num'), val.length);
   const tv = rec && rec.tiers && rec.tiers.valor;
   document.getElementById('pzs').innerHTML = (rolled?'<span class="pos">Ya no quedan juegos hoy</span> · ':'')+`${f.length} ${f.length===1?'juego':'juegos'}${tv&&tv.graded?` · con valor <span class="${tv.units>0?'pos':'neg'}">${pzSg(tv.units,1,'u')}</span>${tv.clv_avg!=null?` · CLV <span class="${tv.clv_avg>0?'pos':'neg'}">${pzSg(tv.clv_avg,1)}</span>`:''}`:''}`;
-  const row = it => { const g=it.game, l=it.lean, s=sides(g), sg=(it.suggestions||[])[0];
+  const row = it => { const g=it.game, s=sides(g), sg=(it.suggestions||[])[0], rc=(!it.published&&it.recorded&&it.recorded.tier==='valor')?it.recorded:null;
+    // pick ya registrado (cuenta en el récord) cuyo precio cambió: se muestra como se registró, con aviso
+    const l = rc ? Object.assign({}, it.lean||{}, {label:rc.label, price:rc.odds, book:rc.book, line:rc.line, ev:null, units:null, why_short:[{k:'info', t:`Registrado a ${pzAm(rc.odds)} en ${rc.book||'—'}: cuenta en el récord. El precio ya cambió; hoy ya no pasa los filtros.`}]}) : it.lean;
     const pct = l.ev==null?0:Math.max(4,Math.min(100,Math.round(l.ev*15)));
     return `<a class="pz-row" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}">
       <div class="pz-meta m">${pzLg(g)} · ${esc(pzTime(g.date))} · ${pzTeam(g[s[0]]).toUpperCase()} ${isSoc(g)?'VS':'@'} ${pzTeam(g[s[1]]).toUpperCase()}</div>
-      <div class="pz-main"><div><div class="pz-pick">${pzPickName(l,g)}</div><div class="pz-mk">${esc(l.market==='ML'?pzMkName(l):(l.label||''))}</div></div>
+      <div class="pz-main"><div><div class="pz-pick">${rc?esc(rc.label||''):pzPickName(l,g)}</div><div class="pz-mk">${esc(l.market==='ML'?pzMkName(l):(l.label||''))}</div></div>
         <div class="pz-odds"><b class="m">${pzAm(l.price)}</b><small class="m">${esc((l.book||'').toUpperCase())}</small></div></div>
       <div class="pz-ev"><span class="pz-bar"><i style="width:${pct}%"></i></span><span class="m">EV ${pzSg(l.ev,1,'%')}</span></div>
       <div class="pz-st m">${l.units?`<span class="pos">apuesta ${pzU(l.units)}</span>`:''}<span>prob ${pzPc(l.p_final)}</span>${l.p_final?`<span>máx ${pzAm(pzMaxAm(l.p_final))}</span>`:''}<span data-mv="${esc(g.league+'/'+g.id)}" data-mk="${esc(({ML:'ml',Spread:'spread',Total:'total'})[l.market]||'')}" data-sd="${esc(l.side||'')}"></span></div>

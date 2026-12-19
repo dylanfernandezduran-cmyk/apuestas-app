@@ -303,7 +303,7 @@ const tn = t => (t&&(t.abbr||t.short))||((t&&t.name)||'').split(' ').slice(-1)[0
 const shortLbl = (l,g) => { let x=String(l||''); if(!g) return x.replace(/\s*\((visitante|local)\)/g,'').trim();
   [g.away,g.home].forEach(t=>{ if(!t) return; const last=((t.name||'').split(/\s+/).filter(Boolean).slice(-1)[0]||''); const short=(t.short&&t.short.length>2?t.short:last)||tn(t);
     if(t.name&&t.name.length>3) x=x.split(t.name).join(short);
-    if(last&&last.length>2){ try{ x=x.replace(new RegExp('(?:[A-ZÁÉÍÓÚÑÜ]\\.?\\s+)?'+last.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'), short); }catch(e){} }
+    if(last&&last.length>2&&!short.includes(last)){ try{   /* si el corto ya trae esa palabra («Real Sociedad») no se reemplaza: salía «Real Real Sociedad» */ x=x.replace(new RegExp('(?:[A-ZÁÉÍÓÚÑÜ]\\.?\\s+)?'+last.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'), short); }catch(e){} }
   }); return x.replace(/\s*\((visitante|local)\)/g,'').trim(); };
 const MKL = {ml:'ML',spread:'SPR',total:'TOT',sspread:'HÁN',stotal:'TOT',dc:'DC',btts:'BTTS'};
 const mkl = b => MKL[b.market]||String(b.title||b.market||'').slice(0,3).toUpperCase();

@@ -188,7 +188,7 @@ async def fetch_result(row):
                     for c in gr["competitions"]:
                         if str(c.get("id")) == str(row["eid"]): return parse_tennis_event(c, row["home_id"], row["away_id"])
         if not got: return dict(state="pending", note="Fuente sin respuesta")
-        return dict(state="pending", note="El partido ya no aparece en el marcador de ESPN; sin resultado confirmado")
+        return dict(state="pending", missing=True, note="El partido ya no aparece en el marcador de ESPN; sin resultado confirmado")
     summ = await get_json(f"{ESPN}/{cfg['path']}/summary", ttl=60, params={"event": row["eid"]})
     if not summ: return dict(state="pending", note="Fuente sin respuesta")
     return parse_team_summary(summ, row["home_id"], row["away_id"], cfg["family"])
@@ -206,6 +206,10 @@ def grade_row(row, res, now=None):
     if res["state"] != "final":
         if res.get("postponed") and now - row["start_ts"] > 7 * 86400:
             return ("ANULADO", None, None, None, None, "Pospuesto más de 7 días sin jugarse: anulado")
+        # tenis: ESPN deja de listar algunos torneos (p. ej. Next Gen Finals, 9-13 dic) y el pick quedaba PENDIENTE para siempre.
+        # Tras 5 días sin resultado confirmado se anula (no cuenta); nunca se adivina el resultado.
+        if res.get("missing") and row.get("start_ts") and now - row["start_ts"] > 5 * 86400:
+            return ("ANULADO", None, None, None, None, "Sin resultado confirmado en ESPN 5 días después: anulado (no cuenta)")
         return None
     mk = row["market"]
     if mk == "total" and res.get("unsure_total"):
