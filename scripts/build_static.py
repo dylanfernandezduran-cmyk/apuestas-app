@@ -116,6 +116,10 @@ async def main_():
         await asyncio.gather(*[get(f"/api/prop/{l}/{e}/{a}/{k}?hist=10") for l, e, a, k in want[:PMAX]])
         print(f"detalle de props: {min(len(want), PMAX)} de {len(want)}")
         try:
+            from server import ratings as RT
+            print("ratings:", {k: f"{v['n']} ({v['fuente']})" for k, v in RT.BUILD_LOG.items()})
+        except Exception: pass
+        try:
             ret = REC.retire_goalie_changes()
             if ret: print("retirados por cambio de portero:", [r["label"] for r in ret])
         except Exception as e: print("retiro por portero:", type(e).__name__)

@@ -56,6 +56,22 @@ async def _active_team_ids(path, days_back=3, days_fwd=7):
                 pass
     return ids
 
+BUILD_LOG: dict = {}
+SCOREBOARD_DAYS = 160
+
+
+async def _from_scoreboards(path, games, fam, days=SCOREBOARD_DAYS):
+    """Resultados terminados de la liga, consultando el marcador de cada día (ESPN ya no acepta rangos de fechas: 400)."""
+    today = datetime.now(ZoneInfo("America/Mexico_City")).date()
+    dates = [(today - timedelta(days=i)).strftime("%Y%m%d") for i in range(1, days + 1)]
+    sem = asyncio.Semaphore(12)
+    async def one(d):
+        async with sem:
+            r = await get_json(f"{ESPN}/{path}/scoreboard", ttl=6 * 3600, params={"dates": d})
+        if r: _parse_events(r.get("events"), games, fam)
+    await asyncio.gather(*[one(d) for d in dates])
+
+
 async def build(league: str):
     cfg = LEAGUES[league]; fam = cfg["family"]
     teams = await _team_ids(cfg["path"])
@@ -74,6 +90,16 @@ async def build(league: str):
                 d = await get_json(f"{ESPN}/{cfg['path']}/teams/{tid}/schedule", ttl=3600, params={"seasontype": stype})
                 if d: _parse_events(d.get("events"), games, fam)
     await asyncio.gather(*[one(t) for t, _ in teams])
+    src = "calendarios"
+    # 19-dic: en el build de GitHub, Serie A y Ligue 1 salían con 0 partidos (el calendario por equipo llegaba sin partidos
+    # terminados) -> sin modelo -> «sin datos» en la app. Respaldo: resultados día por día del marcador de la liga.
+    if fam == "soccer" and len(games) < max(20, 2 * len(teams)):
+        try:
+            await _from_scoreboards(cfg["path"], games, fam)
+            src = "marcadores diarios"
+        except Exception:
+            pass
+    BUILD_LOG[league] = dict(n=len(games), equipos=len(teams), fuente=src)
     gl = sorted(games.values(), key=lambda g: g["date"])
     R = {"league": league, "family": fam, "n_games": len(gl), "built": time.time(), "names": names,
          "games": gl, "team_games": defaultdict(list)}
