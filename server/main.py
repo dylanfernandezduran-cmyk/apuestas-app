@@ -461,6 +461,18 @@ async def cuotas_ext():
     except Exception as e: ran = dict(error=type(e).__name__)
     return dict(ran=ran, status=CX.status())
 
+@app.get("/api/sistemas")
+async def sistemas():
+    """Motor de sistemas NFL y fútbol: reglas fijas medidas contra el cierre real (entrenamiento / prueba) y partidos que las cumplen."""
+    from . import sistemas as SY
+    return await SY.panel()
+
+@app.get("/api/sistemas/datos")
+async def sistemas_datos(sport: str = "nfl"):
+    """Filas compactas para el constructor de sistemas (sólo partidos jugados con precio de cierre)."""
+    from . import sistemas as SY
+    return await SY.builder_data("nfl" if sport == "nfl" else "futbol")
+
 @app.get("/api/proveedores")
 async def proveedores():
     """Panel de proveedores (sólo lectura): estado, consumo vs. cupo, errores, frescura, cobertura y cruce entre fuentes. Nunca expone llaves."""

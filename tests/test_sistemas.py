@@ -1,0 +1,59 @@
+import asyncio, time
+from server import sistemas as S
+
+CSV = """game_id,season,game_type,week,gameday,weekday,gametime,away_team,away_score,home_team,home_score,location,result,total,overtime,old_game_id,gsis,nfl_detail_id,pfr,pff,espn,ftn,away_rest,home_rest,away_moneyline,home_moneyline,spread_line,away_spread_odds,home_spread_odds,total_line,under_odds,over_odds,div_game,roof,surface,temp,wind,away_qb_id,home_qb_id,away_qb_name,home_qb_name,away_coach,home_coach,referee,stadium_id,stadium
+2020_01_A_B,2020,REG,1,2020-09-13,Sunday,13:00,AAA,30,BBB,10,Home,-20,40,0,,,,,,1,,7,7,-150,130,-3,-110,-110,44,-110,-110,1,outdoors,grass,,20,,,,,,,,,
+2020_02_B_C,2020,REG,2,2020-09-20,Sunday,13:00,CCC,20,BBB,24,Home,4,44,0,,,,,,2,,7,7,250,-300,-7.5,-110,-110,41,-110,-110,0,dome,turf,,,,,,,,,,,
+2026_15_D_E,2026,REG,15,2099-01-01,Sunday,20:15,DDD,,EEE,,Home,,,,,,,,,401,,7,10,,,,,,,,,1,outdoors,grass,,,,,,,,,,,
+"""
+
+
+def test_nfl_lectura_y_previo_sin_mirar_el_futuro():
+    G = S.load_nfl(CSV)
+    g1, g2 = G[0], G[1]
+    assert g1["h_prev"] is None and g2["h_prev"]["margin"] == -20          # BBB perdió por 20 en la semana 1
+    # semana 2: BBB es favorito (spread −7.5 => visitante favorito? no: nflverse −7.5 = visitante CCC favorito)
+    assert S._fav(g2) == "away" and S._ats_line(g2, "home") == 7.5
+    assert S.grade_nfl(g2, "ats", "home") == ("W", 1 + 100 / 110 - 1)     # BBB ganó por 4 recibiendo 7.5
+    assert S.grade_nfl(g1, "total", "under")[0] == "W"                       # 40 < 44
+
+
+def test_sistemas_y_veredicto():
+    G = S.load_nfl(CSV)
+    s = next(x for x in S.NFL_SYSTEMS if x["id"] == "nfl_dog_after_blowout")
+    assert s["pick"](G[1]) == "home"                                         # BBB recibe puntos tras perder por 20
+    r = S.evaluate(S.NFL_SYSTEMS, G, S.grade_nfl, lambda g: g["season"] >= 2019)
+    assert all(x["verdict"] == "MUESTRA CHICA" for x in r)                  # 2 partidos: nada se valida
+
+
+def test_partidos_proximos_usan_linea_de_pinnacle():
+    G = S.load_nfl(CSV)
+    up = S.nfl_upcoming(G, now=time.mktime((2098, 12, 30, 0, 0, 0, 0, 0, 0)), live_spread={"401": 3.5}, live_total={"401": 47.5})
+    assert len(up) == 1 and up[0]["spread"] == -3.5 and up[0]["total"] == 47.5      # local recibe 3.5
+    m = S.matches(S.NFL_SYSTEMS, up, {})
+    ids = {h["id"] for h in m[0]["hits"]}
+    assert {"nfl_home_dog", "nfl_div_dog", "nfl_key3_dog", "nfl_rest_edge", "nfl_prime_dog"} <= ids
+
+
+FD = """Div,Date,Time,HomeTeam,AwayTeam,FTHG,FTAG,FTR,Referee,PSCH,PSCD,PSCA,PC>2.5,PC<2.5
+E0,10/08/2024,15:00,Arsenal,Wolves,2,0,H,X,1.30,6.0,11.0,1.6,2.4
+E0,17/08/2024,15:00,Wolves,Chelsea,2,6,A,X,3.9,3.8,1.95,1.7,2.2
+E0,24/08/2024,15:00,Chelsea,Wolves,1,1,D,X,1.40,5.0,8.0,1.5,2.6
+"""
+
+
+def test_futbol_cierre_pinnacle_y_racha():
+    F = S.fd_prev(S.load_fd(FD, "E0", "2425"))
+    w = F[2]
+    assert w["a_last"] == "L" and w["a_lstreak"] == 2                       # Wolves llega con 2 derrotas
+    assert S.grade_fd(F[1], "1x2", "away") == ("W", 0.95)
+    assert S.grade_fd(F[2], "ou", "over") == ("L", -1.0)
+    s = next(x for x in S.FD_SYSTEMS if x["id"] == "fd_away_fav")
+    assert s["pick"](F[1]) == "away" and s["pick"](F[0]) is None
+
+
+def test_puntaje_solo_cuenta_lo_validado():
+    hits = [dict(market="ats", side="home", verdict="SIN VENTAJA"), dict(market="ats", side="home", verdict="TENDENCIA"),
+            dict(market="ats", side="away", verdict="VALIDADO")]
+    sc = S.score(hits)
+    assert sc[("ats", "home")] == 8 and sc[("ats", "away")] == 30

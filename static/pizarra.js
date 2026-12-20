@@ -231,6 +231,7 @@ function viewCuenta(){
     <a class="pz-tr" href="#/retos"><span>🎯 Parlay del día y 🪜 reto escalera</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/alertas"><span>🔔 Avisos en tu celular</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/errores"><span>🔬 Por qué se perdió cada pick</span><span class="m">›</span></a>
+    <a class="pz-tr" href="#/sistemas"><span>📐 Sistemas (NFL y fútbol)</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/fuentes"><span>📡 Fuentes de datos y APIs</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/ia"><span>🤖 Pregúntale a la IA</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/info"><span>📘 Cómo funciona NRNM</span><span class="m">›</span></a></div>`;
@@ -442,7 +443,8 @@ if(typeof detailSections==='function' && !window.__pzDS){
     setTimeout(()=>pzMasCasas(d), 0);
     setTimeout(()=>pzCC(d), 0);
     setTimeout(()=>pzPM(d), 0);
-    return top + rp + pv + '<div id="pzmc"></div><div id="pzcc"></div><div id="pzpm"></div>' + info + ex + mb + window.__pzDS(d); };
+    setTimeout(()=>pzSis(d), 0);
+    return top + rp + pv + '<div id="pzmc"></div><div id="pzsis"></div><div id="pzcc"></div><div id="pzpm"></div>' + info + ex + mb + window.__pzDS(d); };
 }
 // ---------- Reporte NRNM: motor de decisión (precio vs Pinnacle + filtros probados + historial real) -> APOSTAR / ESPERAR / PASS
 function pzReporte(d){
@@ -753,4 +755,109 @@ async function viewFuentes(){
     ${cv.map(x=>`<div class="pz-tr"><span>${esc(x.league.toUpperCase())} <small class="m mut">${x.games} partidos</small></span><span class="m">${x.pin}/${x.games} · ${x.an}/${x.games}${x.no_fair?` <small class="neg">· ${x.no_fair} sin precio justo</small>`:''}</span></div>`).join('')||'<div class="pz-empty">Sin partidos con cuotas en las últimas 36 h.</div>'}
     ${(b.others||[]).length?`<div class="pz-sec"><span>Otras fuentes (información)</span></div>${b.others.map(o=>`<div class="pz-tr"><span>${esc(o.name)}</span><span class="m ${o.fail&&!o.ok?'neg':'pos'}">${o.ok} ok${o.fail?' · '+o.fail+' fallas':''} · ${pzAgo(o.last_ok)}</span></div>`).join('')}`:''}
     <p class="pz-foot">🔒 ${esc(b.note||'')} Actualizado ${pzAgo(b.updated)}.</p>`;
+}
+// ---------- Sistemas: reglas fijas medidas contra el precio de CIERRE real (NFL: nflverse; fútbol: Pinnacle) + constructor
+const PZ_SV={VALIDADO:['pos','✔ Validado'],TENDENCIA:['','≈ Tendencia'],INESTABLE:['mut','↯ Inestable'],'SIN VENTAJA':['neg','✕ Sin ventaja'],'MUESTRA CHICA':['mut','· Muestra chica']};
+const PZ_SSIDE={home:'Local',away:'Visitante',draw:'Empate',over:'Over',under:'Under'};
+const pzSt=x=>x&&x.n?`${x.w}-${x.l}${x.p?'-'+x.p:''} · ${x.units>0?'+':''}${x.units}u · ROI ${x.roi>0?'+':''}${x.roi}%`:'—';
+async function viewSistemas(sp){
+  sp = sp==='futbol'?'futbol':'nfl';
+  $app.innerHTML=`<div class="pz"><header class="pz-ph pz-row0"><h1>Sistemas</h1><a class="m" href="#/rendimiento">RÉCORD ›</a></header>
+    <div class="pills"><a class="pill ${sp==='nfl'?'on':''}" href="#/sistemas/nfl">🏈 NFL</a><a class="pill ${sp==='futbol'?'on':''}" href="#/sistemas/futbol">⚽ Fútbol</a></div>
+    <p class="pz-lead">Reglas fijas medidas contra el precio de <b>cierre</b> real, con temporadas de entrenamiento y de prueba separadas. Ganarle al cierre es lo difícil: un patrón que no se valida no es una ventaja.</p>
+    <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
+  const b=await v4get('/api/sistemas',300000).catch(()=>null); if(!location.hash.startsWith('#/sistemas')) return;
+  const el=document.getElementById('pzl');
+  if(!b||!b[sp]){ el.innerHTML='<div class="pz-empty">Todavía no hay sistemas publicados. Aparecen en la siguiente actualización.</div>'; return; }
+  const S=b[sp], V=S.systems||[];
+  const cnt=k=>V.filter(x=>x.verdict===k).length;
+  const hit=h=>{ const v=PZ_SV[h.verdict]||['mut',h.verdict]; return `<div class="pz-tr"><span>${esc(h.name)} <small class="m">→ ${esc(PZ_SSIDE[h.side]||h.side)}</small></span><span class="m ${v[0]}">${v[1]}${h.roi!=null?` · ${h.roi>0?'+':''}${h.roi}%`:''}</span></div>`; };
+  const mrow=m=>{ const good=m.hits.filter(h=>h.verdict==='VALIDADO'||h.verdict==='TENDENCIA'), rest=m.hits.length-good.length;
+    return `<a class="pz-info" style="display:block" href="#/juego/${encodeURIComponent(m.league)}/${encodeURIComponent(m.eid)}"><div class="pz-sec"><span><b>${esc(m.away)} @ ${esc(m.home)}</b></span><span class="m">${esc(String(m.date||'').slice(0,10))}</span></div>
+      ${m.spread!=null?`<p class="pz-foot">Línea: ${esc(m.home)} ${m.spread>0?'-':'+'}${Math.abs(m.spread)} · Total ${m.total??'—'}</p>`:''}${m.odds?`<p class="pz-foot">Pinnacle: ${m.odds.home} · ${m.odds.draw} · ${m.odds.away}</p>`:''}
+      ${good.map(hit).join('')||'<div class="pz-empty">Sólo cumple sistemas sin ventaja comprobada.</div>'}${rest&&good.length?`<p class="pz-foot">+${rest} sistemas sin ventaja comprobada.</p>`:''}</a>`; };
+  const sys=x=>{ const v=PZ_SV[x.verdict]||['mut',x.verdict];
+    return `<details class="pz-inc pz-info"><summary class="pz-sec"><span><b>${esc(x.name)}</b> <small class="m mut">${esc({ats:'Hándicap',ml:'Ganador',total:'Total','1x2':'1X2',ou:'Goles 2.5'}[x.market]||x.market)}</small></span><span class="m ${v[0]}">${v[1]}</span></summary>
+      <p class="pz-foot">${esc(x.desc)}</p>
+      <div class="pz-tr"><span>Total <small class="m mut">n=${x.all.n}</small></span><span class="m ${x.all.units>0?'pos':'neg'}">${pzSt(x.all)}</span></div>
+      <div class="pz-tr"><span>Entrenamiento</span><span class="m">${pzSt(x.train)}</span></div>
+      <div class="pz-tr"><span>Prueba (fuera de muestra)</span><span class="m ${x.test.units>0?'pos':'neg'}">${pzSt(x.test)}${x.test.z!=null?` · z ${x.test.z}`:''}</span></div>
+      ${(x.past||[]).length?`<div class="pz-sec"><span>Últimos partidos</span></div>${x.past.map(p=>`<div class="pz-tr"><span>${esc(p.date)} · ${esc(p.game)} <small class="m">${esc(PZ_SSIDE[p.side]||p.side)}</small></span><span class="m ${p.res==='W'?'pos':p.res==='L'?'neg':''}">${p.res} · ${p.units>0?'+':''}${p.units}u</span></div>`).join('')}`:''}</details>`; };
+  el.innerHTML=`<section class="pz-stats"><div><b class="m ${cnt('VALIDADO')?'pos':''}">${cnt('VALIDADO')}</b><small class="m">VALIDADOS</small></div><div><b class="m">${cnt('TENDENCIA')}</b><small class="m">TENDENCIAS</small></div><div><b class="m">${(S.n_games||0).toLocaleString('es-MX')}</b><small class="m">PARTIDOS MEDIDOS</small></div></section>
+    <p class="pz-foot">Fuente: ${esc(S.source)} · ${esc((S.seasons||[]).join('–'))} · prueba desde ${esc(String(S.test_from))}. Validado = gana en entrenamiento y en prueba con ventaja significativa (z ≥ ${b.rules.z_min}).</p>
+    <div class="pz-sec"><span>📅 Partidos que cumplen sistemas</span><span class="m">${(S.matches||[]).length}</span></div>
+    ${(()=>{ const ms=S.matches||[], good=ms.filter(m=>m.hits.some(h=>h.verdict==='VALIDADO'||h.verdict==='TENDENCIA')), rest=ms.length-good.length;
+      return (good.map(mrow).join('')||'<div class="pz-empty">Ningún partido próximo cumple un sistema con tendencia o validado.</div>')+(rest?`<p class="pz-foot">Otros ${rest} partidos sólo cumplen sistemas sin ventaja comprobada.</p>`:''); })()}
+    <div class="pz-sec"><span>📐 Sistemas</span><span class="m">${V.length}</span></div>${V.map(sys).join('')}
+    <div class="pz-sec"><span>🛠️ Constructor</span><span class="m">PRUEBA TU REGLA</span></div><div id="pzbld"><button class="pz-btn" id="bldgo">Abrir constructor</button></div>`;
+  document.getElementById('bldgo').onclick=()=>pzBuilder(sp);
+}
+async function pzBuilder(sp){
+  const el=document.getElementById('pzbld'); el.innerHTML='<div class="skel">Cargando partidos históricos…</div>';
+  const D=await v4get('/api/sistemas/datos?sport='+sp,3600000).catch(()=>null);
+  if(!D||!D.rows){ el.innerHTML='<div class="pz-empty">No se pudieron cargar los datos.</div>'; return; }
+  const C={}; D.cols.forEach((c,i)=>C[c]=i);
+  const sel=(id,lbl,opts)=>`<label class="pz-fld"><span>${lbl}</span><div><select id="${id}">${opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></div></label>`;
+  const num=(id,lbl,ph)=>`<label class="pz-fld"><span>${lbl}</span><div><input id="${id}" inputmode="decimal" placeholder="${ph}"></div></label>`;
+  const nfl=sp==='nfl';
+  el.innerHTML=`<section class="pz-ap">${nfl?
+     sel('b_side','Apostar a',[['home','Local'],['away','Visitante'],['fav','Favorito'],['dog','No favorito'],['over','Over'],['under','Under']])+
+     sel('b_mk','Mercado',[['ats','Hándicap'],['ml','Ganador']])+num('b_lmin','Puntos que recibe (mín.)','ej. 3')+num('b_lmax','Puntos que recibe (máx.)','ej. 10')+
+     sel('b_div','Divisional',[['','Cualquiera'],['1','Sí'],['0','No']])+sel('b_roof','Estadio',[['','Cualquiera'],['o','Aire libre'],['d','Techado']])+
+     num('b_wind','Viento mínimo (mph)','ej. 15')+num('b_tmin','Total mínimo','ej. 50')+num('b_prev','Viene de perder por (mín.)','ej. 14')+
+     sel('b_po','Fase',[['','Toda'],['0','Temporada regular'],['1','Playoffs']])
+    : sel('b_side','Apostar a',[['home','Local'],['draw','Empate'],['away','Visitante'],['over','Over 2.5'],['under','Under 2.5']])+
+     num('b_omin','Momio mínimo','ej. 2.0')+num('b_omax','Momio máximo','ej. 3.5')+
+     sel('b_lg','Liga',[['','Todas'],['eng.1','Premier'],['esp.1','LaLiga'],['ita.1','Serie A'],['ger.1','Bundesliga'],['fra.1','Ligue 1']])+
+     sel('b_last','Último resultado del equipo',[['','Cualquiera'],['W','Ganó'],['D','Empató'],['L','Perdió']])+num('b_str','Derrotas seguidas (mín.)','ej. 2')}
+    <button class="pz-btn" id="b_run">Calcular</button></section><div id="b_out"></div>
+    <p class="pz-foot">⚠️ Si pruebas muchas combinaciones, alguna saldrá ganadora por pura suerte. Fíjate en la columna de <b>prueba</b>: si ahí no gana, no es una ventaja.</p>`;
+  const v=id=>{ const x=document.getElementById(id); return x?x.value:''; }, n=id=>{ const t=v(id); return t===''?null:+t; };
+  document.getElementById('b_run').onclick=()=>{
+    const res=[], tf=nfl?2019:'2425';
+    for(const r of D.rows){ let side=v('b_side'), pnl=null, won=null;
+      if(nfl){ const sprd=r[C.spread], fav=sprd>0?'home':sprd<0?'away':null;
+        if(side==='fav') side=fav; else if(side==='dog') side=fav?(fav==='home'?'away':'home'):null; if(!side) continue;
+        if(v('b_div')!==''&&String(r[C.div])!==v('b_div')) continue;
+        if(v('b_roof')==='d'&&!['d','c'].includes(r[C.roof])) continue; if(v('b_roof')==='o'&&!['o'].includes(r[C.roof])) continue;
+        if(n('b_wind')!=null&&!(r[C.wind]>=n('b_wind'))) continue; if(n('b_tmin')!=null&&!(r[C.total]>=n('b_tmin'))) continue;
+        if(v('b_po')!==''&&String(r[C.playoff])!==v('b_po')) continue;
+        const res_=r[C.hs]-r[C.as];
+        if(side==='over'||side==='under'){ if(r[C.total]==null) continue; const t=r[C.hs]+r[C.as]-r[C.total]; const vv=side==='over'?t:-t; won=vv>0?1:vv<0?0:null; pnl=won==null?0:won?100/110:-1; }
+        else{ const recv=side==='home'?-sprd:sprd;
+          if(n('b_lmin')!=null&&!(recv>=n('b_lmin'))) continue; if(n('b_lmax')!=null&&!(recv<=n('b_lmax'))) continue;
+          const prev=side==='home'?r[C.hprev]:r[C.aprev]; if(n('b_prev')!=null&&!(prev!=null&&prev<=-n('b_prev'))) continue;
+          const m=side==='home'?res_:-res_;
+          if(v('b_mk')==='ml'){ const d=side==='home'?r[C.hml]:r[C.aml]; if(!d) continue; won=m>0?1:0; pnl=m>0?d-1:-1; }
+          else{ const vv=m+recv; won=vv>0?1:vv<0?0:null; pnl=won==null?0:won?100/110:-1; } }
+        res.push([r[C.season]>=tf,won,pnl]);
+      } else {
+        if(v('b_lg')&&r[C.league]!==v('b_lg')) continue;
+        const d={home:r[C.ph],draw:r[C.pd],away:r[C.pa],over:r[C.po],under:r[C.pu]}[side]; if(!d) continue;
+        if(n('b_omin')!=null&&!(d>=n('b_omin'))) continue; if(n('b_omax')!=null&&!(d<=n('b_omax'))) continue;
+        const team=side==='away'?'a':'h';
+        if(v('b_last')&&r[C[team+'last']]!==v('b_last')) continue; if(n('b_str')!=null&&!(r[C[team+'ls']]>=n('b_str'))) continue;
+        const out=r[C.hg]>r[C.ag]?'home':r[C.hg]<r[C.ag]?'away':'draw', t=r[C.hg]+r[C.ag];
+        won=side==='over'?t>2.5:side==='under'?t<2.5:out===side; pnl=won?d-1:-1; res.push([r[C.season]>=tf,won?1:0,pnl]);
+      } }
+    const agg=a=>{ const w=a.filter(x=>x[1]===1).length,l=a.filter(x=>x[1]===0).length,u=a.reduce((s,x)=>s+x[2],0); return {n:a.length,w,l,p:a.length-w-l,units:+u.toFixed(1),roi:a.length?+(100*u/a.length).toFixed(1):null}; };
+    const A=agg(res), Tr=agg(res.filter(x=>!x[0])), Te=agg(res.filter(x=>x[0]));
+    const ok=A.n>=60&&Tr.units>0&&Te.units>0;
+    document.getElementById('b_out').innerHTML=`<section class="pz-info"><div class="pz-tr"><span>Total <small class="m mut">n=${A.n}</small></span><span class="m ${A.units>0?'pos':'neg'}">${pzSt(A)}</span></div>
+      <div class="pz-tr"><span>Entrenamiento</span><span class="m">${pzSt(Tr)}</span></div><div class="pz-tr"><span>Prueba (desde ${tf})</span><span class="m ${Te.units>0?'pos':'neg'}">${pzSt(Te)}</span></div>
+      <p class="pz-foot">${A.n<60?'Muestra chica: no se puede concluir.':ok?'Gana en las dos mitades: vale la pena vigilarlo, pero todavía no es una ventaja comprobada.':'No se sostiene contra el cierre.'} Hándicap y total se miden a −110.</p></section>`;
+  };
+}
+
+async function pzSis(d){
+  const el=document.getElementById('pzsis'); if(!el||!d||!d.game) return;
+  const sp=d.game.league==='nfl'?'nfl':['eng.1','esp.1','ita.1','ger.1','fra.1'].includes(d.game.league)?'futbol':null; if(!sp) return;
+  let b; try{ b=await v4get('/api/sistemas',300000); }catch(e){ return; }
+  const m=((b[sp]||{}).matches||[]).find(x=>String(x.eid)===String(d.game.id)); if(!m) return;
+  const good=m.hits.filter(h=>h.verdict==='VALIDADO'||h.verdict==='TENDENCIA'), rest=m.hits.length-good.length;
+  const nm=s=>s==='home'?pzTeam(d.game.home):s==='away'?pzTeam(d.game.away):(PZ_SSIDE[s]||s);
+  el.innerHTML=`<section class="pz-info"><div class="pz-k m">📐 SISTEMAS · ${m.hits.length}</div>
+    ${good.map(h=>{ const v=PZ_SV[h.verdict]; return `<div class="pz-tr"><span>${esc(h.name)} <small class="m">→ ${esc(nm(h.side))}</small></span><span class="m ${v[0]}">${v[1]} · ${h.roi>0?'+':''}${h.roi}% · n=${h.n}</span></div>`; }).join('')||'<p class="pz-foot">Sólo cumple sistemas sin ventaja comprobada contra el cierre.</p>'}
+    ${rest&&good.length?`<p class="pz-foot">+${rest} sistemas sin ventaja comprobada.</p>`:''}
+    <p class="pz-foot">Récord histórico contra el precio de cierre. Ningún sistema decide el pick: es contexto. <a href="#/sistemas/${sp}">Ver todos ›</a></p></section>`;
 }
