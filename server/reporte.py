@@ -223,7 +223,7 @@ def _ext_layer(out, main, now=None):
         if not mk or not o.get("p_nv"): continue
         cand = [r for r in rows if r["market"] == mk and r["side"] == o.get("side")
                 and (mk == "ml" or (r["line"] is not None and o.get("line") is not None and abs(r["line"] - float(o["line"])) < 1e-6))]
-        cand = [r for r in cand if r["book"] != "pinnacle"]
+        cand = [r for r in cand if r["book"] not in ("pinnacle", "betstack")]      # Pinnacle es la referencia; «betstack» es consenso, no una casa
         if not cand: continue
         b = max(cand, key=lambda r: r["price"])
         ev = round((o["p_nv"] * b["price"] - 1) * 100, 2)

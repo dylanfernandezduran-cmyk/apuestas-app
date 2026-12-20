@@ -115,3 +115,38 @@ def test_cruce_y_reporte_con_otra_fuente(tmp_path, monkeypatch):
     e = r["options"][0]["ext"]
     assert e["book"] == "draftkings" and e["dec"] == 2.7 and e["beats_us"] and round(e["ev"], 1) == 8.0
     assert r["ext"]["providers"] == ["theoddsapi"]
+
+
+BS = [{"id": 1, "event_id": 9, "event": {"commence_time": "2026-12-21T00:30:00Z", "home_team": {"name": "Boston Celtics"}, "away_team": {"name": "New York Knicks"}},
+       "bookmaker": {"key": "draftkings"}, "moneyline": {"home": -200, "away": 170, "draw": None},
+       "spread": {"home": {"point": -6.5, "price": -110}, "away": {"point": 6.5, "price": -110}}, "total": {"number": 221.5, "over": -105, "under": -115}}]
+
+
+def test_betstack_parse_y_rotacion(tmp_path, monkeypatch):
+    history, CX = _fresh(tmp_path, monkeypatch)
+    rows = CX.parse_betstack(BS)[0][1]
+    assert dict(book="draftkings", market="ml", side="home", line=None, price=1.5) in rows
+    assert dict(book="draftkings", market="total", side="under", line=221.5, price=round(1 + 100 / 115, 4)) in rows
+    monkeypatch.setenv("BETSTACK_API_KEY", "x")
+    from server import cuotas_ext
+    async def fake_games(lg): return GAMES if lg == "nba" else []
+    monkeypatch.setattr(cuotas_ext, "_games", fake_games)
+    seen = []
+    def getter(url, params=None, headers=None, timeout=None):
+        seen.append(params.get("bookmaker_key", "betstack")); return R(200, BS)
+    for i in range(3): asyncio.run(CX.run_betstack(now=time.time() + i, getter=getter))
+    assert seen == ["betstack", "draftkings", "fanduel"]                   # una consulta por corrida, rotando casa
+    assert CX.usage("betstack")["day"] == 3
+
+
+def test_bettingdata_usa_formato_odds_api(tmp_path, monkeypatch):
+    history, CX = _fresh(tmp_path, monkeypatch)
+    monkeypatch.setenv("BETTINGDATA_API_KEY", "x")
+    from server import cuotas_ext
+    async def fake_games(lg): return GAMES if lg == "nba" else []
+    monkeypatch.setattr(cuotas_ext, "_games", fake_games)
+    asked = []
+    def getter(url, params=None, headers=None, timeout=None):
+        asked.append((params["sport_key"], headers.get("x-api-key"))); return R(200, TOA)
+    assert asyncio.run(CX.run_bettingdata(now=time.time(), getter=getter)) > 0
+    assert asked == [("basketball_nba", "x")] and CX.usage("bettingdata")["day"] == 1

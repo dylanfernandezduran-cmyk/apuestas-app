@@ -19,6 +19,10 @@ PROV = {
                        every_h=12, max_day=12, max_month=420, free_month=500, unit="créditos"),
     "therundown": dict(name="TheRundown", env="RUNDOWN_API_KEY", host="therundown.io",
                        every_h=3, max_day=40, max_month=1000, free_month=None, unit="consultas"),
+    "betstack": dict(name="BetStack", env="BETSTACK_API_KEY", host="api.betstack.dev",
+                     every_h=0, max_day=150, max_month=4000, free_month=None, unit="consultas"),
+    "bettingdata": dict(name="Betting Data API", env="BETTINGDATA_API_KEY", host="api.bettingdataapi.com",
+                        every_h=6, max_day=20, max_month=600, free_month=750, unit="consultas"),
     "sportwizzard": dict(name="SportWizzard", env="SPORTWIZZARD_API_KEY", host="api.sportwizzard.com",
                          every_h=3, max_day=40, max_month=1000, free_month=None, unit="consultas"),
 }
@@ -26,6 +30,11 @@ TOA_SPORT = {"nba": "basketball_nba", "nfl": "americanfootball_nfl", "nhl": "ice
 # 10 casas = cuesta como 1 región (3 mercados -> 3 créditos por deporte)
 TOA_BOOKS = "pinnacle,draftkings,fanduel,betmgm,williamhill_us,betrivers,espnbet,bovada,betonlineag,lowvig"
 RD_SPORT = {"nfl": 2, "mlb": 3, "nba": 4, "nhl": 6}
+# BetStack (gratis): 1 consulta por minuto -> UNA por corrida del build, rotando liga x casa (ciclo completo ~2 h)
+BS_LEAGUE = {"nba": "basketball_nba", "nfl": "americanfootball_nfl", "nhl": "icehockey_nhl", "mlb": "baseball_mlb"}
+BS_BOOKS = ("betstack", "draftkings", "fanduel")
+# Betting Data API (gratis): 25 consultas/día, sólo ganador de NFL/NBA/MLB en casas grandes de EE. UU.; formato tipo The Odds API
+BD_SPORT = {"nba": "basketball_nba", "nfl": "americanfootball_nfl", "mlb": "baseball_mlb"}
 SW_LEAGUE = {"nba": "NBA", "nfl": "NFL", "nhl": "NHL", "mlb": "MLB"}
 # nombres de casa -> id normalizado (para cruzar con Action Network / Pinnacle)
 BOOK_NORM = {"williamhill_us": "caesars", "caesars": "caesars", "draftkings": "draftkings", "fanduel": "fanduel", "betmgm": "betmgm",
@@ -230,6 +239,37 @@ def parse_sportwizzard(events_payload, odds_payload):
     return list(evs.values())
 
 
+def parse_betstack(payload):
+    """BetStack /api/v1/lines -> [(evento, filas)]. Momios americanos; casa 'betstack' = consenso (no es una casa real)."""
+    items = payload.get("data") if isinstance(payload, dict) else payload
+    evs = {}
+    for ln in items or []:
+        if not isinstance(ln, dict): continue
+        ev = ln.get("event") or {}
+        h = (ev.get("home_team") or {}).get("name"); a = (ev.get("away_team") or {}).get("name")
+        st = _iso(ev.get("commence_time"))
+        if not (h and a and st): continue
+        k = str(ln.get("event_id") or ev.get("id") or f"{h}|{a}")
+        e = evs.setdefault(k, (dict(home=h, away=a, start=st), []))
+        book = norm_book((ln.get("bookmaker") or {}).get("key") or "betstack")
+        ml = ln.get("moneyline") or {}
+        for side in ("home", "away", "draw"):
+            d = _am_dec(ml.get(side))
+            if d: e[1].append(dict(book=book, market="ml", side=side, line=None, price=d))
+        sp = ln.get("spread") or {}
+        for side in ("home", "away"):
+            x = sp.get(side) or {}
+            d = _am_dec(x.get("price"))
+            if d and x.get("point") is not None:
+                e[1].append(dict(book=book, market="spread", side=side, line=float(x["point"]), price=d))
+        tt = ln.get("total") or {}
+        if tt.get("number") is not None:
+            for side in ("over", "under"):
+                d = _am_dec(tt.get(side))
+                if d: e[1].append(dict(book=book, market="total", side=side, line=float(tt["number"]), price=d))
+    return list(evs.values())
+
+
 # ------------------------------------------------------------------ guardar (sólo cambios) emparejado con ESPN
 _last = {}
 
@@ -354,9 +394,46 @@ async def run_sportwizzard(now=None, getter=None):
     return n
 
 
+async def run_betstack(now=None, getter=None):
+    """Una consulta por corrida (su plan gratis permite 1 por minuto), rotando liga x casa."""
+    pid = "betstack"; now = now or time.time(); k = key(pid)
+    if not k: return 0
+    combos = [(lg, b) for lg in LEAGUES for b in BS_BOOKS]
+    i = int(_meta("betstack:cursor") or 0)
+    for step in range(len(combos)):
+        lg, book = combos[(i + step) % len(combos)]
+        games = await _games(lg)
+        if games: break
+    else:
+        return 0
+    _meta("betstack:cursor", (i + step + 1) % len(combos)); _meta(f"{pid}:last_run", int(now))
+    params = dict(league_key=BS_LEAGUE[lg])
+    if book != "betstack": params["bookmaker_key"] = book
+    pl = _http(pid, "https://api.betstack.dev/api/v1/lines", params, headers={"X-API-Key": k}, now=now, getter=getter)
+    if pl is None: return 0
+    return store(pid, lg, games, parse_betstack(pl), now)
+
+
+async def run_bettingdata(now=None, getter=None):
+    pid = "bettingdata"; now = now or time.time(); k = key(pid)
+    if not k or not _due(pid, now): return 0
+    _meta(f"{pid}:last_run", int(now))
+    n = 0
+    for lg, sk in BD_SPORT.items():
+        games = await _games(lg)
+        if not games: continue
+        pl = _http(pid, "https://api.bettingdataapi.com/odds", dict(sport_key=sk, markets="h2h", oddsFormat="decimal", regions="us"),
+                   headers={"x-api-key": k}, now=now, getter=getter)
+        if pl is None: continue
+        if isinstance(pl, dict): pl = pl.get("data") or pl.get("events") or []
+        n += store(pid, lg, games, parse_toa(pl), now)
+    return n
+
+
 async def run_all(now=None):
     out = {}
-    for pid, fn in (("theoddsapi", run_toa), ("therundown", run_rundown), ("sportwizzard", run_sportwizzard)):
+    for pid, fn in (("theoddsapi", run_toa), ("therundown", run_rundown), ("sportwizzard", run_sportwizzard),
+                    ("betstack", run_betstack), ("bettingdata", run_bettingdata)):
         try: out[pid] = await fn(now)
         except Exception as e: out[pid] = f"error {type(e).__name__}"
     return out
