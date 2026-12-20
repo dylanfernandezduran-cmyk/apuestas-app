@@ -22,8 +22,8 @@ def test_reprice_usa_pinnacle_y_mejor_cuota():
     pin = a / (a + b)
     assert abs(c["p_nv"] - pin) < 1e-9 and c["nv_src"] == "Pinnacle"
     assert c["price"] == -105 and c["book"] == "DraftKings"          # mejor que el −120 de Pinnacle
-    # modelo 60% recortado a pin + 3 pp, mezcla w = 0.5
-    assert abs(c["p_final"] - (0.5 * (pin + 0.03) + 0.5 * pin)) < 1e-9
+    # con Pinnacle, el peso del modelo es 0 (auditoría 20-dic: Pinnacle tuvo menor log loss en 11 de 11 grupos)
+    assert abs(c["p_final"] - pin) < 1e-9 and c["w"] == 0.0
     assert c["status"] == M.status_for(c["edge"], c["ev"])
 
 def test_reprice_spread_solo_con_la_misma_linea():
@@ -33,6 +33,7 @@ def test_reprice_spread_solo_con_la_misma_linea():
     M.reprice([same, other], mk)
     assert same["nv_src"] == "Pinnacle" and abs(same["p_nv"] - 0.5) < 1e-9 and same["price"] == -102
     assert other["nv_src"] == "mercado" and other["price"] == -110 and abs(other["p_nv"] - 0.5) < 1e-9   # Pinnacle no tiene −2.5: referencia anterior
+    assert other["p_final"] != other["p_nv"]                                    # sin Pinnacle se mantiene la mezcla con el modelo (±3 pp)
 
 def test_status_por_ev_no_por_edge():
     assert M.status_for(10.0, 0.3) == "PASS"       # mucho edge del modelo pero el precio no paga

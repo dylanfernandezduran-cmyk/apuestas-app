@@ -1,0 +1,46 @@
+{
+ "mercado": {
+  "n": 4349,
+  "acc": 66.4,
+  "brier": 0.2111,
+  "logloss": 0.6096,
+  "mejora_ll_vs_mercado": 0.0,
+  "ic95": [
+   0.0,
+   0.0
+  ]
+ },
+ "logistica+mercado": {
+  "n": 4349,
+  "acc": 66.1,
+  "brier": 0.2124,
+  "logloss": 0.6128,
+  "mejora_ll_vs_mercado": -0.0031,
+  "ic95": [
+   -0.0056,
+   -0.0005
+  ]
+ },
+ "gbm+mercado": {
+  "n": 4349,
+  "acc": 64.1,
+  "brier": 0.2178,
+  "logloss": 0.6248,
+  "mejora_ll_vs_mercado": -0.0152,
+  "ic95": [
+   -0.0205,
+   -0.0095
+  ]
+ },
+ "solo_variables": {
+  "n": 4349,
+  "acc": 64.0,
+  "brier": 0.2218,
+  "logloss": 0.6338,
+  "mejora_ll_vs_mercado": -0.0241,
+  "ic95": [
+   -0.03,
+   -0.0176
+  ]
+ }
+}

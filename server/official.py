@@ -119,8 +119,11 @@ def summary(mdl, cal, info, cands, w):
     for c in cands or []:
         if c.get("market") == "Spread" and c.get("side") == "home": mk["spread"] = dict(line=c["line"], home=c["p_final"], away=1 - c["p_final"])
         if c.get("market") == "Total" and c.get("side") == "over": mk["total"] = dict(line=c["line"], over=c["p_final"], under=1 - c["p_final"])
+    ws = [c.get("w") for c in cands or [] if c.get("nv_src") == "Pinnacle" and c.get("w") is not None]
+    if ws and max(ws) == 0: w = 0.0                     # con Pinnacle el modelo pesa 0 (auditoría 20-dic)
     wp = round((w or 0) * 100)
-    expl = (f"Probabilidad oficial NRNM = {wp}% modelo + {100 - wp}% mercado sin vig (el peso del modelo crece con los juegos jugados, máx. 50%). "
+    expl = (("Probabilidad oficial NRNM = precio sin margen de Pinnacle (en la auditoría con 2,000+ predicciones reales, el modelo propio no le ganó al mercado en ningún deporte; se usa como filtro y contexto). " if wp == 0 else
+             f"Probabilidad oficial NRNM = {wp}% modelo + {100 - wp}% mercado sin vig (sin precio de Pinnacle; el peso del modelo crece con los juegos jugados, máx. 50%). ") +
             "La distribución del marcador se recentra para reproducir esa probabilidad; de ahí salen hándicap, marcador proyectado y simulación.")
     if info.get("kind") == "poisson":
         expl = (f"Probabilidad oficial NRNM = {wp}% modelo + {100 - wp}% mercado sin vig en 1X2 (peso del modelo según juegos jugados, máx. 50%). "
