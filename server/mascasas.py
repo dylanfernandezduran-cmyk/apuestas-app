@@ -20,7 +20,36 @@ TOURNAMENT_NAMES = {"mex.1": ("Mexico", "Liga MX"), "uefa.champions": ("Internat
 MAX_GAMES, MAX_DAY, MAX_MONTH = 5, 8, 240
 EV_MIN, MAX_GAP = 0.02, 0.12
 SKIP = ("demo", "singbet-b", "vertexv1")
+# Casas que se pueden usar desde México (slug exacto de OddsPapi). bet365.de / betano.pe, etc. NO cuentan: son otras licencias.
+MX_BOOKS = {"caliente", "codere", "playdoit", "betano.mx", "winpot.mx", "strendus", "bet365", "betway", "bwin", "betsson", "stake",
+            "1xbet", "betcris", "jugabet", "mostbet", "campobet"}
 MX_HINT = ("caliente", "codere", "playdoit", "betano", "winpot", "strendus", "bet365", "betway", "bwin", "betsson", "stake", "mostbet", "campobet", "1xbet", "betcris", "jugabet")
+
+
+def is_mx(slug):
+    s = (slug or "").lower()
+    return s in MX_BOOKS or s.endswith(".mx")
+
+
+def snapshot(league, eid, max_age_h=36, now=None):
+    """Última foto de OddsPapi para el partido: (books, ts) o None. books = {slug: {home, draw, away}} en decimal."""
+    now = now or time.time()
+    with history._lock:
+        c = _c()
+        if c is None: return None
+        r = c.execute("SELECT books, ts FROM mas_casas WHERE league=? AND eid=?", (league, str(eid))).fetchone()
+    if not r or now - r[1] > max_age_h * 3600: return None
+    return json.loads(r[0]), r[1]
+
+
+def best_mx(books):
+    """Mejor precio por lado SOLO entre casas que se pueden usar desde México: {side: (slug, dec)}."""
+    out = {}
+    for slug, row in (books or {}).items():
+        if not is_mx(slug): continue
+        for side, d in row.items():
+            if side not in out or d > out[side][1]: out[side] = (slug, d)
+    return out
 
 
 def key():
@@ -140,7 +169,7 @@ def value_finds(books):
         for side, d in row.items():
             ev = p[side] * d - 1
             if ev >= EV_MIN and abs(1 / d - p[side]) <= MAX_GAP:
-                out.append(dict(book=slug, side=side, price=d, ev=round(ev * 100, 2), p=round(p[side], 4), mx=any(h in slug for h in MX_HINT)))
+                out.append(dict(book=slug, side=side, price=d, ev=round(ev * 100, 2), p=round(p[side], 4), mx=is_mx(slug)))
     out.sort(key=lambda x: -x["ev"])
     return out
 
@@ -219,5 +248,5 @@ def board(now=None):
         b = json.loads(books)
         games.append(dict(league=lg, eid=eid, home=h, away=a, start_ts=st, ts=ts, n_books=len(b), fair=fair(b),
                           best={k: dict(book=v[0], price=v[1]) for k, v in best_prices(b).items()}, value=value_finds(b)[:8],
-                          mx={s: r for s, r in b.items() if any(x in s for x in MX_HINT)}))
+                          mx={s: r for s, r in b.items() if is_mx(s)}))
     return dict(active=bool(key()), games=games, budget=budget(now), limits=dict(day=MAX_DAY, month=MAX_MONTH))

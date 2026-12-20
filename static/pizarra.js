@@ -451,12 +451,17 @@ function pzReporte(d){
   const seg=s=> s?`<small class="m">${esc(s.record)} · ${s.units>0?'+':''}${s.units}u · ${esc(s.estado)}</small>`:'';
   const opt=(o,k)=> o?`<div class="pz-rp-o"><span class="m">${k}</span><b>${esc(o.label)}</b>
       <span class="m">${o.price!=null?pzAm(o.price):''}${o.book?' · '+esc(o.book):''} · valor vs Pinnacle ${o.ev_pin!=null?(o.ev_pin>0?'+':'')+o.ev_pin.toFixed(1)+'%':'—'}</span>
-      <span class="m">Prob. justa ${pzPc(o.p_nv)} · cuota justa ${pzAm(o.fair)} · <b>entra desde ${pzAm(o.min_price)} (${o.min_dec||'—'})</b></span>${seg(o.segment)}</div>`:'';
+      <span class="m">Prob. justa ${pzPc(o.p_nv)} · cuota justa ${pzAm(o.fair)} · <b>entra desde ${pzAm(o.min_price)} (${o.min_dec||'—'})</b></span>${seg(o.segment)}${mxl(o.mx)}</div>`:'';
+  const mxl=m=> m?`<span class="m">🇲🇽 ${esc(pzBook(m.book))} ${m.dec.toFixed(2)} (${pzAm(m.am)}) · <b class="${m.ev>0?'pos':'neg'}">${m.ev>0?'+':''}${m.ev.toFixed(1)}%</b> · hace ${m.age_h} h</span>`:'';
+  const mxb=r.mx?`<div class="pz-sec"><span>🇲🇽 Mejor momio en casas de México</span><span class="m">${r.mx.n_mx} DE ${r.mx.n_books} CASAS</span></div>
+    ${['home','draw','away'].filter(k=>r.mx.best[k]).map(k=>{ const b=r.mx.best[k], f=(r.mx.fair||{})[k], ev=f?(f*b.dec-1)*100:null;
+      return `<div class="pz-tr"><span>${esc(k==='draw'?'Empate':pzTeam(d.game[k]))} · ${esc(pzBook(b.book))}</span><span class="m">${b.dec.toFixed(2)}${f?` <small>justo ${(1/f).toFixed(2)}</small> <b class="${ev>0?'pos':'neg'}">${ev>0?'+':''}${ev.toFixed(1)}%</b>`:''}</span></div>`; }).join('')}
+    <p class="pz-foot">Foto de OddsPapi de hace ${r.mx.age_h} h. El momio pudo cambiar: confírmalo en tu casa.</p>`:'';
   const li=(a,cls)=>(a||[]).map(x=>`<li class="${cls}">${esc(x)}</li>`).join('');
   return `<section class="pz-info pz-rp"><div class="pz-k m">🧠 REPORTE NRNM</div>
     <div class="pz-rp-v ${col}"><b>${esc(r.verdict)}</b><span>${esc((r.title||'').replace(/^[A-Z]+: /,''))}</span></div>
     ${t.lead?`<p class="pz-rp-lead">${esc(t.lead)}</p>`:''}${(t.paragraphs||[]).map(p=>`<p class="pz-rp-p">${esc(p)}</p>`).join('')}
-    ${opt(r.best,'MEJOR OPCIÓN')}${opt(r.alternative,'ALTERNATIVA')}${opt(r.best_prop,'MEJOR PROP')}
+    ${opt(r.best,'MEJOR OPCIÓN')}${opt(r.alternative,'ALTERNATIVA')}${opt(r.best_prop,'MEJOR PROP')}${mxb}
     ${(r.pro||[]).length||(r.con||[]).length?`<ul class="pz-rp-l">${li(r.pro,'pos')}${li(r.con,'neg')}</ul>`:''}
     ${(r.avoid||[]).length?`<div class="pz-sec"><span>🚫 Evitar</span></div>${r.avoid.map(a=>`<div class="pz-tr"><span>${esc(a.label)} <small class="m">${pzAm(a.price)}</small></span><span class="m">${esc(a.why)}</span></div>`).join('')}`:''}
     <details class="pz-inc"><summary class="pz-sec"><span>¿Cómo se decide?</span><span class="m">›</span></summary><p class="pz-foot">${esc(r.method||'')} «Entra desde» es la cuota mínima a la que esa opción tendría el valor exigido: compárala con tu casa.</p></details></section>`;
