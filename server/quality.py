@@ -865,6 +865,16 @@ def market_against(an):
     return None
 
 
+LEAN_MIN_P = 0.5
+LEAN_PROB_REASON = "una inclinación debe ser el lado que el mercado ve más probable (≥ 50% sin margen); con menos, en el récord: 38-58, −15.7u"
+
+
+def lean_probable(c):
+    """¿El mercado (Pinnacle sin margen; si no hay, la prob. final) ve este lado como el más probable (≥ 50%)?"""
+    p = c.get("p_nv") if c.get("p_nv") is not None else c.get("p_final")
+    return p is not None and p >= LEAN_MIN_P
+
+
 def _against_reason(k):
     return ("la línea se movió en contra de este lado" if k == "movimiento" else "RLM / dinero profesional en contra de este lado") + \
            " (en el récord esos picks pierden: 72-86, −32u)"
@@ -989,6 +999,16 @@ def apply(out):
                 reason = reason + " · " + _against_reason(k)
                 if alt is not None: cand, analysis = alt, None
                 else: cand, analysis = None, an_c
+        # inclinación = el lado MÁS PROBABLE, también para el mercado. Autopsia 20-dic: inclinaciones con Pinnacle (sin margen)
+        # < 50% van 38-58 (−15.7u), casi todo fútbol (p. ej. Under 2.5 a +140 con 44%); con ≥ 50%, 104-78. Si el elegido no lo es,
+        # se busca otro candidato que sí; si no hay, ese juego no tiene inclinación.
+        if cand is not None and not lean_probable(cand):
+            alt = next((c for c in sorted(mains, key=lambda c: -(c.get("p_nv") or c.get("p_final") or 0))
+                        if c is not cand and c.get("price") is not None and lean_probable(c)
+                        and consistent_with_pred(pred, c, fam) and not market_against(panel(out, c, pred))), None)
+            reason = reason + " · " + LEAN_PROB_REASON
+            if alt is not None: cand, analysis = alt, None
+            else: cand = None
         status = "REVISAR" if raw_status == "REVISAR" else "PASS"
     if analysis is None:
         analysis = panel(out, cand or (cands[0] if cands else {}), pred) if (cand or cands) else dict(
