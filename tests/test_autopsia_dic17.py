@@ -56,3 +56,9 @@ def test_nhl_se_retira_si_cambia_el_portero_antes_del_inicio(db):
     assert st == {"g1": "ANULADO", "g2": "PENDIENTE", "g3": "PENDIENTE"}
     with history._lock:   # no revive al inicio (sólo CANCELADO revive)
         assert record._c().execute("SELECT state FROM picks WHERE eid='g1'").fetchone()[0] == "RETIRADO"
+
+
+def test_inclinacion_solo_lado_probable():
+    assert Q.lean_probable(dict(p_nv=0.53, p_final=0.45))          # manda el mercado
+    assert not Q.lean_probable(dict(p_nv=0.41, p_final=0.56))      # p. ej. Under 2.5 a +140
+    assert Q.lean_probable(dict(p_nv=None, p_final=0.5)) and not Q.lean_probable(dict())
