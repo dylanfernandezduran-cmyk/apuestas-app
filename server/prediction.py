@@ -370,7 +370,36 @@ def _c():
     for col in ("r_corners", "r_btts"):
         try: c.execute(f"ALTER TABLE predictions ADD COLUMN {col} TEXT")
         except Exception: pass
+    # tenis: final_home/final_away son SETS; los hándicaps y totales de tenis son de JUEGOS -> columnas de juegos aparte
+    for col in ("games_home", "games_away"):
+        try: c.execute(f"ALTER TABLE predictions ADD COLUMN {col} REAL")
+        except Exception: pass
+    _backfill_games(c)
     return c
+
+
+def tennis_games(score_text):
+    """'6-3 5-7 1-6' -> (12, 16). None si el marcador no se puede leer (no se inventa)."""
+    import re
+    sets = re.findall(r"(\d+)-(\d+)", str(score_text or ""))
+    if not sets: return None
+    return float(sum(int(a) for a, _ in sets)), float(sum(int(b) for _, b in sets))
+
+
+_BF = {"done": False}
+
+
+def _backfill_games(c):
+    if _BF["done"]: return
+    _BF["done"] = True
+    try:
+        rows = c.execute("SELECT id, score_text FROM predictions WHERE sport='tenis' AND games_home IS NULL AND score_text IS NOT NULL").fetchall()
+        for pid, st in rows:
+            g = tennis_games(st)
+            if g: c.execute("UPDATE predictions SET games_home=?, games_away=? WHERE id=?", (g[0], g[1], pid))
+        if rows: c.commit()
+    except Exception:
+        pass
 
 def _rows(sql, args=()):
     with history._lock:
@@ -440,6 +469,7 @@ def grade_row(row, res, now=None):
     rr = res if tennis else dict(home=res["home"], away=res["away"], **({"home_t": res["home_t"], "away_t": res["away_t"]} if "home_t" in res else {}))
     h, a = res["home"], res["away"]
     out = dict(status="GRADED", final_home=h, final_away=a, note=res.get("note"))
+    if tennis and res.get("gh") is not None: out["games_home"], out["games_away"] = res["gh"], res["ga"]
     win = "home" if h > a else "away" if a > h else "draw"
     out["r_ml"] = "GANADO" if win == p["winner"]["side"] else "PERDIDO"
     if p.get("total") and not res.get("unsure_total"):

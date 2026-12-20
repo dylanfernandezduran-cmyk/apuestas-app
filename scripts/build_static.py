@@ -145,6 +145,8 @@ async def main_():
         await asyncio.gather(*[get(f"/api/nbanhl/{l}/{g['id']}") for l, g in jobs if l in ("nba", "nhl") and g["state"] != "post"])
         await get("/api/sistemas")
         await get("/api/rachas")
+        await get("/api/precios")
+        await get("/api/confianza")
         await get("/api/sistemas/datos?sport=nfl")
         await get("/api/sistemas/datos?sport=futbol")
         await get("/api/esquinas")

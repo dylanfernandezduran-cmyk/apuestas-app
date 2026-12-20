@@ -240,6 +240,8 @@ function viewCuenta(){
     <a class="pz-tr" href="#/retos"><span>🎯 Parlay del día y 🪜 reto escalera</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/alertas"><span>🔔 Avisos en tu celular</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/errores"><span>🔬 Por qué se perdió cada pick</span><span class="m">›</span></a>
+    <a class="pz-tr" href="#/precios"><span>💲 Mejores precios (casa por casa)</span><span class="m">›</span></a>
+    <a class="pz-tr" href="#/confianza"><span>🧭 Confianza: validación</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/sistemas"><span>📐 Sistemas (NFL y fútbol)</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/fuentes"><span>📡 Fuentes de datos y APIs</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/ia"><span>🤖 Pregúntale a la IA</span><span class="m">›</span></a>
@@ -465,7 +467,10 @@ function pzReporte(d){
   const seg=s=> s?`<small class="m">${esc(s.record)} · ${s.units>0?'+':''}${s.units}u · ${esc(s.estado)}</small>`:'';
   const opt=(o,k)=> o?`<div class="pz-rp-o"><span class="m">${k}</span><b>${esc(o.label)}</b>
       <span class="m">${o.price!=null?pzAm(o.price):''}${o.book?' · '+esc(o.book):''} · valor vs Pinnacle ${o.ev_pin!=null?(o.ev_pin>0?'+':'')+o.ev_pin.toFixed(1)+'%':'—'}</span>
-      <span class="m">Prob. justa ${pzPc(o.p_nv)} · cuota justa ${pzAm(o.fair)} · <b>entra desde ${pzAm(o.min_price)} (${o.min_dec||'—'})</b></span>${seg(o.segment)}${mxl(o.mx)}${exl(o.ext)}</div>`:'';
+      <span class="m">Prob. justa ${pzPc(o.p_nv)} · cuota justa ${pzAm(o.fair)} · <b>entra desde ${pzAm(o.min_price)} (${o.min_dec||'—'})</b></span>${seg(o.segment)}${mxl(o.mx)}${exl(o.ext)}${cfl(o.conf)}</div>`:'';
+  const cfl=c=> c?`<details class="pz-inc"><summary class="m"><b class="${c.bucket==='alta'?'pos':c.bucket==='baja'?'neg':''}">Confianza ${c.score}/100 · ${esc(c.bucket)}</b> <small>(calidad de la evidencia, no probabilidad de ganar) ›</small></summary>
+    ${c.comps.map(x=>`<div class="pz-tr"><span>${esc(x.label)}</span><span class="m">${x.points}/${x.max} · ${esc(String(x.detail||''))}</span></div>`).join('')}
+    <p class="pz-foot">En validación: todavía no filtra picks. <a href="#/confianza">Ver resultados ›</a></p></details>`:'';
   const exl=e=> e&&e.beats_us?`<span class="m">🔁 ${esc(pzBook(e.book))} ${e.dec.toFixed(2)} (${pzAm(e.am)}) · <b class="${e.ev>0?'pos':'neg'}">${e.ev>0?'+':''}${e.ev.toFixed(1)}%</b> · ${esc(e.provider)} · hace ${e.age_h} h</span>`:'';
   const mxl=m=> m?`<span class="m">🇲🇽 ${esc(pzBook(m.book))} ${m.dec.toFixed(2)} (${pzAm(m.am)}) · <b class="${m.ev>0?'pos':'neg'}">${m.ev>0?'+':''}${m.ev.toFixed(1)}%</b> · hace ${m.age_h} h</span>`:'';
   const mxb=r.mx?`<div class="pz-sec"><span>🇲🇽 Mejor momio en casas de México</span><span class="m">${r.mx.n_mx} DE ${r.mx.n_books} CASAS</span></div>
@@ -994,4 +999,47 @@ async function pzNbaNhl(d, tab, mk){
   el.innerHTML=`<section class="pz-info"><div class="pz-k m">${d.game.league==='nba'?'🏀':'🏒'} MERCADOS Y PROPS · ${esc((b.sources||[]).join(' · ')||'sin fuentes')}</div><div class="pills">${tabs}</div>${body}<p class="pz-foot">${esc(b.note||'')}</p></section>`;
   el.querySelectorAll('[data-nt]').forEach(a=>a.onclick=()=>pzNbaNhl(d,a.dataset.nt,mk));
   el.querySelectorAll('[data-nk]').forEach(a=>a.onclick=()=>pzNbaNhl(d,'props',a.dataset.nk));
+}
+
+// ---------- Price shopping: precio justo de Pinnacle vs cada casa, mejor cuota, mínimo con valor y movimiento en contra
+async function viewPrecios(){
+  $app.innerHTML=`<div class="pz"><header class="pz-ph pz-row0"><h1>Mejores precios</h1><a class="m" href="#/rendimiento">RÉCORD ›</a></header>
+    <p class="pz-lead">Para cada apuesta: el precio justo de Pinnacle sin margen, lo que paga cada casa a la misma línea y su valor. La ventaja está en el precio, no en el pronóstico.</p>
+    <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
+  const b=await v4get('/api/precios',120000).catch(()=>null); if(!location.hash.startsWith('#/precios')) return;
+  const el=document.getElementById('pzl'); if(!b){ el.innerHTML='<div class="pz-empty">Todavía no hay precios publicados.</div>'; return; }
+  const ST={valor:['pos','CON VALOR'],cerca:['','CERCA'],sin_valor:['mut','SIN VALOR']};
+  const card=o=>{ const st=ST[o.status]||['',''];
+    return `<a class="pz-info" style="display:block" href="#/juego/${encodeURIComponent(o.g.league)}/${encodeURIComponent(o.g.eid)}">
+      <div class="pz-sec"><span><b>${esc(o.g.away)} @ ${esc(o.g.home)}</b> <small class="m mut">${esc(o.g.league.toUpperCase())}</small></span><span class="m ${st[0]}">${st[1]}</span></div>
+      <div class="pz-tr"><span>${esc(o.market_es)} · <b>${esc(o.label)}</b></span><span class="m">justo ${pzAm(o.fair)} (${Math.round(o.p_fair*100)}%)</span></div>
+      <div class="pz-tr"><span>Mejor: <b>${esc(o.best.book)}</b> ${pzAm(o.best.price)}</span><span class="m ${o.best.ev>0?'pos':'neg'}">EV ${o.best.ev>0?'+':''}${o.best.ev.toFixed(1)}% · ${o.gap_pp>0?'+':''}${o.gap_pp} pp</span></div>
+      <div class="pz-tr"><span>Deja de tener valor por debajo de</span><span class="m"><b>${pzAm(o.min_price)}</b> (se exige ${o.need}%)</span></div>
+      ${o.pin_move_pp!=null?`<div class="pz-tr"><span>Pinnacle desde que abrió</span><span class="m ${o.against?'neg':o.pin_move_pp>=2?'pos':''}">${o.pin_move_pp>0?'+':''}${o.pin_move_pp} pp${o.against?' · EN CONTRA':''}</span></div>`:''}
+      <p class="pz-foot">${o.books.map(x=>`${esc(x.book)} ${pzAm(x.price)} (${x.ev>0?'+':''}${x.ev.toFixed(1)}%)`).join(' · ')}</p></a>`; };
+  const pk=(b.picks||[]).map(x=>`<a class="pz-tr" href="#/juego/${encodeURIComponent(x.league)}/${encodeURIComponent(x.eid)}"><span>${esc(x.label||'')} <small class="m">${pzAm(x.odds)} ${esc(x.book||'')} · ${esc(x.tier||'')}</small></span>
+      <span class="m ${x.still?'pos':'neg'}">${x.still?'Sigue con valor':'Ya no tiene valor'} · mejor ${pzAm(x.now_best.price)} ${esc(x.now_best.book)}${x.against?' · mercado en contra':''}</span></a>`).join('');
+  el.innerHTML=`<section class="pz-stats"><div><b class="m pos">${b.counts.valor}</b><small class="m">CON VALOR</small></div><div><b class="m">${b.counts.cerca}</b><small class="m">CERCA</small></div><div><b class="m">${b.counts.total}</b><small class="m">APUESTAS COMPARADAS</small></div></section>
+    ${pk?`<div class="pz-sec"><span>📌 Picks registrados pendientes</span></div>${pk}`:''}
+    <div class="pz-sec"><span>💲 Mejores oportunidades</span><span class="m">${b.n_games} PARTIDOS</span></div>${(b.top||[]).filter(o=>o.status!=='sin_valor').slice(0,15).map(card).join('')||'<div class="pz-empty">Ninguna casa paga más que el precio justo ahora mismo.</div>'}
+    <p class="pz-foot">${esc(b.note||'')}</p>`;
+}
+// ---------- Confianza v2: validación por grupos (no filtra hasta demostrar que distingue)
+async function viewConfianza(){
+  $app.innerHTML=`<div class="pz"><header class="pz-ph pz-row0"><h1>Confianza</h1><a class="m" href="#/rendimiento">RÉCORD ›</a></header>
+    <p class="pz-lead">El puntaje mide qué tan sólida es la evidencia de una apuesta (precio de Pinnacle, valor, mercado, alineaciones, historial y datos). <b>No es la probabilidad de ganar.</b> Se registra antes de cada partido y se valida aquí antes de usarlo.</p>
+    <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
+  const b=await v4get('/api/confianza',300000).catch(()=>null); if(!location.hash.startsWith('#/confianza')) return;
+  const el=document.getElementById('pzl'); if(!b){ el.innerHTML='<div class="pz-empty">Todavía no hay validación publicada.</div>'; return; }
+  const ci=v=>v?` <small class="mut">[${v[0]}, ${v[1]}]</small>`:'';
+  const row=(lbl,x)=>!x||!x.n?`<div class="pz-tr"><span>${esc(lbl)}</span><span class="m mut">sin muestra</span></div>`:
+    `<div class="pz-tr"><span><b>${esc(lbl)}</b> <small class="m mut">n=${x.n}</small></span><span class="m">acierto ${x.acierto}% vs esperado ${x.esperado}% (<b class="${x.ic95_vs_esperado&&x.ic95_vs_esperado[0]>0?'pos':x.ic95_vs_esperado&&x.ic95_vs_esperado[1]<0?'neg':''}">${x.acierto_vs_esperado>0?'+':''}${x.acierto_vs_esperado}</b>${ci(x.ic95_vs_esperado)})</span></div>
+     <div class="pz-tr"><span></span><span class="m">ROI ${x.roi>0?'+':''}${x.roi}%${ci(x.ic95_roi)} · CLV ${x.clv_pp==null?'—':(x.clv_pp>0?'+':'')+x.clv_pp+' pp'} · Brier ${x.brier} · log loss ${x.logloss}</span></div>`;
+  const blk=(t,d,extra)=>`<div class="pz-sec"><span>${t}</span><span class="m">${d.n||0} APUESTAS</span></div>${row('Confianza alta',d.por_grupo.alta)}${row('Confianza media',d.por_grupo.media)}${row('Confianza baja',d.por_grupo.baja)}${row('Con valor (EV > 0)',d.con_valor)}${row('Sin valor',d.sin_valor)}${extra||''}`;
+  const r=b.retro||{por_grupo:{}}, v=b.en_vivo||{por_grupo:{}};
+  el.innerHTML=`<section class="pz-info"><p class="pz-foot"><b>Regla:</b> ${esc(b.regla)}</p>
+    <div class="pz-tr"><span>Pesos (fijados antes de ver resultados)</span><span class="m">${Object.entries(b.pesos).map(([k,x])=>`${esc(k)} ${x}`).join(' · ')}</span></div></section>
+    ${blk('🟢 En vivo (registrado antes de cada partido)', v.por_grupo?v:{por_grupo:{}})}
+    ${blk('🕰️ Reconstrucción histórica parcial', r, r.por_movimiento?`${row('Pinnacle se movió a favor',r.por_movimiento.a_favor)}${row('Sin movimiento',r.por_movimiento.neutral)}${row('Pinnacle se movió en contra',r.por_movimiento.en_contra)}`:'')}
+    <p class="pz-foot">${esc(r.nota||'')} Entre corchetes: intervalo de confianza del 95 %. Si cruza el 0, la diferencia no está comprobada.</p>`;
 }

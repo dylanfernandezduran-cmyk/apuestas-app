@@ -7,7 +7,7 @@ EPS = 1e-4
 ll = lambda p, y: -(y * math.log(min(max(p, EPS), 1 - EPS)) + (1 - y) * math.log(1 - min(max(p, EPS), 1 - EPS)))
 
 rows, _ = build(sys.argv[1])
-rows = [r for r in rows if r["pin"] is not None and not (r["sport"] == "tenis" and r["mk"] != "ganador")]
+rows = [r for r in rows if r["pin"] is not None]        # tenis hándicap/total ya se miden en juegos
 out = {}
 groups = {}
 for r in rows:

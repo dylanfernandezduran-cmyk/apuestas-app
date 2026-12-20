@@ -127,7 +127,7 @@ def _main_options(out):
         if c.get("blocked"): fails.append(str(c.get("blocked")))
         seg = seg_view(("main", _fam(lg), c["market"].lower(), "valor"))
         mn_am, mn_dec = min_price(c.get("p_nv"), need)
-        opts.append(dict(kind="principal", label=c.get("label"), market=MK_ES.get(c["market"], c["market"]), side=c.get("side"), line=c.get("line"), price=c.get("price"),
+        opts.append(dict(kind="principal", label=c.get("label"), market=MK_ES.get(c["market"], c["market"]), side=c.get("side"), line=c.get("line"), price=c.get("price"), nv_src=c.get("nv_src"), book_real=c.get("book_real"),
                          book=c.get("book"), p_nv=c.get("p_nv"), p_model=c.get("p_final"), ev_pin=evp, need=need,
                          fair=dec_am(1 / c["p_nv"]) if c.get("p_nv") else None, min_price=mn_am, min_dec=mn_dec,
                          probable=probable, market_against=mkt_against, fails=fails, segment=seg,
@@ -267,6 +267,13 @@ def build(out):
     except Exception: mx = None
     try: ext = _ext_layer(out, main)
     except Exception: ext = None
+    # Confidence Score v2: se calcula y se REGISTRA (antes del inicio) para medirlo; todavía no filtra nada
+    try:
+        from . import confianza as CF
+        for o in main: o["conf"] = CF.score(out, o)
+        CF.log(out, main)
+    except Exception:
+        pass
     rec = _recorded_options(lg, eid)
     allo = main + rec
     if not allo:
@@ -323,7 +330,7 @@ def build(out):
     alt = next((o for o in (ok[1:] + clean) if best is None or o["label"] != best["label"]), None)
     def slim(o):
         return {k: o.get(k) for k in ("kind", "label", "market", "price", "book", "p_nv", "p_model", "ev_pin", "need", "fair", "min_price",
-                                       "min_dec", "probable", "market_against", "fails", "segment", "ok", "side", "line", "mx", "ext")} if o else None
+                                       "min_dec", "probable", "market_against", "fails", "segment", "ok", "side", "line", "mx", "ext", "conf")} if o else None
     return dict(verdict=verdict, title=title, summary=summary, best=slim(best), alternative=slim(alt),
                 best_prop=slim(props[0]) if props else None,
                 options=[slim(o) for o in sorted(allo, key=lambda o: -((o.get("ev_pin") or -99) - o["need"]))][:8],
