@@ -215,10 +215,14 @@ def reprice(cands, mk, sport=None):
         if pm is None: continue
         # fútbol: el modelo subestima el empate (17 de 32 picks de lado perdidos fueron empates, 29% de los partidos).
         # Ahí la probabilidad es la de Pinnacle tal cual (peso del modelo 0): el valor sólo puede venir del precio.
-        w = 0.0 if soccer and c.get("market") in ("ML", "Spread") else c.get("w", 0.5)
+        # Peso del modelo = 0 cuando hay Pinnacle (auditoría 20-dic, lab/nrnm_vs_pinnacle.py): en 11 de 11 grupos deporte×mercado la
+        # probabilidad sin margen de Pinnacle tuvo menor log loss que la oficial mezclada; en ganador (783 partidos) la diferencia es
+        # significativa (IC 95 % +0.002 a +0.011). En NFL, ni gradient boosting ni logística con variables propias le agregan al mercado
+        # (lab/nfl_ml_vs_mercado.py, 4,349 partidos fuera de muestra). Sin Pinnacle se mantiene la mezcla anterior (±3 pp).
+        w = 0.0 if (pin is not None or (soccer and c.get("market") in ("ML", "Spread"))) else c.get("w", 0.5)
         x = _cand(c["market"], c["side"], c["label"], price, pm, p_nv, w, line=c.get("line"))
         for k in ("price", "price_txt", "p_model", "p_model_raw", "clipped", "p_nv", "p_final", "edge", "ev", "fair", "fair_txt",
-                  "max_price", "max_txt", "implied_raw", "divergence", "divergence_high"):
+                  "max_price", "max_txt", "implied_raw", "divergence", "divergence_high", "w"):
             c[k] = x[k]
         if best: c["book"] = best[0]
         # EV contra Pinnacle SIN el modelo propio, y si el precio es de una casa real (no el consenso de Action Network, que no se apuesta).

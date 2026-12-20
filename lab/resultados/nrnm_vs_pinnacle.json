@@ -1,0 +1,324 @@
+{
+ "futbol · total": {
+  "n": 147,
+  "nrnm": {
+   "n": 147,
+   "acc": 49.7,
+   "brier": 0.2624,
+   "logloss": 0.7193,
+   "ece": 10.7
+  },
+  "pinnacle": {
+   "n": 147,
+   "acc": 55.1,
+   "brier": 0.2491,
+   "logloss": 0.6914,
+   "ece": 2.9
+  },
+  "ll_pinnacle_mejor_por": 0.0279,
+  "ic95": [
+   -0.0097,
+   0.0679
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "nba · ganador": {
+  "n": 281,
+  "nrnm": {
+   "n": 281,
+   "acc": 63.3,
+   "brier": 0.2213,
+   "logloss": 0.6331,
+   "ece": 6.4
+  },
+  "pinnacle": {
+   "n": 281,
+   "acc": 64.1,
+   "brier": 0.2203,
+   "logloss": 0.6306,
+   "ece": 6.4
+  },
+  "ll_pinnacle_mejor_por": 0.0025,
+  "ic95": [
+   -0.0066,
+   0.0118
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "nba · hándicap": {
+  "n": 173,
+  "nrnm": {
+   "n": 173,
+   "acc": 54.9,
+   "brier": 0.2554,
+   "logloss": 0.7059,
+   "ece": 5.1
+  },
+  "pinnacle": {
+   "n": 173,
+   "acc": 51.4,
+   "brier": 0.251,
+   "logloss": 0.6952,
+   "ece": 2.7
+  },
+  "ll_pinnacle_mejor_por": 0.0107,
+  "ic95": [
+   -0.0174,
+   0.0407
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "nba · total": {
+  "n": 123,
+  "nrnm": {
+   "n": 123,
+   "acc": 52.0,
+   "brier": 0.2517,
+   "logloss": 0.6973,
+   "ece": 3.5
+  },
+  "pinnacle": {
+   "n": 123,
+   "acc": 62.6,
+   "brier": 0.248,
+   "logloss": 0.6892,
+   "ece": 11.8
+  },
+  "ll_pinnacle_mejor_por": 0.0081,
+  "ic95": [
+   -0.0228,
+   0.0405
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "nfl · ganador": {
+  "n": 89,
+  "nrnm": {
+   "n": 89,
+   "acc": 71.9,
+   "brier": 0.1924,
+   "logloss": 0.5661,
+   "ece": 7.1
+  },
+  "pinnacle": {
+   "n": 89,
+   "acc": 73.0,
+   "brier": 0.1816,
+   "logloss": 0.5421,
+   "ece": 7.7
+  },
+  "ll_pinnacle_mejor_por": 0.024,
+  "ic95": [
+   0.0107,
+   0.0389
+  ],
+  "veredicto": "Pinnacle mejor (significativo)"
+ },
+ "nfl · hándicap": {
+  "n": 58,
+  "nrnm": {
+   "n": 58,
+   "acc": 46.6,
+   "brier": 0.2598,
+   "logloss": 0.7128,
+   "ece": 12.9
+  },
+  "pinnacle": {
+   "n": 58,
+   "acc": 48.3,
+   "brier": 0.2488,
+   "logloss": 0.6908,
+   "ece": 5.4
+  },
+  "ll_pinnacle_mejor_por": 0.022,
+  "ic95": [
+   -0.0125,
+   0.0582
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "nfl · total": {
+  "n": 54,
+  "nrnm": {
+   "n": 54,
+   "acc": 53.7,
+   "brier": 0.2585,
+   "logloss": 0.7131,
+   "ece": 22.2
+  },
+  "pinnacle": {
+   "n": 54,
+   "acc": 59.3,
+   "brier": 0.2462,
+   "logloss": 0.6856,
+   "ece": 14.6
+  },
+  "ll_pinnacle_mejor_por": 0.0275,
+  "ic95": [
+   -0.0255,
+   0.087
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "nhl · ganador": {
+  "n": 309,
+  "nrnm": {
+   "n": 309,
+   "acc": 62.5,
+   "brier": 0.2337,
+   "logloss": 0.6598,
+   "ece": 8.7
+  },
+  "pinnacle": {
+   "n": 309,
+   "acc": 62.5,
+   "brier": 0.2321,
+   "logloss": 0.6565,
+   "ece": 7.8
+  },
+  "ll_pinnacle_mejor_por": 0.0034,
+  "ic95": [
+   -0.0004,
+   0.0077
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "nhl · hándicap": {
+  "n": 305,
+  "nrnm": {
+   "n": 305,
+   "acc": 61.6,
+   "brier": 0.2341,
+   "logloss": 0.6616,
+   "ece": 6.7
+  },
+  "pinnacle": {
+   "n": 305,
+   "acc": 61.3,
+   "brier": 0.2315,
+   "logloss": 0.6554,
+   "ece": 7.6
+  },
+  "ll_pinnacle_mejor_por": 0.0061,
+  "ic95": [
+   -0.0056,
+   0.0192
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "nhl · total": {
+  "n": 203,
+  "nrnm": {
+   "n": 203,
+   "acc": 51.7,
+   "brier": 0.2482,
+   "logloss": 0.6896,
+   "ece": 2.4
+  },
+  "pinnacle": {
+   "n": 203,
+   "acc": 53.2,
+   "brier": 0.2488,
+   "logloss": 0.6907,
+   "ece": 2.0
+  },
+  "ll_pinnacle_mejor_por": -0.0011,
+  "ic95": [
+   -0.0082,
+   0.0061
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "tenis · ganador": {
+  "n": 104,
+  "nrnm": {
+   "n": 104,
+   "acc": 71.2,
+   "brier": 0.1914,
+   "logloss": 0.5607,
+   "ece": 14.3
+  },
+  "pinnacle": {
+   "n": 104,
+   "acc": 70.2,
+   "brier": 0.1871,
+   "logloss": 0.5501,
+   "ece": 14.1
+  },
+  "ll_pinnacle_mejor_por": 0.0106,
+  "ic95": [
+   -0.0088,
+   0.0309
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "todos · ganador": {
+  "n": 783,
+  "nrnm": {
+   "n": 783,
+   "acc": 65.0,
+   "brier": 0.219,
+   "logloss": 0.6264,
+   "ece": 5.0
+  },
+  "pinnacle": {
+   "n": 783,
+   "acc": 65.3,
+   "brier": 0.2161,
+   "logloss": 0.6201,
+   "ece": 4.3
+  },
+  "ll_pinnacle_mejor_por": 0.0064,
+  "ic95": [
+   0.0017,
+   0.0109
+  ],
+  "veredicto": "Pinnacle mejor (significativo)"
+ },
+ "todos · hándicap": {
+  "n": 536,
+  "nrnm": {
+   "n": 536,
+   "acc": 57.8,
+   "brier": 0.2437,
+   "logloss": 0.6814,
+   "ece": 4.8
+  },
+  "pinnacle": {
+   "n": 536,
+   "acc": 56.7,
+   "brier": 0.2397,
+   "logloss": 0.6721,
+   "ece": 4.8
+  },
+  "ll_pinnacle_mejor_por": 0.0093,
+  "ic95": [
+   -0.0037,
+   0.0224
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "todos · total": {
+  "n": 527,
+  "nrnm": {
+   "n": 527,
+   "acc": 51.4,
+   "brier": 0.254,
+   "logloss": 0.7021,
+   "ece": 5.9
+  },
+  "pinnacle": {
+   "n": 527,
+   "acc": 56.5,
+   "brier": 0.2484,
+   "logloss": 0.69,
+   "ece": 4.9
+  },
+  "ll_pinnacle_mejor_por": 0.012,
+  "ic95": [
+   -0.002,
+   0.027
+  ],
+  "veredicto": "sin diferencia comprobada"
+ }
+}
