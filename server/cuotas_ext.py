@@ -127,6 +127,19 @@ async def run_propline(now=None, getter=None):
         if not games: continue
         evs = _http(pid, f"{base}/{sk}/events", headers=hd, now=now, getter=getter)
         idmap = {str(e.get("id")): str(e.get("espn_event_id")) for e in evs or [] if isinstance(e, dict) and str(e.get("espn_event_id")) in games}
+        # respaldo: si PropLine no trae el id de ESPN, se empareja por equipos y hora (±3 h)
+        try:
+            from .market import match_event
+            from . import data
+            pend = [dict(id=str(e.get("id")), home=e.get("home_team"), away=e.get("away_team"), start=_iso(e.get("commence_time")))
+                    for e in evs or [] if isinstance(e, dict) and str(e.get("id")) not in idmap and e.get("home_team") and e.get("away_team")]
+            for gid, g in games.items():
+                if gid in idmap.values() or not pend: continue
+                ev, flip = match_event(pend, g["home"]["name"], g["away"]["name"], data.parse_dt(g.get("date")))
+                if ev and not flip: idmap[ev["id"]] = gid
+        except Exception:
+            pass
+        _meta(f"{pid}:{lg}:matched", dict(events=len(evs or []), games=len(games), matched=len(idmap)))
         if not idmap: continue
         ins = []
         mk_props = ",".join(PL_PROPS[lg])
@@ -583,5 +596,6 @@ def status(now=None):
         u = usage(pid, now)
         res[pid] = dict(key_ok=bool(key(pid)), used_day=u["day"], cap_day=p["max_day"], used_month=u["month"], cap_month=p["max_month"],
                         free_month=p["free_month"], unit=p["unit"], remaining=_meta(f"{pid}:remaining"),
-                        blocked_until=_meta(f"{pid}:blocked_until"), last_run=_meta(f"{pid}:last_run"), shape=_meta(f"{pid}:shape"))
+                        blocked_until=_meta(f"{pid}:blocked_until"), last_run=_meta(f"{pid}:last_run"), shape=_meta(f"{pid}:shape"),
+                        matched=({lg: _meta(f"{pid}:{lg}:matched") for lg in ("nba", "nhl")} if pid == "propline" else None))
     return res
