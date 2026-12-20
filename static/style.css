@@ -1,3 +1,6 @@
+/* Geist / Geist Mono (Vercel, licencia OFL) */
+@font-face{font-family:'Geist';src:url('https://cdn.jsdelivr.net/npm/geist@1.3.1/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url('https://cdn.jsdelivr.net/npm/geist@1.3.1/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
 /* ===== Picks Terminal — tema minimalista (oscuro). Un solo acento (verde); rojo/ámbar sólo para estados. ===== */
 :root{--bg:#000000;--panel:#0d0d0d;--panel2:#141414;--hair:#1f1f1f;--line:#1f1f1f;--tx:#e6ebf2;--mut:#7f8b9c;--grn:#E8E8E8;--red:#D4FF3A;--amb:#F5B942;--blu:#8C8C8C;--vio:#8C8C8C;
   --grn-rgb:232,232,232;--red-rgb:212,255,58;--amb-rgb:245,185,66;--acc:#D4FF3A;--acc-rgb:212,255,58;--acc-txt:#D4FF3A;--hl:#8C8C8C;--live:#8C8C8C;--live-rgb:140,140,140;--ink:#000000;--bg-rgb:0,0,0;
@@ -1176,14 +1179,14 @@ main#app{padding-bottom:96px}
 /* =========================== NRNM «Pizarra» (dic-2026) =========================== */
 body.pzui{--pz-bg:#000;--pz-tx:#F2F2F2;--pz-mut:#8C8C8C;--pz-line:#1E1E1E;--pz-ok:#D4FF3A;--pz-no:#FF8A3D;
   --v4ok:#D4FF3A;--v4no:#FF8A3D;--v4am:#FF8A3D;--v4pk:#D4FF3A;--v4pk2:#D4FF3A;--v4card:#000;--acc:#D4FF3A;--grn:#D4FF3A;--red:#FF8A3D;
-  font-family:'Space Grotesk',Inter,system-ui,sans-serif;background:#000;color:var(--pz-tx)}
-body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:'IBM Plex Mono',ui-monospace,monospace}
+  font-family:'Geist',Inter,system-ui,sans-serif;background:#000;color:var(--pz-tx)}
+body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:'Geist Mono',ui-monospace,monospace}
 body.pzui .glow{box-shadow:none!important}
 body.pzui .pos{color:var(--pz-ok)}body.pzui .neg{color:var(--pz-no)}body.pzui .mut{color:var(--pz-mut)}
 /* encabezado */
 body.pzui header.v4hd{background:#000;border-bottom:1px solid var(--pz-line)}
 body.pzui .v4logo.pzl{display:flex;align-items:center;gap:10px;text-decoration:none}
-body.pzui .pz-logo{width:30px;height:30px}body.pzui .pz-wm{font:700 17px/1 'Space Grotesk',sans-serif;letter-spacing:.04em;color:#fff}
+body.pzui .pz-logo{width:30px;height:30px}body.pzui .pz-wm{font:700 17px/1 'Geist',sans-serif;letter-spacing:.04em;color:#fff}
 body.pzui .pz-date{font-size:12px;color:var(--pz-mut);margin-left:auto;margin-right:6px}
 body.pzui .v4mode,body.pzui .v4crown,body.pzui .stbar{display:none!important}
 body.pzui .v4hb{background:transparent!important;box-shadow:none!important;border:1px solid var(--pz-line)!important}
@@ -1198,18 +1201,18 @@ body.pzui #app{padding-bottom:96px}
 /* vistas Pizarra */
 .pz{max-width:640px;margin:0 auto}
 .pz-hero{display:flex;align-items:flex-end;gap:12px;padding:18px 0 6px}
-.pz-n{font:700 88px/.82 'Space Grotesk',sans-serif;color:var(--pz-ok);letter-spacing:-.04em}
-.pz-h{font:600 22px/1.1 'Space Grotesk',sans-serif;padding-bottom:4px}
+.pz-n{font:700 88px/.82 'Geist',sans-serif;color:var(--pz-ok);letter-spacing:-.04em}
+.pz-h{font:600 22px/1.1 'Geist',sans-serif;padding-bottom:4px}
 .pz-sub{font-size:12px;color:var(--pz-mut);margin-top:10px}
 .pz-tabs{display:flex;align-items:center;gap:22px;margin:14px 0 0!important;padding:0!important;border-bottom:1px solid var(--pz-line)}
 .pz-tabs>a{padding:12px 0;color:var(--pz-mut);font-size:14px;text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
 .pz-tabs>a.on{color:#fff;font-weight:600;border-color:var(--pz-ok)}.pz-tabs>span{flex:1}
-.pz-sel select{background:#000;color:var(--pz-mut);border:0;font:13px 'Space Grotesk',sans-serif;padding:10px 0;min-height:44px}
+.pz-sel select{background:#000;color:var(--pz-mut);border:0;font:13px 'Geist',sans-serif;padding:10px 0;min-height:44px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .pz-row{display:block;padding:18px 0;border-bottom:1px solid var(--pz-line);color:var(--pz-tx);text-decoration:none}
 .pz-meta{font-size:11px;color:var(--pz-mut);letter-spacing:.04em}
 .pz-main{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:6px}
-.pz-pick{font:700 24px/1.1 'Space Grotesk',sans-serif;letter-spacing:-.01em}.pz-pick.xl{font-size:34px;line-height:1}
+.pz-pick{font:700 24px/1.1 'Geist',sans-serif;letter-spacing:-.01em}.pz-pick.xl{font-size:34px;line-height:1}
 .pz-mk{font-size:13px;color:var(--pz-mut);margin-top:3px}
 .pz-odds{text-align:right}.pz-odds b{display:block;font-size:30px;font-weight:600;line-height:1;color:var(--pz-ok)}.pz-odds b.xl{font-size:44px}
 .pz-odds small{display:block;font-size:11px;color:var(--pz-mut);margin-top:5px;letter-spacing:.06em}
@@ -1224,7 +1227,7 @@ body.pzui #app{padding-bottom:96px}
 .pz-lean{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-top:1px solid #141414;color:#bdbdbd;font-size:14px;text-decoration:none}.pz-lean small{font-size:11px;color:#6e6e6e}
 .pz-empty{padding:22px 0;color:var(--pz-mut);font-size:14px;line-height:1.45;border-bottom:1px solid var(--pz-line)}
 .pz-foot{font-size:12px;color:var(--pz-mut);line-height:1.5;margin:18px 0}
-.pz-ph{padding:18px 0 0}.pz-ph h1{margin:0;font:700 34px/1.05 'Space Grotesk',sans-serif;letter-spacing:-.02em}.pz-ph p{margin:6px 0 0;font-size:14px;color:var(--pz-mut)}
+.pz-ph{padding:18px 0 0}.pz-ph h1{margin:0;font:700 34px/1.05 'Geist',sans-serif;letter-spacing:-.02em}.pz-ph p{margin:6px 0 0;font-size:14px;color:var(--pz-mut)}
 .pz-row0{display:flex;justify-content:space-between;align-items:baseline}.pz-row0 a{font-size:12px;color:var(--pz-ok);text-decoration:none}
 .pz-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px;border-top:1px solid var(--pz-line);border-bottom:1px solid var(--pz-line)}
 .pz-stats>div{padding:12px 0 12px 12px;border-left:1px solid var(--pz-line)}.pz-stats>div:first-child{padding-left:0;border-left:0}
@@ -1255,7 +1258,7 @@ body.pzui #app{padding-bottom:96px}
 .pz-sg small{display:block;font-size:11px;color:var(--pz-mut);letter-spacing:.1em}.pz-sg b{display:block;font-size:20px;font-weight:700;margin-top:3px}
 /* lo demás (detalle, récord clásico, partidos): menos brillo y la tipografía nueva */
 body.pzui .card,body.pzui .ds,body.pzui .v4g{background:#0a0a0a!important;box-shadow:none!important;border:1px solid var(--pz-line)!important}
-body.pzui h1,body.pzui h2,body.pzui h3{font-family:'Space Grotesk',Inter,sans-serif}
+body.pzui h1,body.pzui h2,body.pzui h3{font-family:'Geist',Inter,sans-serif}
 body.pzui .pill.on,body.pzui .v4chip.on,body.pzui .ds-tabs button.on{background:var(--pz-ok)!important;color:#000!important;border-color:var(--pz-ok)!important}
 body.pzui .v4btn{border-color:var(--pz-ok)!important;color:var(--pz-ok)!important;box-shadow:none!important}
 body.pzui #chfab{background:#000!important;border-color:var(--pz-line)!important;box-shadow:none!important}
@@ -1276,7 +1279,7 @@ body.pzui .ds-tabs button.on{color:#fff!important;border-bottom-color:var(--pz-o
 .pz-auh{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:baseline}.pz-auh b{font-size:15px}
 .pz-aut{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px}.pz-aut small{font-size:11px}
 .pz-au p{margin:6px 0 0;font-size:13px;color:#cfcfcf;line-height:1.4}
-.pz-chip{font:600 11px/1 'Space Grotesk',sans-serif;padding:5px 8px;border-radius:99px;border:1px solid #333;color:var(--pz-tx)}
+.pz-chip{font:600 11px/1 'Geist',sans-serif;padding:5px 8px;border-radius:99px;border:1px solid #333;color:var(--pz-tx)}
 .pz-chip.ok{border-color:var(--pz-ok);color:var(--pz-ok)}.pz-chip.no{border-color:var(--pz-no);color:var(--pz-no)}
 .pz-dot{display:inline-block;width:7px;height:7px;border-radius:4px;background:#ff3b3b;margin-right:7px;vertical-align:1px;animation:pzp 1.6s infinite}
 @keyframes pzp{50%{opacity:.35}}
@@ -1290,7 +1293,7 @@ body.pzui .ds-tabs button.on{color:#fff!important;border-bottom-color:var(--pz-o
 .pz-tr small.m{font-size:10px;color:var(--pz-mut)}
 .pz-nw{padding:8px 0;border-bottom:1px solid var(--pz-line,#222);font-size:14px}.pz-nw small{display:block;color:var(--pz-mut);font-size:12px;margin-top:3px;line-height:1.35}
 .pz-steps{margin:0 0 12px;padding-left:20px;line-height:1.6;font-size:15px}
-.pz-btn{display:block;width:100%;margin:8px 0 4px;padding:13px;border:1px solid #D4FF3A;background:transparent;color:#D4FF3A;border-radius:10px;font:600 15px 'Space Grotesk',sans-serif}
+.pz-btn{display:block;width:100%;margin:8px 0 4px;padding:13px;border:1px solid #D4FF3A;background:transparent;color:#D4FF3A;border-radius:10px;font:600 15px 'Geist',sans-serif}
 .pz-xm{display:grid;grid-template-columns:1fr 44px 74px 84px;gap:6px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--pz-line,#222);font-size:13px}
 .pz-xm .m{text-align:right;font-size:12px}.pz-xm small{display:block;font-size:10px;color:var(--pz-mut)}.pz-xm.on span:first-child{color:#D4FF3A}
 .pz-ladder{height:8px;background:#1a1a1a;border-radius:4px;margin:10px 0 4px;overflow:hidden}.pz-ladder i{display:block;height:100%;background:#D4FF3A}
@@ -1329,21 +1332,21 @@ body.pzui .pz-nav a:active{transform:scale(.9)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body.pzui .pz-nav{background:rgba(22,22,22,.96)!important}}
 
 /* ===== Tipografía con carácter (dic-2026): Unbounded (titulares y números grandes), Bricolage Grotesque (texto), JetBrains Mono (cifras) ===== */
-body.pzui{font-family:'Bricolage Grotesque','Space Grotesk',Inter,system-ui,sans-serif;font-optical-sizing:auto}
-body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:'JetBrains Mono','IBM Plex Mono',ui-monospace,monospace;font-feature-settings:"zero" 0}
-body.pzui h1,body.pzui h2,body.pzui h3,.pz-ph h1{font-family:'Unbounded','Bricolage Grotesque',sans-serif;letter-spacing:-.02em}
-.pz-n{font-family:'Unbounded',sans-serif;font-weight:900;letter-spacing:-.06em}
-.pz-h{font-family:'Unbounded',sans-serif;font-weight:700;font-size:20px;letter-spacing:-.02em}
+body.pzui{font-family:'Geist','Geist',Inter,system-ui,sans-serif;font-optical-sizing:auto}
+body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:'Geist Mono','Geist Mono',ui-monospace,monospace;font-feature-settings:"zero" 0}
+body.pzui h1,body.pzui h2,body.pzui h3,.pz-ph h1{font-family:'Geist','Geist',sans-serif;letter-spacing:-.02em}
+.pz-n{font-family:'Geist',sans-serif;font-weight:900;letter-spacing:-.06em}
+.pz-h{font-family:'Geist',sans-serif;font-weight:700;font-size:20px;letter-spacing:-.02em}
 .pz-ph h1{font-weight:800;font-size:30px}
-.pz-pick{font-family:'Unbounded',sans-serif;font-weight:700;font-size:21px;letter-spacing:-.03em}.pz-pick.xl{font-size:30px}
-.pz-odds b{font-family:'Unbounded',sans-serif!important;font-weight:800;letter-spacing:-.04em}
-.pz-big b{font-family:'Unbounded',sans-serif!important;font-weight:900;letter-spacing:-.05em}
-body.pzui .pz-wm{font-family:'Unbounded',sans-serif;font-weight:800;letter-spacing:.06em}
-.pz-sec>span:first-child{font-family:'Unbounded',sans-serif;font-weight:700;font-size:14px;letter-spacing:-.01em}
+.pz-pick{font-family:'Geist',sans-serif;font-weight:700;font-size:21px;letter-spacing:-.03em}.pz-pick.xl{font-size:30px}
+.pz-odds b{font-family:'Geist',sans-serif!important;font-weight:800;letter-spacing:-.04em}
+.pz-big b{font-family:'Geist',sans-serif!important;font-weight:900;letter-spacing:-.05em}
+body.pzui .pz-wm{font-family:'Geist',sans-serif;font-weight:800;letter-spacing:.06em}
+.pz-sec>span:first-child{font-family:'Geist',sans-serif;font-weight:700;font-size:14px;letter-spacing:-.01em}
 .pz-k{letter-spacing:.14em;font-weight:700}
-body.pzui .pz-nav a{font-family:'Bricolage Grotesque',sans-serif;font-weight:700}
-.pdsc>b{font-family:'Unbounded',sans-serif!important;font-weight:900;letter-spacing:-.05em}
-.mkb-t{font-family:'Unbounded',sans-serif;font-weight:700;letter-spacing:.02em}
+body.pzui .pz-nav a{font-family:'Geist',sans-serif;font-weight:700}
+.pdsc>b{font-family:'Geist',sans-serif!important;font-weight:900;letter-spacing:-.05em}
+.mkb-t{font-family:'Geist',sans-serif;font-weight:700;letter-spacing:.02em}
 
 /* ===== Liquid glass donde luce (no en listas largas) ===== */
 .pz-info,.pz-tiers{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0!important;border-top:1px solid var(--pz-line)!important;border-radius:0;box-shadow:none;padding-left:0!important;padding-right:0!important}
@@ -1359,15 +1362,15 @@ body.pzui .pz-nav a{font-family:'Bricolage Grotesque',sans-serif;font-weight:700
 .pz .pz-tabs{width:auto!important;max-width:100%!important;box-sizing:border-box}
 /* avisos, mi banca, alertas en movimientos */
 .v4hb[data-bell]{position:relative}
-.pz-badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#D4FF3A;color:#000;font:800 10px/17px 'JetBrains Mono',monospace;text-align:center;box-shadow:0 0 10px rgba(212,255,58,.6);animation:pzPop .4s both}
+.pz-badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#D4FF3A;color:#000;font:800 10px/17px 'Geist Mono',monospace;text-align:center;box-shadow:0 0 10px rgba(212,255,58,.6);animation:pzPop .4s both}
 .pz-ibr{display:flex;gap:12px;align-items:flex-start}.pz-ibr i{font-style:normal;font-size:22px;line-height:1.2}.pz-ibr b{display:block;font-size:16px}.pz-ibr span{display:block;color:var(--pz-mut);font-size:14px;margin-top:2px}
 .pz-ib.new b{color:#D4FF3A}
 .pz-pills{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 4px}.pz-pills .pz-chip{font-size:13px;padding:8px 12px;cursor:pointer;color:#fff}.pz-pills .pz-chip.on{border-color:#D4FF3A!important;color:#D4FF3A;background:rgba(212,255,58,.12)!important}
 .pz-mk .pz-chip{font-size:10px;padding:3px 7px;display:inline-block;margin-top:4px}
 .pz-fld{display:block;padding:10px 0}.pz-fld>span{display:block;font-size:13px;color:var(--pz-mut);margin-bottom:6px}
 .pz-fld>div{display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:6px}
-.pz-fld b{font:800 22px 'Unbounded',sans-serif;color:var(--pz-mut)}
-.pz-fld input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:800 30px 'Unbounded',sans-serif;letter-spacing:-.03em}
+.pz-fld b{font:800 22px 'Geist',sans-serif;color:var(--pz-mut)}
+.pz-fld input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:800 30px 'Geist',sans-serif;letter-spacing:-.03em}
 a.pz-tr{text-decoration:none;color:var(--pz-tx);padding:14px 0;border-bottom:1px solid var(--pz-line)}
 .pz .pz-tabs{gap:18px}
 /* resultado de ayer */
@@ -1396,13 +1399,13 @@ body.pzui header.v4hd{z-index:40}
 /* título de Picks (dic-2026): fecha arriba, frase corta en una línea, número en lima */
 .pz-hero2{padding:22px 0 2px}
 .pz-kick{font-size:11px;letter-spacing:.16em;color:var(--pz-mut)}
-.pz-t{margin:6px 0 0!important;font:800 32px/1.02 'Unbounded',sans-serif!important;letter-spacing:-.035em!important;color:#fff}
+.pz-t{margin:6px 0 0!important;font:800 32px/1.02 'Geist',sans-serif!important;letter-spacing:-.035em!important;color:#fff}
 .pz-t em{font-style:normal;color:#D4FF3A;text-shadow:0 0 24px rgba(212,255,58,.35)}
 @media(max-width:360px){.pz-t{font-size:27px!important}}
 /* fila de deportes deslizable */
 .pz-sports{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 0 4px;margin:0 -16px;padding-left:16px;padding-right:16px;scroll-snap-type:x proximity}
 .pz-sports::-webkit-scrollbar{display:none}
-.pz-sports a{flex:none;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:99px;text-decoration:none;color:#fff;font:600 14px 'Bricolage Grotesque',sans-serif;scroll-snap-align:start;
+.pz-sports a{flex:none;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:99px;text-decoration:none;color:#fff;font:600 14px 'Geist',sans-serif;scroll-snap-align:start;
   background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);transition:transform .2s,background .2s}
 .pz-sports a i{font-style:normal}
 .pz-sports a.on{background:#D4FF3A;color:#000;border-color:#D4FF3A;box-shadow:0 0 18px rgba(212,255,58,.35)}
@@ -1414,7 +1417,7 @@ body.pzui header.v4hd{z-index:40}
 /* comparador «¿cuánto paga tu casa?» */
 .pz-cmp{margin:10px 0 6px;padding:12px 14px;border-radius:14px;background:rgba(212,255,58,.06);border:1px solid rgba(212,255,58,.22)}
 .pz-cmp label{display:flex;align-items:center;gap:10px;justify-content:space-between}.pz-cmp label span{font-size:14px;font-weight:600}
-.pz-cmp input{width:120px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font:700 17px 'JetBrains Mono',monospace;text-align:right;outline:0}
+.pz-cmp input{width:120px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;padding:8px 10px;font:700 17px 'Geist Mono',monospace;text-align:right;outline:0}
 .pz-cmp input:focus{border-color:#D4FF3A}
 .pz-cmpr{font-size:13px;margin-top:8px;line-height:1.4}.pz-cmpr:empty{display:none}
 .pz-xm[data-cmp]{cursor:pointer}
@@ -1472,3 +1475,9 @@ body.pzui header.v4hd{z-index:40}
 .pz-rp-o>span:first-child{font-size:10.5px;letter-spacing:.08em}
 .pz-rp-l{margin:8px 0;padding-left:18px;font-size:12.5px;line-height:1.45}
 .pz-rp-l li{margin:4px 0}.pz-rp-l li.pos::marker{color:#d4ff3f}.pz-rp-l li.neg::marker{color:#ff6b6b}
+
+/* ===== Tipografía Geist (roadmap: estilo Linear/Vercel). Va al final: reemplaza Unbounded / Bricolage / JetBrains Mono ===== */
+body.pzui{font-family:'Geist',Inter,system-ui,sans-serif}
+body.pzui h1,body.pzui h2,body.pzui h3,.pz-ph h1{font-family:'Geist',sans-serif;font-weight:700;letter-spacing:-.035em}
+.pz-n,.pz-h,.pz-pick,.pz-odds b,.pz-big b{font-family:'Geist',sans-serif!important;letter-spacing:-.04em}
+body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:'Geist Mono',ui-monospace,monospace}
