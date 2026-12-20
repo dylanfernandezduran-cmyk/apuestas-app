@@ -102,7 +102,7 @@ async function viewRadar(scope, sp){
     </a>`; };
   const grow = it => { const g=it.game, l=it.lean, s=sides(g), st=l&&l.price!=null?v4state(it).k:null;
     const live=g.state==='in', fin=g.state==='post';
-    const tag = st==='ok' ? `<span class="pz-gtag ok">✅ ${pzPickName(l,g)} <b class="m">${pzAm(l.price)}</b></span>`
+    const tag = st==='ok' ? `<span class="pz-gtag ok">✅ ${pzPickName(l,g)} <b class="m">${pzAm(l.price)}</b>${l.ev!=null?` <small class="m">EV ${pzSg(l.ev,1,'%')}</small>`:''}</span>`
               : (l&&l.price!=null) ? `<span class="pz-gtag">Inclinación: ${pzPickName(l,g)} <b class="m">${pzAm(l.price)}</b></span>`
               : `<span class="pz-gtag mut">Sin pick</span>`;
     const sc = (live||fin)&&g[s[0]]&&g[s[0]].score!=null ? ` <b class="m">${esc(g[s[0]].score)}-${esc(g[s[1]].score)}</b>` : '';
@@ -111,14 +111,23 @@ async function viewRadar(scope, sp){
       <div class="pz-g-m"><div class="pz-g-n">${esc(pzTeam(g[s[0]]))} ${isSoc(g)?'vs':'@'} ${esc(pzTeam(g[s[1]]))}${sc}</div>${tag}</div><span class="m">›</span></a>`; };
   const lrow = it => { const g=it.game, l=it.lean;
     return `<a class="pz-lean" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}"><span>${pzPickName(l,g)} <small class="m">${pzLg(g)} ${esc(pzTime(g.date))}</small></span><span class="m">${pzAm(l.price)}</span></a>`; };
+  // orden elegido por el usuario (se recuerda): hora, valor (EV), probabilidad o movimiento de Pinnacle
+  let PZS='hora'; try{ PZS=localStorage.getItem('pz_sort')||'hora'; }catch(e){}
+  if(PZS==='ev') allG.sort((a,b)=>((b.lean&&b.lean.ev)??-99)-((a.lean&&a.lean.ev)??-99));
+  else if(PZS==='prob') allG.sort((a,b)=>((b.lean&&b.lean.p_final)??-1)-((a.lean&&a.lean.p_final)??-1));
+  else if(PZS==='mov'){ const mv=await v4get('/api/movimientos',300000).catch(()=>null); const big={};
+    ((mv&&mv.games)||[]).forEach(x=>{ big[x.league+'/'+x.eid]=x.biggest_pp||0; });
+    allG.sort((a,b)=>(big[b.game.league+'/'+b.game.id]||0)-(big[a.game.league+'/'+a.game.id]||0)); }
+  const sortBar=`<div class="pills pz-sort">${[['hora','🕒 Hora'],['ev','💰 Valor'],['prob','🎯 Probabilidad'],['mov','📈 Movimiento']].map(([k,t])=>`<a class="pill ${PZS===k?'on':''}" href="javascript:void 0" data-sort="${k}">${t}</a>`).join('')}</div>`;
   document.getElementById('pzl').innerHTML =
     (allG.length ? `<div class="pz-sec"><span>📅 Todos los juegos ${day===tomorrow?'de mañana':'de hoy'}</span><span class="m">${allG.length} ${allG.length===1?'JUEGO':'JUEGOS'}</span></div>
-      ${allG.map(grow).join('')}<p class="pz-foot">✅ = pick con valor. «Inclinación» es el lado más probable sin ventaja sobre el precio: informa, no es recomendación. Toca un juego para ver la previa y el análisis.</p>` : '') +
+      ${sortBar}${allG.map(grow).join('')}<p class="pz-foot">✅ = pick con valor. «Inclinación» es el lado más probable sin ventaja sobre el precio: informa, no es recomendación. Toca un juego para ver la previa y el análisis.</p>` : '') +
     (val.length ? `<div class="pz-sec"><span>✅ Picks con valor</span><span class="m">${val.length}</span></div>`+val.map(row).join('') : (allG.length?'':`<div class="pz-empty">Ningún juego tiene valor ahora mismo. Es normal: casi siempre el mercado está bien puesto. La app se actualiza sola cada pocos minutos.</div>`)) +
     `<div id="pzprops"></div><div id="pzextra"></div><div id="pzmas"></div>` +
 
 
     `<a class="pz-cta" href="#/alertas"><b>🔔 Alertas al celular</b><span>Que te avise en cuanto aparezca un pick con valor, antes de que se mueva el precio ›</span></a>`;
+  document.querySelectorAll('.pz-sort [data-sort]').forEach(a=>a.onclick=()=>{ try{ localStorage.setItem('pz_sort',a.dataset.sort); }catch(e){} viewRadar(scope, sp); });
   pzFillMoves(document.getElementById('pzl'));
   pzProps(document.getElementById('pzprops'), sp, day);
   pzExtraList(document.getElementById('pzextra'), sp, day);
@@ -439,6 +448,7 @@ if(typeof detailSections==='function' && !window.__pzDS){
     let info=''; try{ info=pzIntel(d); }catch(e){ info=''; }
     let pv=''; try{ pv=pzPrevia(d); }catch(e){ pv=''; }
     let rp=''; try{ rp=pzReporte(d); }catch(e){ rp=''; }
+    try{ rp+=pzLectura(d); }catch(e){}
     let ex=''; try{ ex=pzExtra(d); }catch(e){ ex=''; }
     setTimeout(()=>pzMasCasas(d), 0);
     setTimeout(()=>pzCC(d), 0);
@@ -860,4 +870,29 @@ async function pzSis(d){
     ${good.map(h=>{ const v=PZ_SV[h.verdict]; return `<div class="pz-tr"><span>${esc(h.name)} <small class="m">→ ${esc(nm(h.side))}</small></span><span class="m ${v[0]}">${v[1]} · ${h.roi>0?'+':''}${h.roi}% · n=${h.n}</span></div>`; }).join('')||'<p class="pz-foot">Sólo cumple sistemas sin ventaja comprobada contra el cierre.</p>'}
     ${rest&&good.length?`<p class="pz-foot">+${rest} sistemas sin ventaja comprobada.</p>`:''}
     <p class="pz-foot">Récord histórico contra el precio de cierre. Ningún sistema decide el pick: es contexto. <a href="#/sistemas/${sp}">Ver todos ›</a></p></section>`;
+}
+
+// ---------- Lectura del mercado: movimiento de Pinnacle x boletos / dinero (Action Network), con gráfica de la línea
+function pzSpark(ser, unit){
+  if(!ser||ser.length<2) return '';
+  const W=300,H=56,P=4, xs=ser.map(p=>p[0]), ys=ser.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs), span=unit==='prob'?0.06:2, mid=(Math.min(...ys)+Math.max(...ys))/2, y0=Math.min(Math.min(...ys),mid-span/2), y1=Math.max(Math.max(...ys),mid+span/2), dy=(y1-y0)||1, dx=(x1-x0)||1;
+  const X=t=>P+(W-2*P)*(t-x0)/dx, Y=v=>H-P-(H-2*P)*(v-y0)/dy;
+  let d=''; ser.forEach((p,i)=>{ const x=X(p[0]); d+= i?` H${x.toFixed(1)} V${Y(p[1]).toFixed(1)}`:`M${x.toFixed(1)} ${Y(p[1]).toFixed(1)}`; });
+  d+=` H${W-P}`;
+  const f=v=>unit==='prob'?Math.round(v*100)+'%':(v>0&&unit!=='tot'?'+':'')+v;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Línea de Pinnacle"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" class="pos"/>
+    <text x="${P}" y="${H-1}" font-size="10" fill="currentColor" opacity=".6">${f(ser[0][1])}</text><text x="${W-P}" y="10" font-size="10" text-anchor="end" fill="currentColor" opacity=".8">${f(ser[ser.length-1][1])}</text></svg>`;
+}
+function pzLectura(d){
+  const L=d.lectura; if(!L||!L.length) return '';
+  const MK={ml:'Ganador',spread:d.game.sport==='futbol'?'Hándicap':'Hándicap',total:'Total'};
+  const bar=(x,s)=>{ const t=x.tickets[s], m=x.money[s]; if(t==null&&m==null) return '';
+    return `<div class="pz-tr"><span>${esc(x.names[s])}</span><span class="m">${t!=null?t+'% boletos':''}${m!=null?` · <b class="${m-(t||0)>=10?'pos':''}">${m}% dinero</b>`:''}</span></div>`; };
+  const one=x=>`<div class="pz-sec"><span>${esc(MK[x.market]||x.market)}</span><span class="m ${x.side?'pos':''}">${x.side?'→ '+esc(x.names[x.side]):'SIN DIRECCIÓN'}${x.rlm?' · CONTRA EL PÚBLICO':''}</span></div>
+    ${pzSpark(x.series, x.market==='ml'?'prob':x.market==='total'?'tot':'pts')}
+    ${bar(x,x.market==='total'?'over':'home')}${bar(x,x.market==='total'?'under':'away')}
+    <p class="pz-foot">${esc(x.text.join(' '))} <b>${esc(x.verdict)}</b></p>`;
+  return `<section class="pz-info"><div class="pz-k m">📈 LECTURA DEL MERCADO</div>${L.map(one).join('')}
+    <p class="pz-foot">Gráfica: línea de Pinnacle desde que abrió (en Ganador, probabilidad sin margen del ${esc(pzTeam(d.game.home))}). Boletos y dinero: Action Network (casas de EE. UU.). En el récord, apostar contra el movimiento fue 72-86 (−32u): el Reporte ya no lo permite.</p></section>`;
 }

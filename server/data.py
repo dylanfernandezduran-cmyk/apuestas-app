@@ -565,6 +565,11 @@ async def _analyze(league, eid):
                 MX.record(league, game, ex.get("best"))
         except Exception:
             out["extra"] = None
+        try:   # lectura del mercado: movimiento de Pinnacle x boletos / dinero (sólo datos reales)
+            from . import lectura as LEC
+            out["lectura"] = LEC.read(out)
+        except Exception:
+            out["lectura"] = None
         try:   # motor de decisión: cruza precio vs Pinnacle, filtros probados e historial real -> APOSTAR / ESPERAR / PASS + texto
             from . import reporte as REP
             rep = REP.build(out)
