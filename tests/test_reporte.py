@@ -81,3 +81,17 @@ def test_sin_foto_no_cambia_nada(monkeypatch):
     monkeypatch.setattr(MC, "snapshot", lambda *a, **k: None)
     r = R.build(_out([_c("Home ML", -1.0, 0.55, price=-125, market="ML")], league="eng.1"))
     assert r["mx"] is None and r["verdict"] in ("ESPERAR", "PASS")
+
+
+def test_record_drawdown(tmp_path, monkeypatch):
+    monkeypatch.setenv("APUESTAS_DB", str(tmp_path / "h.db"))
+    from server import history, record as RC
+    history._conn = None; history._last_line.clear(); history._last_split.clear()
+    RC._ready = False
+    with history._lock: c = RC._c()
+    for i, st in enumerate(["GANADO", "PERDIDO", "PERDIDO", "PERDIDO", "GANADO"]):
+        c.execute("INSERT INTO picks(sport, league, eid, start_ts, market, selection, odds, status, created_at, tier) VALUES('nba','nba',?,?, 'ml','home',100,?,?, 'valor')",
+                  (str(i), 1000 + i, st, 1000 + i))
+    c.commit()
+    s = RC.summary(tier="valor")
+    assert s["max_dd"] == 3.0 and s["cur_dd"] == 2.0
