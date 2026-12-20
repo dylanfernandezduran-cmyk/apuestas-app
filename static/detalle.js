@@ -461,18 +461,22 @@ function detailSections(d){
   const props=dProps(d)||'<div class="card mut">Sin props para este juego.</div>';
   const alin=[tn_?'':lineupsSection(d), dInj(d), dPlayers(d)].join('')||'<div class="card mut">Sin alineaciones ni lesiones publicadas.</div>';
   const ctx=[dWx(d)].join('')||'<div class="card mut">Sin datos de contexto o clima para este juego.</div>';
-  const tabs=[['picks','Picks'],['mercado','Mercado'],['sim','Simulación'],['stats','Estadísticas'],['alin','Lesiones y alineaciones'],['ctx','Contexto y clima'],['props','Props']];
-  const panes={picks, mercado, sim, stats, alin, ctx, props};
-  return [dPred(d), dWhy(d), dAnalisis(d), dRec(d),
-    `<div id="d-tabs"><div class="ds-tabs" role="tablist">${tabs.map((x,i)=>`<button type="button" role="tab" data-dt="${x[0]}" class="${i?'':'on'}" aria-selected="${i? 'false':'true'}">${x[1]}</button>`).join('')}</div>`,
-    tabs.map((x,i)=>`<div class="ds-pane" data-dt="${x[0]}" ${i?'hidden':''}>${panes[x[0]]}</div>`).join(''),
+  const resumen=[dPred(d), dWhy(d), dAnalisis(d)].join('')||'<div class="card mut">Sin resumen para este juego.</div>';
+  const rec=dRec(d);
+  const tabs=[['resumen','✨ Resumen'],['picks','🎯 Picks'],['mercado','💲 Mercado'],['stats','📊 Estadísticas'],['alin','🩹 Lesiones y alineaciones'],['props','👤 Props'],['sim','🎲 Simulación'],['ctx','🌦️ Contexto y clima']];
+  const panes={resumen, picks:rec+picks, mercado, sim, stats, alin, ctx, props};
+  const cur=tabs.some(x=>x[0]===DST.tab)?DST.tab:'resumen';
+  return [`<div id="d-tabs"><div class="ds-tabs" role="tablist">${tabs.map(x=>`<button type="button" role="tab" data-dt="${x[0]}" class="${x[0]===cur?'on':''}" aria-selected="${x[0]===cur}">${x[1]}</button>`).join('')}</div>`,
+    tabs.map(x=>`<div class="ds-pane" data-dt="${x[0]}" ${x[0]===cur?'':'hidden'}>${panes[x[0]]}</div>`).join(''),
     `</div>`, dFoot(d)].join('');
 }
 
 // ---- interacción (delegada, fase de captura para convivir con foldCards)
 document.addEventListener('click',e=>{
   const tb=e.target.closest('#d-tabs .ds-tabs button');
-  if(tb){ const wrap=tb.closest('#d-tabs'); wrap.querySelectorAll('.ds-tabs button').forEach(b=>{ const on=b===tb; b.classList.toggle('on',on); b.setAttribute('aria-selected', on?'true':'false'); }); wrap.querySelectorAll('.ds-pane').forEach(p=>{ p.hidden=p.dataset.dt!==tb.dataset.dt; }); e.preventDefault(); return; }
+  if(tb){ const wrap=tb.closest('#d-tabs'); wrap.querySelectorAll('.ds-tabs button').forEach(b=>{ const on=b===tb; b.classList.toggle('on',on); b.setAttribute('aria-selected', on?'true':'false'); }); wrap.querySelectorAll('.ds-pane').forEach(p=>{ p.hidden=p.dataset.dt!==tb.dataset.dt; }); DST.tab=tb.dataset.dt;
+    tb.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'}); const y=wrap.getBoundingClientRect().top+window.scrollY-64; if(window.scrollY>y) window.scrollTo({top:y,behavior:'smooth'});
+    e.preventDefault(); return; }
   const ib=e.target.closest('.ds .ib');
   if(ib){ const s=ib.closest('.ds'), k=s.dataset.k, di=s.querySelector(':scope > .di'); if(di){ di.hidden=!di.hidden; DST.info[k]=!di.hidden; ib.classList.toggle('on',!di.hidden); } e.preventDefault(); e.stopPropagation(); return; }
   const tt=e.target.closest('.ds .ttl');

@@ -1618,3 +1618,36 @@ body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:'Geist Mono',ui-monosp
   -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .gx-more>summary::-webkit-details-marker{display:none}.gx-more[open]>summary{opacity:.6}
 .gx-aura{opacity:.8}
+
+/* ===== Barra de temas fija (liquid glass) ===== */
+.gx-topics{margin-top:14px}
+.gx-tbar,body.pzui #d-tabs .ds-tabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:25;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;
+  margin:0 -12px 14px;padding:8px 12px;border-radius:22px;
+  background:linear-gradient(160deg,rgba(38,38,46,.9),rgba(16,16,22,.86));border:1px solid rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 26px rgba(0,0,0,.45)}
+.gx-tbar::-webkit-scrollbar{display:none}
+.gx-tbar button,body.pzui #d-tabs .ds-tabs button{flex:none;white-space:nowrap;min-height:38px;padding:0 15px!important;border:1px solid transparent!important;border-radius:14px!important;
+  background:transparent!important;color:rgba(235,235,245,.68)!important;font:600 13.5px 'Space Grotesk','Geist',sans-serif!important;cursor:pointer;transition:background .2s,color .2s}
+.gx-tbar button.on,body.pzui #d-tabs .ds-tabs button.on{background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.08))!important;color:#fff!important;
+  border-color:rgba(255,255,255,.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.35)}
+.gx-pane{animation:gxIn .22s ease}.gx-pane[hidden]{display:none}@keyframes gxIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.gx-hint{margin:0 4px 12px;font-size:13px;color:rgba(235,235,245,.55)}
+/* mosaico de temas (Mi banca) */
+.gx-more-hub{padding-bottom:20px}
+.gx-gt{font:700 12px 'Space Grotesk','Geist',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(235,235,245,.5);margin:22px 4px 10px}
+.gx-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gx-tile{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:22px;text-decoration:none;color:#fff;min-height:104px;
+  border:1px solid rgba(255,255,255,.13);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 22px rgba(0,0,0,.3);transition:transform .15s}
+.gx-tile:active{transform:scale(.97)}
+.gx-tile i{font-style:normal;font-size:22px;width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:rgba(255,255,255,.1);margin-bottom:6px}
+.gx-tile b{font-size:15px;letter-spacing:-.01em}.gx-tile small{font-size:12px;color:rgba(235,235,245,.6)}
+.gx-tile.g{background:linear-gradient(150deg,rgba(48,209,88,.24),rgba(48,209,88,.05))}.gx-tile.a{background:linear-gradient(150deg,rgba(255,214,10,.2),rgba(255,214,10,.04))}
+.gx-tile.b{background:linear-gradient(150deg,rgba(90,200,250,.22),rgba(90,200,250,.05))}.gx-tile.v{background:linear-gradient(150deg,rgba(191,90,242,.24),rgba(191,90,242,.05))}
+.gx-tile.r{background:linear-gradient(150deg,rgba(255,69,58,.2),rgba(255,69,58,.04))}
+/* partido: pestañas internas dentro de «Más análisis» no se pegan (ya está la barra de temas) */
+.gx-pane #d-tabs .ds-tabs{position:static!important;margin:0 0 12px!important;box-shadow:none!important}
+.gx-none{margin:6px 4px;padding:22px 16px;text-align:center;border-radius:20px;border:1px dashed rgba(255,255,255,.15);color:rgba(235,235,245,.55);font-size:13.5px}
+.gx-pane:has(> div:not(:empty)) > .gx-none,.gx-pane:has(> section) > .gx-none,.gx-pane:has(> .card) > .gx-none{display:none}
+#app .gx-topics{margin-top:12px}

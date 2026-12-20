@@ -236,16 +236,7 @@ function viewCuenta(){
       <div class="pz-3 m"><div><small>1 UNIDAD</small><b id="bu">—</b></div><div><small>PICK DE 2U</small><b id="b2">—</b></div><div><small>MÁX. AL DÍA (8U)</small><b id="b8">—</b></div></div>
       <button class="pz-btn" id="bsave">Guardar</button></section>
     <p class="pz-foot">Recomendado: 1 unidad = 1% de la banca. Así una mala racha de 10 picks no te quita más del 10-15%.</p>
-    <div class="pz-sec"><span>Más</span></div>
-    <a class="pz-tr" href="#/retos"><span>🎯 Parlay del día y 🪜 reto escalera</span><span class="m">›</span></a>
-    <a class="pz-tr" href="#/alertas"><span>🔔 Avisos en tu celular</span><span class="m">›</span></a>
-    <a class="pz-tr" href="#/errores"><span>🔬 Por qué se perdió cada pick</span><span class="m">›</span></a>
-    <a class="pz-tr" href="#/precios"><span>💲 Mejores precios (casa por casa)</span><span class="m">›</span></a>
-    <a class="pz-tr" href="#/confianza"><span>🧭 Confianza: validación</span><span class="m">›</span></a>
-    <a class="pz-tr" href="#/sistemas"><span>📐 Sistemas (NFL y fútbol)</span><span class="m">›</span></a>
-    <a class="pz-tr" href="#/fuentes"><span>📡 Fuentes de datos y APIs</span><span class="m">›</span></a>
-    <a class="pz-tr" href="#/ia"><span>🤖 Pregúntale a la IA</span><span class="m">›</span></a>
-    <a class="pz-tr" href="#/info"><span>📘 Cómo funciona NRNM</span><span class="m">›</span></a></div>`;
+    <div class="gx gx-more-hub"><div class="gx-gt">Para apostar</div><div class="gx-tiles"><a class="gx-tile g" href="#/precios"><i>💲</i><b>Mejores precios</b><small>Casa por casa</small></a><a class="gx-tile a" href="#/retos"><i>🎯</i><b>Retos</b><small>Parlay y escalera</small></a><a class="gx-tile b" href="#/sistemas"><i>📐</i><b>Sistemas</b><small>NFL y fútbol</small></a><a class="gx-tile v" href="#/ia"><i>🤖</i><b>Pregúntale a la IA</b><small>Dudas rápidas</small></a></div><div class="gx-gt">Para revisar</div><div class="gx-tiles"><a class="gx-tile v" href="#/confianza"><i>🧭</i><b>Confianza</b><small>Validación</small></a><a class="gx-tile r" href="#/errores"><i>🔬</i><b>Errores</b><small>Por qué se perdió</small></a><a class="gx-tile b" href="#/fuentes"><i>📡</i><b>Fuentes</b><small>Datos y APIs</small></a></div><div class="gx-gt">Ajustes</div><div class="gx-tiles"><a class="gx-tile a" href="#/alertas"><i>🔔</i><b>Avisos</b><small>En tu celular</small></a><a class="gx-tile g" href="#/info"><i>📘</i><b>Cómo funciona</b><small>NRNM explicado</small></a></div></div></div>`;
   const upd=()=>{ const bk=+document.getElementById('bk').value||0, pc=+document.getElementById('bp').value||1, u=bk*pc/100, f=v=>bk?'$'+Math.round(v).toLocaleString('es-MX'):'—';
     document.getElementById('bu').textContent=f(u); document.getElementById('b2').textContent=f(2*u); document.getElementById('b8').textContent=f(8*u); };
   ['bk','bp'].forEach(i=>document.getElementById(i).oninput=upd); upd();
@@ -409,11 +400,11 @@ async function viewRendimiento(){
   document.getElementById('pzl').innerHTML=`
     <section class="pz-big"><small class="m">${bigLbl}</small><b class="m ${big.units>0?'pos':big.units<0?'neg':''}">${pzSg(big.units,1,'u')}</b>
       <div class="m pz-st"><span>${big.W||0}-${big.L||0}</span>${big.units_staked!=null?`<span>con tamaño de apuesta <span class="${big.units_staked>0?'pos':'neg'}">${pzSg(big.units_staked,1,'u')}</span></span>`:''}<span>ROI ${big.roi==null?'—':pzSg(big.roi,1,'%')}</span><span>CLV <span class="${big.clv_avg>0?'pos':'neg'}">${big.clv_avg==null?'—':pzSg(big.clv_avg,1)}</span></span>${big.clv_beat!=null?`<span>le ganó al cierre ${big.clv_beat}%</span>`:''}${big.max_dd!=null?`<span>caída máx. ${pzSg(-big.max_dd,1,'u')}${big.cur_dd>0?` · hoy a ${pzSg(-big.cur_dd,1,'u')} del máximo`:''}</span>`:''}</div></section>
-    <section class="pz-cal"><small class="m">${mes}</small><div class="pz-cw m"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="pz-cg">${cells}</div>
-      <div class="pz-leg m"><span><i class="w"></i>día ganador</span><span><i class="l"></i>perdedor</span><span><i class="nil"></i>sin picks</span><span><i class="pend"></i>pendiente</span></div></section>
-    <section class="pz-tiers">${tierRow('Con valor',t.valor)}${tierRow('Inclinaciones',t.inclinacion)}${tierRow('Seguras',t.seguro)}${(!t.valor||!t.valor.total)?`<div class="pz-tr"><span>Todos sin inclinaciones (desde ${esc(all.since?new Date(all.since*1000).toLocaleDateString('es-MX'):'el inicio')})</span><span class="m">${all.W||0}-${all.L||0} · <span class="${all.units>0?'pos':'neg'}">${pzSg(all.units,2,'u')}</span></span></div>`:''}</section>
-    <section id="pzrp"></section>
-    <section class="pz-day"><div class="pz-sec"><span>Hoy</span><span class="m">${last.length} picks</span></div>${last.length?last.map(lrow).join(''):'<div class="pz-empty">Todavía no hay picks registrados hoy.</div>'}</section>
+    ${gxTopics('record',[['hoy',`📅 Hoy · ${last.length}`,`<section class="pz-day">${last.length?last.map(lrow).join(''):'<div class="pz-empty">Todavía no hay picks registrados hoy.</div>'}</section>`],
+      ['mes','🗓️ Calendario',`<section class="pz-cal"><small class="m">${mes}</small><div class="pz-cw m"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="pz-cg">${cells}</div>
+      <div class="pz-leg m"><span><i class="w"></i>día ganador</span><span><i class="l"></i>perdedor</span><span><i class="nil"></i>sin picks</span><span><i class="pend"></i>pendiente</span></div></section>`],
+      ['nivel','🏷️ Por nivel',`<section class="pz-tiers">${tierRow('Con valor',t.valor)}${tierRow('Inclinaciones',t.inclinacion)}${tierRow('Seguras',t.seguro)}${(!t.valor||!t.valor.total)?`<div class="pz-tr"><span>Todos sin inclinaciones (desde ${esc(all.since?new Date(all.since*1000).toLocaleDateString('es-MX'):'el inicio')})</span><span class="m">${all.W||0}-${all.L||0} · <span class="${all.units>0?'pos':'neg'}">${pzSg(all.units,2,'u')}</span></span></div>`:''}</section>`],
+      ['props','👤 Props','<section id="pzrp"></section>']],'hoy')}
     <p class="pz-foot" data-rp>Se califica solo con el marcador final. Unidades = 1u por pick al momio registrado; «con tamaño de apuesta» usa las unidades sugeridas (0.5u a 2u). CLV = qué tanto mejor fue tu momio que el precio justo de cierre de Pinnacle.</p>`;
   pzRecProps();
 }
@@ -458,7 +449,17 @@ if(typeof detailSections==='function' && !window.__pzDS){
     setTimeout(()=>pzSis(d), 0);
     setTimeout(()=>pzRachas(d), 0);
     setTimeout(()=>pzNbaNhl(d), 0);
-    return top + rp + pv + '<div id="pzmc"></div><div id="pzsis"></div><div id="pzrac"></div><div id="pznh"></div><div id="pzcc"></div><div id="pzpm"></div>' + info + ex + mb + window.__pzDS(d); };
+    const none='<p class="gx-none">Sin datos de este tema para este partido.</p>';
+    const nh=d.game&&['nba','nhl'].includes(d.game.league);
+    return gxTopics('juego',[
+      ['ap','🔥 Apuesta', top||none],
+      ['rep','🧠 Reporte', rp||none],
+      ['prev','📋 Previa', pv||none],
+      ['mk','💲 Mercado', '<div id="pzmc"></div>'+ex+mb+none],
+      ['sis','📐 Sistemas', '<div id="pzsis"></div><div id="pzrac"></div><div id="pzcc"></div><div id="pzpm"></div>'+none],
+      nh?['nh',d.game.league==='nba'?'🏀 NBA':'🏒 NHL','<div id="pznh"></div>'+none]:null,
+      ['clave','🔑 Claves', info||none],
+      ['mas','📚 Más análisis', window.__pzDS(d)]],'ap'); };
 }
 // ---------- Reporte NRNM: motor de decisión (precio vs Pinnacle + filtros probados + historial real) -> APOSTAR / ESPERAR / PASS
 function pzReporte(d){
@@ -1000,6 +1001,24 @@ async function pzNbaNhl(d, tab, mk){
 }
 
 
+// =================== Barra de temas: un tema a la vez, fija arriba ===================
+function gxTopics(id, defs, def){
+  defs=defs.filter(d=>d&&d[2]); if(!defs.length) return '';
+  let on; try{ on=sessionStorage.getItem('gxt:'+id)||def; }catch(e){ on=def; }
+  if(!defs.some(d=>d[0]===on)) on=defs[0][0];
+  return `<div class="gx-topics" data-gxt="${id}"><div class="gx-tbar" role="tablist">${defs.map(d=>`<button type="button" role="tab" data-k="${d[0]}" class="${d[0]===on?'on':''}">${d[1]}</button>`).join('')}</div>
+    ${defs.map(d=>`<div class="gx-pane" data-k="${d[0]}" ${d[0]===on?'':'hidden'}>${d[2]}</div>`).join('')}</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.gx-tbar button'); if(!b) return;
+  const w=b.closest('.gx-topics'), k=b.dataset.k;
+  w.querySelectorAll(':scope > .gx-tbar button').forEach(x=>x.classList.toggle('on',x===b));
+  w.querySelectorAll(':scope > .gx-pane').forEach(p=>{ p.hidden=p.dataset.k!==k; });
+  try{ sessionStorage.setItem('gxt:'+w.dataset.gxt,k); }catch(err){}
+  b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+  const y=w.getBoundingClientRect().top+window.scrollY-64; if(window.scrollY>y) window.scrollTo({top:y,behavior:'smooth'});
+});
+
 // =================== Liquid glass: Mejores precios y Confianza ===================
 const GX_COMP={pinnacle:['#5ac8fa','Pinnacle'],precio_real:['#64d2ff','Precio real'],valor:['#30d158','Valor'],mercado:['#ffd60a','Mercado'],
   alineaciones:['#bf5af2','Alineaciones'],historial:['#ff9f0a','Historial'],datos:['#ff6482','Datos']};
@@ -1063,15 +1082,15 @@ async function viewPrecios(){
       <div class="gx-card gx-kpi g"><small>Con valor</small><b>${b.counts.valor}</b><span>pagan más que el mínimo</span></div>
       <div class="gx-card gx-kpi a"><small>Cerca</small><b>${b.counts.cerca}</b><span>valor positivo, sin llegar</span></div>
       <div class="gx-card gx-kpi b"><small>Comparadas</small><b>${b.counts.total}</b><span>${b.n_games} partidos</span></div></section>
-    ${pk?`<section class="gx-sec"><h2><span class="gx-ic b">📌</span>Tus picks pendientes</h2><p>¿Todavía hay una casa que pague lo mínimo?</p>${pk}</section>`:''}
-    <section class="gx-sec"><h2><span class="gx-ic g">💲</span>Oportunidades</h2><p>Ordenadas por valor. Toca una para ver el partido.</p>
-      ${gxSeg('st',[['valor','Con valor'],['cerca','Cerca'],['todas','Todas']],'valor')}<div id="gxops"></div></section>
-    <section class="gx-sec"><h2><span class="gx-ic v">📖</span>Cómo leerlo</h2><div class="gx-card gx-help">
+    ${gxTopics('precios',[
+      ['ops','💲 Oportunidades',`<p class="gx-hint">Ordenadas por valor. Toca una para ver el partido.</p>${gxSeg('st',[['valor','Con valor'],['cerca','Cerca'],['todas','Todas']],'valor')}<div id="gxops"></div>`],
+      ['mis',`📌 Mis picks${PK.length?' · '+PK.length:''}`,pk?`<p class="gx-hint">¿Todavía hay una casa que pague lo mínimo?</p>${pk}`:'<div class="gx-card gx-empty"><b>Sin picks pendientes</b><span>Cuando registres uno aparece aquí.</span></div>'],
+      ['ayuda','📖 Cómo leerlo',`<div class="gx-card gx-help">
       <div><b style="color:#5ac8fa">Precio justo</b><span>Pinnacle sin su margen. En fútbol se incluye el empate.</span></div>
       <div><b style="color:#30d158">EV</b><span>Cuánto rinde por cada 100 a largo plazo a la cuota de esa casa.</span></div>
       <div><b style="color:#ffd60a">Mínimo</b><span>Si la cuota baja de ahí, ya no conviene.</span></div>
       <div><b style="color:#ff453a">En contra</b><span>Pinnacle movió 2 pp o más contra esa selección.</span></div>
-      <p>Casas a más de 12 pp del justo se ignoran: casi siempre es un dato cruzado.</p></div></section>`;
+      <p>Casas a más de 12 pp del justo se ignoran: casi siempre es un dato cruzado.</p></div>`]],'ops')}`;
   const draw=(k,lim=6)=>{ const A=ops.filter(o=>k==='todas'||o.status===k), L=A.slice(0,lim), box=document.getElementById('gxops');
     box.innerHTML=L.map(card).join('')+(A.length>lim?`<button type="button" class="gx-btn" id="gxmore">Ver ${Math.min(6,A.length-lim)} más · quedan ${A.length-lim}</button>`:'');
     const mb=document.getElementById('gxmore'); if(mb) mb.onclick=()=>draw(k,lim+6);
@@ -1109,20 +1128,20 @@ async function viewConfianza(){
   el.innerHTML=`<section class="gx-card gx-verdict ${sep?'ok':'wait'}"><span class="gx-ring" style="--v:${sep?100:40};--c:${sep?'#30d158':'#ffd60a'}"><b>${sep?'✓':'…'}</b></span>
       <div><small>Estado</small><b>${sep?'Los grupos se distinguen':'En validación · todavía no filtra picks'}</b>
       <span>${sep?'La confianza alta rinde mejor que la media fuera de muestra.':`Confianza alta ${gxSign(ga.acierto_vs_esperado)} pp vs esperado; media ${gxSign(gm.acierto_vs_esperado)} pp. Los intervalos se cruzan: aún no hay evidencia de que el puntaje ayude.`}</span></div></section>
-    <section class="gx-sec"><h2><span class="gx-ic b">🧮</span>Cómo se calcula</h2><p>Siete componentes con pesos fijados antes de ver resultados.</p>
-      <div class="gx-card"><div class="gx-stack">${Object.entries(b.pesos).map(([k,x])=>`<i style="flex:${x};background:${(GX_COMP[k]||['#888'])[0]}"></i>`).join('')}</div>
-      <div class="gx-legend">${Object.entries(b.pesos).map(([k,x])=>`<div><span class="gx-dot" style="background:${(GX_COMP[k]||['#888'])[0]}"></span>${esc((GX_COMP[k]||[0,k])[1])}<b class="m">${Math.round(100*x/tot)}</b></div>`).join('')}</div>
-      <div class="gx-buckets"><span class="g">Alta ≥ 70</span><span class="a">Media 45–69</span><span class="r">Baja &lt; 45</span></div></div></section>
-    <section class="gx-sec"><h2><span class="gx-ic g">🟢</span>En vivo</h2><p>Puntajes guardados antes de que empiece cada partido.</p>
-      ${v.n?`<div class="gx-grid">${grp('Confianza alta','#30d158',(v.por_grupo||{}).alta)}${grp('Confianza media','#ffd60a',(v.por_grupo||{}).media)}${grp('Confianza baja','#ff453a',(v.por_grupo||{}).baja)}</div>`
-        :`<div class="gx-card gx-empty"><b>Recién empieza</b><span>Cada partido calificado se suma aquí. Con unas semanas habrá muestra para comparar.</span></div>`}</section>
-    <section class="gx-sec"><h2><span class="gx-ic v">🕰️</span>Histórico</h2><p>${(r.n||0).toLocaleString('es-MX')} apuestas reconstruidas · decisión 3 h antes del inicio.</p>
-      ${gxSeg('h',[['conf','Por confianza'],['valor','Por valor'],['mov','Por movimiento']],'conf')}<div id="gxh" class="gx-grid"></div></section>
-    <section class="gx-sec"><h2><span class="gx-ic a">📖</span>Glosario</h2><div class="gx-card gx-help">
-      <div><b style="color:#5ac8fa">Intervalo 95 %</b><span>La barra de color. Si cruza el 0, la diferencia no está comprobada.</span></div>
-      <div><b style="color:#30d158">CLV</b><span>Cuánto mejor fue nuestro precio que el cierre de Pinnacle.</span></div>
-      <div><b style="color:#bf5af2">Brier · Log loss</b><span>Error de las probabilidades. Más bajo es mejor.</span></div>
-      <div><b style="color:#ffd60a">Regla</b><span>${esc(b.regla||'')}</span></div>
-      <p>${esc(r.nota||'Reconstrucción parcial: alineaciones e historial en valor neutral.')}</p></div></section>`;
+    ${gxTopics('confianza',[
+      ['hist','🕰️ Histórico',`<p class="gx-hint">${(r.n||0).toLocaleString('es-MX')} apuestas reconstruidas · decisión 3 h antes del inicio.</p>
+        ${gxSeg('h',[['conf','Por confianza'],['valor','Por valor'],['mov','Por movimiento']],'conf')}<div id="gxh" class="gx-grid"></div>`],
+      ['vivo','🟢 En vivo',`<p class="gx-hint">Puntajes guardados antes de que empiece cada partido.</p>${v.n?`<div class="gx-grid">${grp('Confianza alta','#30d158',(v.por_grupo||{}).alta)}${grp('Confianza media','#ffd60a',(v.por_grupo||{}).media)}${grp('Confianza baja','#ff453a',(v.por_grupo||{}).baja)}</div>`
+        :`<div class="gx-card gx-empty"><b>Recién empieza</b><span>Cada partido calificado se suma aquí. Con unas semanas habrá muestra para comparar.</span></div>`}`],
+      ['calc','🧮 Cómo se calcula',`<p class="gx-hint">Siete componentes con pesos fijados antes de ver resultados.</p>
+        <div class="gx-card"><div class="gx-stack">${Object.entries(b.pesos).map(([k,x])=>`<i style="flex:${x};background:${(GX_COMP[k]||['#888'])[0]}"></i>`).join('')}</div>
+        <div class="gx-legend">${Object.entries(b.pesos).map(([k,x])=>`<div><span class="gx-dot" style="background:${(GX_COMP[k]||['#888'])[0]}"></span>${esc((GX_COMP[k]||[0,k])[1])}<b class="m">${Math.round(100*x/tot)}</b></div>`).join('')}</div>
+        <div class="gx-buckets"><span class="g">Alta ≥ 70</span><span class="a">Media 45–69</span><span class="r">Baja &lt; 45</span></div></div>`],
+      ['glos','📖 Glosario',`<div class="gx-card gx-help">
+        <div><b style="color:#5ac8fa">Intervalo 95 %</b><span>La barra de color. Si cruza el 0, la diferencia no está comprobada.</span></div>
+        <div><b style="color:#30d158">CLV</b><span>Cuánto mejor fue nuestro precio que el cierre de Pinnacle.</span></div>
+        <div><b style="color:#bf5af2">Brier · Log loss</b><span>Error de las probabilidades. Más bajo es mejor.</span></div>
+        <div><b style="color:#ffd60a">Regla</b><span>${esc(b.regla||'')}</span></div>
+        <p>${esc(r.nota||'Reconstrucción parcial: alineaciones e historial en valor neutral.')}</p></div>`]],'hist')}`;
   const draw=k=>{ document.getElementById('gxh').innerHTML=sets[k](); }; draw('conf'); gxWire(el,'h',draw);
 }
