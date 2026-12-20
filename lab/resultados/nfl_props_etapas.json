@@ -1,0 +1,35 @@
+{
+ "receptions": {
+  "n_test": 6905,
+  "mae_m1": 1.31,
+  "mae_m2": 1.309,
+  "mejora_pct": 0.07,
+  "ic95": [
+   -0.0027,
+   0.0046
+  ],
+  "aceptado": false
+ },
+ "receiving_yards": {
+  "n_test": 6905,
+  "mae_m1": 17.46,
+  "mae_m2": 17.384,
+  "mejora_pct": 0.43,
+  "ic95": [
+   0.0242,
+   0.1293
+  ],
+  "aceptado": false
+ },
+ "rushing_yards": {
+  "n_test": 2783,
+  "mae_m1": 18.858,
+  "mae_m2": 18.96,
+  "mejora_pct": -0.54,
+  "ic95": [
+   -0.1835,
+   -0.0121
+  ],
+  "aceptado": false
+ }
+}

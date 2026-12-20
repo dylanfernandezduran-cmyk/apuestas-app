@@ -100,3 +100,15 @@ Mejora de M2 sobre M1: −0.04 % (IC 95 % −0.0048 a +0.0031). Criterio fijado 
 - Histórico al cierre de Pinnacle (`server/sistemas.py`, 2,812 partidos): +3.2 % de ROI (z 1.65); 1.6–2.2: +1.9 %; < 1.6: +1.3 %. El favorito local, en cambio, −1.3 % en 5,230.
 
 **Decisión:** no se bloquea al visitante favorito: la historia grande no respalda castigarlo. Tampoco se premia: +3.2 % al cierre no pasa la validación del motor de sistemas en la prueba (queda como TENDENCIA). Se revisa de nuevo con 60+ picks propios.
+
+### 6. NFL · props por etapas — `lab/nfl_props_etapas.py` — ❌ NO ACEPTADO
+
+nflverse `stats_player_week` 2023→2026; cada jugador-semana se predice sólo con semanas previas de la misma temporada. Prueba: 2025 y 2026.
+
+| Estadística | n prueba | MAE promedio (M1) | MAE etapas (M2) | Mejora | IC 95 % |
+|---|---|---|---|---|---|
+| Recepciones | 6,905 | 1.310 | 1.309 | +0.07 % | −0.003 a +0.005 |
+| Yardas por recepción | 6,905 | 17.46 | 17.38 | +0.43 % | +0.02 a +0.13 |
+| Yardas por tierra | 2,783 | 18.86 | 18.96 | −0.54 % | −0.18 a −0.01 |
+
+Criterio fijado antes: ≥ 3 % de mejora con IC sin cruzar 0. **Decisión:** el modelo por etapas (volumen del equipo × participación × eficiencia) no se integra: con los mismos datos, casi no cambia la precisión del promedio encogido que ya usa la app. Sin líneas históricas de props gratis, esto mide precisión, no valor contra el mercado; eso sigue midiéndose en vivo contra Pinnacle (`pm_preds`).
