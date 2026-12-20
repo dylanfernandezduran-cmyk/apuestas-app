@@ -146,6 +146,7 @@ async def main_():
         await get("/api/live")
         await get("/api/lineas")
         await get("/api/lineas?hours=36")
+        await get("/api/proveedores")       # al final: resume las consultas reales de toda la corrida
     try:
         from server import alertas as ALR
         print(f"alertas enviadas: {ALR.send()}")

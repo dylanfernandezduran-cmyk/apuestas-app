@@ -181,6 +181,7 @@ async function route(){
     if(h[0]==='partidos'&&typeof viewPartidos==='function'){ setNav('picks'); return await viewPartidos(h[1],h[2]); }
     if(h[0]==='retos'&&typeof viewRetos==='function'){ setNav('retos'); return await viewRetos(); }
     if(h[0]==='alertas'&&typeof viewAlertas==='function'){ setNav('picks'); return await viewAlertas(); }
+    if(h[0]==='fuentes'&&typeof viewFuentes==='function'){ setNav('rendimiento'); return await viewFuentes(); }
     if(h[0]==='errores'&&typeof viewErrores==='function'){ setNav('rendimiento'); return await viewErrores(); }
     if((h[0]==='movimientos'||h[0]==='parlays')&&typeof viewMovimientos==='function'){ setNav('movimientos'); return await viewMovimientos(h[0]==='parlays'?null:h[1], h[2]); }
     if(h[0]==='rendimiento'&&typeof viewRendimiento==='function'){ setNav('rendimiento'); return await viewRendimiento(); }

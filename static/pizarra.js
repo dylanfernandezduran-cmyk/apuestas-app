@@ -231,6 +231,7 @@ function viewCuenta(){
     <a class="pz-tr" href="#/retos"><span>🎯 Parlay del día y 🪜 reto escalera</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/alertas"><span>🔔 Avisos en tu celular</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/errores"><span>🔬 Por qué se perdió cada pick</span><span class="m">›</span></a>
+    <a class="pz-tr" href="#/fuentes"><span>📡 Fuentes de datos y APIs</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/ia"><span>🤖 Pregúntale a la IA</span><span class="m">›</span></a>
     <a class="pz-tr" href="#/info"><span>📘 Cómo funciona NRNM</span><span class="m">›</span></a></div>`;
   const upd=()=>{ const bk=+document.getElementById('bk').value||0, pc=+document.getElementById('bp').value||1, u=bk*pc/100, f=v=>bk?'$'+Math.round(v).toLocaleString('es-MX'):'—';
@@ -712,3 +713,38 @@ setTimeout(()=>{ if(typeof pzBellDot==='function') pzBellDot(); }, 3500);
 (function(){ let y=window.scrollY, t=null;
   window.addEventListener('scroll',()=>{ const n=window.scrollY; if(Math.abs(n-y)<6) return;
     document.body.classList.toggle('pz-down', n>y && n>120); y=n; clearTimeout(t); t=setTimeout(()=>document.body.classList.remove('pz-down'),1200); },{passive:true}); })();
+// ---------- Fuentes de datos: panel de proveedores (sólo lectura; las llaves nunca llegan a la app)
+const PZ_PST={ok:['pos','● Activo'],tope:['pos','● Activo · tope del día'],error:['neg','● Con error'],viejo:['neg','● Sin respuesta reciente'],sin_datos:['mut','○ Sin datos'],sin_llave:['mut','○ Sin llave'],no_conectado:['mut','○ No conectado']};
+const pzAgo=ts=>{ if(!ts) return '—'; const m=Math.round((Date.now()/1000-ts)/60); return m<1?'ahora':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`; };
+async function viewFuentes(){
+  $app.innerHTML=`<div class="pz"><header class="pz-ph pz-row0"><h1>Fuentes de datos</h1><a class="m" href="#/rendimiento">RÉCORD ›</a></header>
+    <p class="pz-lead">De dónde salen las cuotas y los datos, si están respondiendo, cuánto cupo gratis se usa y si dos fuentes independientes dicen lo mismo.</p>
+    <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
+  const b=await v4get('/api/proveedores',120000).catch(()=>null); if(!location.hash.startsWith('#/fuentes')) return;
+  const el=document.getElementById('pzl');
+  if(!b){ el.innerHTML='<div class="pz-empty">Todavía no hay estado publicado de las fuentes. Aparece en la siguiente actualización.</div>'; return; }
+  const use=u=>{ if(!u) return ''; if(u.cap_month!=null){ const pct=Math.min(100,Math.round(100*u.used_month/u.free_month));
+      return `<div class="pz-tr"><span>Consumo del mes</span><span class="m">${u.used_month} / ${u.free_month} gratis · hoy ${u.used_day}/${u.cap_day}</span></div><span class="pz-bar"><i class="${pct>=90?'neg':'pos'}" style="width:${pct}%"></i></span>`; }
+    if(u.cap_run!=null) return `<div class="pz-tr"><span>Consultas en la última corrida</span><span class="m">${u.used_run} / ${u.cap_run} (tope propio)</span></div>`; return ''; };
+  const prov=p=>{ const s=PZ_PST[p.state]||['mut',p.state];
+    return `<section class="pz-info"><div class="pz-sec"><span><b>${esc(p.name)}</b> <small class="m mut">${esc(p.kind)}</small></span><span class="m ${s[0]}">${s[1]}</span></div>
+      <p class="pz-foot">${esc(p.gives)}</p>
+      <div class="pz-tr"><span>Última respuesta</span><span class="m">${pzAgo(p.last_ok)}</span></div>
+      ${p.last_err?`<div class="pz-tr"><span>Último error</span><span class="m neg">${esc(p.last_err)} · ${pzAgo(p.last_err_ts)}</span></div>`:''}
+      ${use(p.usage)}
+      ${p.key_name?`<div class="pz-tr"><span>Llave</span><span class="m ${p.key_ok?'pos':'mut'}">${p.key_ok?'✓ configurada':'✕ falta'} · ${esc(p.key_name)}</span></div>`:''}
+      <p class="pz-foot">${esc(p.note)}<br>Plan: ${esc(p.limit)}. ${esc(p.rights)}</p></section>`; };
+  const cv=b.coverage||[], cx=b.cross||{};
+  el.innerHTML=`<section class="pz-stats"><div><b class="m ${b.odds_sources_active>=3?'pos':''}">${b.odds_sources_active}/3</b><small class="m">FUENTES DE CUOTAS ACTIVAS</small></div>
+      <div><b class="m ${cx.agree_pct>=95?'pos':cx.agree_pct!=null?'neg':''}">${cx.agree_pct==null?'—':cx.agree_pct+'%'}</b><small class="m">COINCIDEN ENTRE FUENTES</small></div>
+      <div><b class="m">${cv.reduce((a,x)=>a+x.games,0)}</b><small class="m">PARTIDOS CON CUOTAS (36 H)</small></div></section>
+    ${(b.providers||[]).map(prov).join('')}
+    <div class="pz-sec"><span>🔁 Cruce entre fuentes</span><span class="m">${cx.pairs||0} PRECIOS COMPARADOS</span></div>
+    <p class="pz-foot">Misma casa y mismo resultado, leído por dos fuentes independientes a la misma hora (OddsPapi contra Pinnacle directo y Action Network). Si difieren más de 2 puntos, una de las dos tiene una cuota vieja o rota.</p>
+    ${(cx.items||[]).length?cx.items.map(x=>`<div class="pz-tr"><span>${esc(x.game)} · ${esc(pzBook(x.book))} · ${esc(PZ_SIDE3[x.side]||x.side)}</span><span class="m neg">${x.oddspapi.toFixed(2)} vs ${x.ours.toFixed(2)} · ${x.diff_pp>0?'+':''}${x.diff_pp} pp</span></div>`).join('')
+      :`<div class="pz-empty">${cx.pairs?'Todas las cuotas comparadas coinciden.':'Todavía no hay partidos leídos por dos fuentes a la vez.'}</div>`}
+    <div class="pz-sec"><span>📊 Cobertura por liga</span><span class="m">PINNACLE · CASAS EE. UU.</span></div>
+    ${cv.map(x=>`<div class="pz-tr"><span>${esc(x.league.toUpperCase())} <small class="m mut">${x.games} partidos</small></span><span class="m">${x.pin}/${x.games} · ${x.an}/${x.games}${x.no_fair?` <small class="neg">· ${x.no_fair} sin precio justo</small>`:''}</span></div>`).join('')||'<div class="pz-empty">Sin partidos con cuotas en las últimas 36 h.</div>'}
+    ${(b.others||[]).length?`<div class="pz-sec"><span>Otras fuentes (información)</span></div>${b.others.map(o=>`<div class="pz-tr"><span>${esc(o.name)}</span><span class="m ${o.fail&&!o.ok?'neg':'pos'}">${o.ok} ok${o.fail?' · '+o.fail+' fallas':''} · ${pzAgo(o.last_ok)}</span></div>`).join('')}`:''}
+    <p class="pz-foot">🔒 ${esc(b.note||'')} Actualizado ${pzAgo(b.updated)}.</p>`;
+}
