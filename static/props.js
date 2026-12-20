@@ -136,6 +136,7 @@ function pDraw(){
     <section class="ds pp-fil"><div class="pp-cap">Últimos juegos</div>${seg([[5,'5'],[10,'10'],[20,'20']],N,'n')}${mkchips}<div class="pp-cap">Lado</div>${seg([['over','Más'],['under','Menos']],side,'sd')}${modeSeg?`<div class="pp-cap">Línea del gráfico</div>${modeSeg}`:''}</section>
     <section class="ds pp-main"><h3 class="dh"><span class="ttl2">${esc(d.label)}</span><span class="dr">${L.ref?tag2('REFERENCIA','mod'):L.value==null?tag2('SIN LÍNEA'):tag2('DRAFTKINGS','mod')}</span></h3><div class="db">${lcard}${chart}
       <div class="pp-leg"><span><i style="background:${PGR}"></i>Cumplió</span><span><i style="background:${DC.pk}"></i>Falló</span>${PDET.mode==='hist'?'<span><i class="pp-lt"></i>Línea del juego</span>':'<span><i class="pp-ld2"></i>Línea</span>'}</div></div></section>
+    ${pLectura(d)}
     <section class="ds"><h3 class="dh"><span class="ttl2">Juegos recientes</span></h3><div class="db"><div class="pp-gh"><span>Juego</span><span>Real</span><span>Línea</span><span></span></div>${rowsL||'<div class="pp-ld">Sin juegos.</div>'}${hasHist?'':'<div class="pp-note">La línea mostrada por juego es la de hoy: las líneas históricas de DraftKings no están disponibles para este prop.</div>'}</div></section>
     <div class="fine ctr">Datos de DraftKings vía ESPN y bitácora real del jugador. Estimaciones informativas, no recomendaciones de apuesta.</div>`;
 }
@@ -147,3 +148,17 @@ document.addEventListener('click',async e=>{
   else if(md){ PDET.mode=md.dataset.md; pDraw(); }
   else if(mk){ location.hash=`#/prop/${encodeURIComponent(C.league)}/${encodeURIComponent(C.eid)}/${encodeURIComponent(C.aid)}/${mk.dataset.mk}`; }
 });
+
+// Lectura del prop: últimos 5/10/20, contra el rival de hoy, minutos, modelo y DraftKings sin margen, y si Pinnacle lo confirma
+function pLectura(d){
+  const L=d.lectura; if(!L) return '';
+  const w=L.windows||{}, ln=(d.line||{}).value;
+  const cell=(n)=>{ const x=w[n]; if(!x) return ''; return `<div><small>Últimos ${x.n}</small><b class="mono ${x.pct==null?'':x.pct>=60?'pos':x.pct<=40?'neg':''}">${x.pct==null?'—':x.pct+'%'}</b><small class="mono">prom ${x.avg} · med ${x.med}</small></div>`; };
+  const vo=L.vs_opp, mi=L.minutes, mo=L.model, mk=L.market;
+  return `<section class="ds"><h3 class="dh"><span class="ttl2">Lectura del prop</span>${L.pick?'<span class="dr">'+tag2('CON VALOR','mod')+'</span>':''}</h3><div class="db">
+    ${ln!=null?`<div class="pp-lc2">${cell(5)}${cell(10)}${cell(20)}</div>`:''}
+    ${vo&&vo.n?`<div class="pp-note">Contra ${esc(vo.opp)}: ${vo.games.map(g=>pNum(g.value)).join(' · ')} (prom ${vo.avg})</div>`:vo?`<div class="pp-note">Sin juegos recientes contra ${esc(vo.opp)}.</div>`:''}
+    ${mi?`<div class="pp-note">Minutos: ${mi.l5} (últimos 5) vs ${mi.l20} (últimos 20)${Math.abs(mi.diff)>=3?` · <b>${mi.diff>0?'al alza':'a la baja'}</b>`:''}</div>`:''}
+    ${mo&&mo.p_over!=null?`<div class="pp-note">Modelo: proyección ${mo.mu!=null?pNum(Math.round(mo.mu*10)/10):'—'} · ${Math.round(mo.p_over*100)}% Más${mk?` · DraftKings sin margen ${Math.round(mk.p_over*100)}%`:''}</div>`:''}
+    <ul class="pz-rp-l">${(L.text||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></section>`;
+}

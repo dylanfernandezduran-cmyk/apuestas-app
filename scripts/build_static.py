@@ -141,6 +141,7 @@ async def main_():
         await get("/api/mas_casas")
         await get("/api/cuotas_ext")
         await get("/api/sistemas")
+        await get("/api/rachas")
         await get("/api/sistemas/datos?sport=nfl")
         await get("/api/sistemas/datos?sport=futbol")
         await get("/api/esquinas")

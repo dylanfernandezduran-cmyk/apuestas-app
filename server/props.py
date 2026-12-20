@@ -426,7 +426,99 @@ async def player_prop(league, eid, aid, key, hist=10):
     order = {k: i for i, k in enumerate(STATS[fam])}
     mk.sort(key=lambda m: order.get(m["key"], 99))
     line = prop["line"] if prop else (ref["line"] if ref else None)
-    return dict(info=info, key=key, label=STATS[fam][key][0], family=fam,
+    try: lec = await lectura(league, eid, aid, key, info, log, vals, line, prop)
+    except Exception: lec = None
+    return dict(info=info, key=key, label=STATS[fam][key][0], family=fam, lectura=lec,
                 line=dict(value=line, open=(prop or {}).get("open"), over=(prop or {}).get("over"), under=(prop or {}).get("under"), kind=(prop or {}).get("kind", "ou"),
                           ref=prop is None, ref_avg=(ref or {}).get("avg"), ref_n=(ref or {}).get("n"), updated=(prop or {}).get("updated"), src="DraftKings (vía ESPN)" if prop else None),
                 games=games, markets=mk, hist_n=(hist if prop and prop['kind']=='ou' else 0), ts=time.time())
+
+
+# ------------------------------------------------------------------ lectura del prop: cruza ventanas, rival, minutos, modelo y mercado
+def _nv_over(over, under):
+    def d(a):
+        if a is None: return None
+        a = float(a); return 1 + a / 100 if a >= 100 else 1 + 100 / -a if a <= -100 else None
+    do, du = d(over), d(under)
+    if not do or not du: return None
+    po, pu = 1 / do, 1 / du
+    return po / (po + pu)
+
+
+def _win(vals, line, n):
+    xs = [v for v in vals[:n] if v is not None]
+    if not xs: return None
+    srt = sorted(xs); med = srt[len(srt) // 2] if len(srt) % 2 else (srt[len(srt) // 2 - 1] + srt[len(srt) // 2]) / 2
+    hit = None if line is None else sum(1 for v in xs if v > line)
+    push = None if line is None else sum(1 for v in xs if v == line)
+    return dict(n=len(xs), avg=round(sum(xs) / len(xs), 1), med=med, hit=hit, push=push,
+                pct=None if line is None or len(xs) - push == 0 else round(100 * hit / (len(xs) - push)))
+
+
+async def lectura(league, eid, aid, key, info, log, vals, line, prop):
+    """Lectura del prop con datos reales. No convierte el modelo en pick: el valor real sólo cuenta si Pinnacle lo confirma
+    (eso lo hace el módulo de props con valor, que se cita si ya registró este prop)."""
+    fam = LEAGUES[league]["family"]
+    out = dict(windows={n: _win(vals, line, n) for n in (5, 10, 20)})
+    # rival de hoy
+    opp = None
+    try:
+        from . import data
+        gs = await data.list_games(league); gs = gs[0] if isinstance(gs, tuple) else gs
+        g = next((x for x in gs or [] if str(x.get("id")) == str(eid)), None)
+        if g:
+            my = ((info or {}).get("team") or {}).get("abbr")
+            opp = (g["away"] if (g["home"].get("abbr") == my) else g["home"]).get("abbr")
+    except Exception:
+        opp = None
+    if opp:
+        vs = [(gl, v) for gl, v in zip(log, vals) if v is not None and gl.get("opp") == opp]
+        out["vs_opp"] = dict(opp=opp, n=len(vs), avg=round(sum(v for _, v in vs) / len(vs), 1) if vs else None,
+                             hit=None if line is None else sum(1 for _, v in vs if v > line),
+                             games=[dict(date=gl.get("date"), value=v) for gl, v in vs[:5]])
+    # minutos (básquetbol): tendencia de los últimos 5 contra los últimos 20
+    if fam == "basketball":
+        mins = [_f(gl["s"].get("minutes")) for gl in log[:20]]
+        mins = [m for m in mins if m is not None]
+        if len(mins) >= 5:
+            m5, m20 = sum(mins[:5]) / 5, sum(mins) / len(mins)
+            out["minutes"] = dict(l5=round(m5, 1), l20=round(m20, 1), diff=round(m5 - m20, 1))
+    # modelo por jugador y mercado (DraftKings sin margen)
+    try:
+        from . import playermodel as PM
+        mdl = await PM.model_for(league, aid, key, line) if line is not None else None
+    except Exception:
+        mdl = None
+    if mdl: out["model"] = dict(mu=mdl.get("mu"), p_over=mdl.get("p_over"))
+    nv = _nv_over((prop or {}).get("over"), (prop or {}).get("under")) if prop and prop.get("kind") == "ou" else None
+    if nv is not None: out["market"] = dict(p_over=round(nv, 4), src="DraftKings sin margen")
+    # ¿ya hay un prop con valor registrado (contra Pinnacle) para este jugador y estadística?
+    try:
+        from . import history
+        with history._lock:
+            c = history._open()
+            r = c.execute("SELECT side, line, price, book, ev, p_pin FROM prop_picks WHERE league=? AND eid=? AND aid=? AND key=? "
+                          "AND status='PENDIENTE' ORDER BY ev DESC LIMIT 1", (league, str(eid), str(aid), key)).fetchone()
+        if r: out["pick"] = dict(side=r[0], line=r[1], price=r[2], book=r[3], ev=r[4], p_pin=r[5])
+    except Exception:
+        pass
+    # texto: cruce de todo lo anterior
+    txt, w5, w20 = [], out["windows"].get(5), out["windows"].get(20)
+    if line is not None and w5 and w20 and w5["pct"] is not None and w20["pct"] is not None:
+        txt.append(f"Superó {line} en {w5['hit']} de los últimos {w5['n']} y en {w20['hit']} de {w20['n']} ({w20['pct']}%).")
+        if abs(w5["pct"] - w20["pct"]) >= 30: txt.append("Los últimos 5 son muy distintos a los últimos 20: con 5 juegos pesa mucho la suerte.")
+    if out.get("vs_opp") and out["vs_opp"]["n"]:
+        vo = out["vs_opp"]; txt.append(f"Contra {vo['opp']}: {vo['n']} juegos recientes, promedio {vo['avg']}" + (f" ({vo['hit']} arriba de {line})." if line is not None else "."))
+    if out.get("minutes") and abs(out["minutes"]["diff"]) >= 3:
+        m = out["minutes"]; txt.append(f"Minutos {'al alza' if m['diff'] > 0 else 'a la baja'}: {m['l5']} en los últimos 5 contra {m['l20']} en 20.")
+    if out.get("model") and out["model"].get("p_over") is not None and out.get("market"):
+        dpp = round(100 * (out["model"]["p_over"] - out["market"]["p_over"]), 1)
+        txt.append(f"Modelo: {round(100 * out['model']['p_over'])}% de que pase la línea; DraftKings sin margen: {round(100 * out['market']['p_over'])}% "
+                   f"({'+' if dpp > 0 else ''}{dpp} pp).")
+    if out.get("pick"):
+        pk = out["pick"]; txt.append(f"✅ Prop con valor ya registrado contra Pinnacle: {'Más' if pk['side'] == 'over' else 'Menos'} de {pk['line']} "
+                                     f"a {pk['price']} en {pk['book']} (EV {pk['ev']:+.1f}%).")
+    else:
+        txt.append("Sin confirmación de Pinnacle: es información, no un pick. En el récord, el valor que sale sólo del modelo no ha ganado.")
+    out["text"] = txt
+    return out
