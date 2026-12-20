@@ -1460,3 +1460,15 @@ body.pzui header.v4hd{z-index:40}
 .pz-cc>span:nth-child(2){text-align:right}
 .pz-cc>span:nth-child(3){grid-column:1/-1;font-size:11.5px;color:var(--pz-mut,#8a8a8a)}
 .pz-cc small{color:var(--pz-mut,#8a8a8a)}
+
+/* Reporte NRNM */
+.pz-rp-v{display:flex;align-items:center;gap:10px;margin:8px 0 10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.pz-rp-v b{font-family:Unbounded,sans-serif;font-size:13px;letter-spacing:.04em;padding:4px 9px;border-radius:999px;background:#2a2a2a;color:#ddd;white-space:nowrap}
+.pz-rp-v.ok b{background:#d4ff3f;color:#111}.pz-rp-v.wait b{background:#ffb648;color:#111}
+.pz-rp-v span{font-size:13.5px;font-weight:600;line-height:1.3}
+.pz-rp-lead{font-size:14.5px;font-weight:600;line-height:1.45;margin:6px 0}
+.pz-rp-p{font-size:13.5px;line-height:1.5;color:var(--pz-mut,#b5b5b5);margin:8px 0}
+.pz-rp-o{display:grid;gap:3px;padding:10px 0;border-top:1px solid rgba(255,255,255,.07);font-size:13px}
+.pz-rp-o>span:first-child{font-size:10.5px;letter-spacing:.08em}
+.pz-rp-l{margin:8px 0;padding-left:18px;font-size:12.5px;line-height:1.45}
+.pz-rp-l li{margin:4px 0}.pz-rp-l li.pos::marker{color:#d4ff3f}.pz-rp-l li.neg::marker{color:#ff6b6b}

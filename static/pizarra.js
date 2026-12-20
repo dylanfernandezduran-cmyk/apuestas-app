@@ -436,11 +436,29 @@ if(typeof detailSections==='function' && !window.__pzDS){
     const mb = window.__pzMB ? window.__pzMB(d) : '';
     let info=''; try{ info=pzIntel(d); }catch(e){ info=''; }
     let pv=''; try{ pv=pzPrevia(d); }catch(e){ pv=''; }
+    let rp=''; try{ rp=pzReporte(d); }catch(e){ rp=''; }
     let ex=''; try{ ex=pzExtra(d); }catch(e){ ex=''; }
     setTimeout(()=>pzMasCasas(d), 0);
     setTimeout(()=>pzCC(d), 0);
     setTimeout(()=>pzPM(d), 0);
-    return top + pv + '<div id="pzmc"></div><div id="pzcc"></div><div id="pzpm"></div>' + info + ex + mb + window.__pzDS(d); };
+    return top + rp + pv + '<div id="pzmc"></div><div id="pzcc"></div><div id="pzpm"></div>' + info + ex + mb + window.__pzDS(d); };
+}
+// ---------- Reporte NRNM: motor de decisión (precio vs Pinnacle + filtros probados + historial real) -> APOSTAR / ESPERAR / PASS
+function pzReporte(d){
+  const r=d.reporte; if(!r) return '';
+  const t=r.texto||{}, col={APOSTAR:'ok',ESPERAR:'wait',PASS:'pass'}[r.verdict]||'pass';
+  const seg=s=> s?`<small class="m">${esc(s.record)} · ${s.units>0?'+':''}${s.units}u · ${esc(s.estado)}</small>`:'';
+  const opt=(o,k)=> o?`<div class="pz-rp-o"><span class="m">${k}</span><b>${esc(o.label)}</b>
+      <span class="m">${o.price!=null?pzAm(o.price):''}${o.book?' · '+esc(o.book):''} · valor vs Pinnacle ${o.ev_pin!=null?(o.ev_pin>0?'+':'')+o.ev_pin.toFixed(1)+'%':'—'}</span>
+      <span class="m">Prob. justa ${pzPc(o.p_nv)} · cuota justa ${pzAm(o.fair)} · <b>entra desde ${pzAm(o.min_price)} (${o.min_dec||'—'})</b></span>${seg(o.segment)}</div>`:'';
+  const li=(a,cls)=>(a||[]).map(x=>`<li class="${cls}">${esc(x)}</li>`).join('');
+  return `<section class="pz-info pz-rp"><div class="pz-k m">🧠 REPORTE NRNM</div>
+    <div class="pz-rp-v ${col}"><b>${esc(r.verdict)}</b><span>${esc((r.title||'').replace(/^[A-Z]+: /,''))}</span></div>
+    ${t.lead?`<p class="pz-rp-lead">${esc(t.lead)}</p>`:''}${(t.paragraphs||[]).map(p=>`<p class="pz-rp-p">${esc(p)}</p>`).join('')}
+    ${opt(r.best,'MEJOR OPCIÓN')}${opt(r.alternative,'ALTERNATIVA')}${opt(r.best_prop,'MEJOR PROP')}
+    ${(r.pro||[]).length||(r.con||[]).length?`<ul class="pz-rp-l">${li(r.pro,'pos')}${li(r.con,'neg')}</ul>`:''}
+    ${(r.avoid||[]).length?`<div class="pz-sec"><span>🚫 Evitar</span></div>${r.avoid.map(a=>`<div class="pz-tr"><span>${esc(a.label)} <small class="m">${pzAm(a.price)}</small></span><span class="m">${esc(a.why)}</span></div>`).join('')}`:''}
+    <details class="pz-inc"><summary class="pz-sec"><span>¿Cómo se decide?</span><span class="m">›</span></summary><p class="pz-foot">${esc(r.method||'')} «Entra desde» es la cuota mínima a la que esa opción tendría el valor exigido: compárala con tu casa.</p></details></section>`;
 }
 // ---------- Previa: estadio, clima, cómo llega, historial, promedios, estilo y duelos clave
 const PZ_RES={W:['G','pos'],L:['P','neg'],D:['E','']};
