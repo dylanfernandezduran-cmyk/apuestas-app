@@ -127,7 +127,7 @@ def _main_options(out):
         if c.get("blocked"): fails.append(str(c.get("blocked")))
         seg = seg_view(("main", _fam(lg), c["market"].lower(), "valor"))
         mn_am, mn_dec = min_price(c.get("p_nv"), need)
-        opts.append(dict(kind="principal", label=c.get("label"), market=MK_ES.get(c["market"], c["market"]), price=c.get("price"),
+        opts.append(dict(kind="principal", label=c.get("label"), market=MK_ES.get(c["market"], c["market"]), side=c.get("side"), price=c.get("price"),
                          book=c.get("book"), p_nv=c.get("p_nv"), p_model=c.get("p_final"), ev_pin=evp, need=need,
                          fair=dec_am(1 / c["p_nv"]) if c.get("p_nv") else None, min_price=mn_am, min_dec=mn_dec,
                          probable=probable, market_against=mkt_against, fails=fails, segment=seg,
@@ -165,6 +165,42 @@ def _recorded_options(league, eid):
     return opts
 
 
+# ------------------------------------------------------------------ casas de México (OddsPapi)
+MX_FRESH_H = 6          # una foto de OddsPapi de hace más de 6 h ya no basta para decir APOSTAR (sólo ESPERAR / confirmar)
+MX_SIDE = {"home": "home", "away": "away", "draw": "draw"}
+
+
+def _mx_layer(out, main, now=None):
+    """Para Ganador (1X2) de fútbol: mejor momio entre casas usables desde México según la foto diaria de OddsPapi,
+    contra el MISMO precio justo de Pinnacle de la opción. Devuelve dict con la foto (o None) y marca cada opción con `mx`."""
+    g = out.get("game") or {}
+    if g.get("league") not in SOCCER: return None
+    try:
+        from . import mascasas as MC
+        snap = MC.snapshot(g.get("league"), g.get("id"), now=now)
+    except Exception:
+        snap = None
+    if not snap: return None
+    books, ts = snap
+    best = MC.best_mx(books)
+    fair_op = MC.fair(books)
+    now = now or time.time()
+    age_h = round((now - ts) / 3600, 1)
+    for o in main:
+        if o.get("market") != MK_ES["ML"]: continue
+        side = o.get("side")
+        if side not in best: continue
+        slug, dec = best[side]
+        p = o.get("p_nv") or (fair_op or {}).get(side)
+        if not p: continue
+        ev = round((p * dec - 1) * 100, 2)
+        o["mx"] = dict(book=slug, dec=round(dec, 3), am=dec_am(dec), ev=ev, ts=ts, age_h=age_h,
+                       beats_us=(o.get("price") is not None and dec > am_dec(o["price"]) + 1e-9))
+    rows = {k: dict(book=v[0], dec=round(v[1], 3), am=dec_am(v[1])) for k, v in best.items()}
+    return dict(ts=ts, age_h=age_h, n_books=len(books), n_mx=sum(1 for b in books if MC.is_mx(b)), best=rows,
+                fair=({k: round(v, 4) for k, v in fair_op.items()} if fair_op else None))
+
+
 # ------------------------------------------------------------------ contexto verificado
 def _context(out, best):
     pro, con = [], []
@@ -193,6 +229,9 @@ def build(out):
     if not g: return None
     lg, eid = g.get("league"), g.get("id")
     main = _main_options(out)
+    mx = None
+    try: mx = _mx_layer(out, main)
+    except Exception: mx = None
     rec = _recorded_options(lg, eid)
     allo = main + rec
     if not allo:
@@ -209,9 +248,17 @@ def build(out):
         if not o["probable"] and (o.get("p_nv") or 0) < 0.45: why.append(f"el mercado le da {round(100 * (o.get('p_nv') or 0))}%")
         if o["segment"]["estado"] == "negativo": why.append(f"ese tipo de apuesta va {o['segment']['record']} ({o['segment']['units']:+}u)")
         if why: avoid.append(dict(label=o["label"], price=o["price"], why=" · ".join(why)))
-    best = ok[0] if ok else (clean[0] if clean else None)
+    mx_ok = sorted([o for o in clean if (o.get("mx") or {}).get("ev") is not None and o["mx"]["ev"] >= o["need"]],
+                   key=lambda o: -o["mx"]["ev"])
+    best = ok[0] if ok else (mx_ok[0] if mx_ok else (clean[0] if clean else None))
     pro, con = _context(out, best)
-    if ok:
+    if not ok and mx_ok and mx_ok[0]["mx"]["age_h"] <= MX_FRESH_H:
+        b = mx_ok[0]; m = b["mx"]
+        verdict, title = "APOSTAR", f"APOSTAR (confirma el momio): {b['label']} a {m['dec']} en {_bk(m['book'])}"
+        summary = (f"En EE. UU. no llega ({_am(b['price'])}, {b['ev_pin']:+.1f}%), pero {_bk(m['book'])} pagaba {m['dec']} ({_am(m['am'])}) "
+                   f"hace {m['age_h']} h: valor {m['ev']:+.1f}% contra Pinnacle (se exige {b['need']:.1f}%). Va con el mercado y es el lado probable. "
+                   f"Entra sólo si tu casa paga {b['min_dec']} ({_am(b['min_price'])}) o más.")
+    elif ok:
         b = ok[0]
         verdict, title = "APOSTAR", f"APOSTAR: {b['label']} {_am(b['price'])} en {b.get('book') or '—'}"
         summary = (f"Valor real contra Pinnacle {b['ev_pin']:+.1f}% (se exige {b['need']:.1f}%). Prob. justa {_pc(b['p_nv'])}, "
@@ -228,16 +275,25 @@ def build(out):
         if clean:
             b = clean[0]
             summary += f" Si aun así quieres algo: {b['label']} sólo a {_am(b['min_price'])} ({b['min_dec']}) o mejor."
+    if verdict != "APOSTAR" and mx_ok:
+        m = mx_ok[0]["mx"]
+        summary += (f" Ojo: {_bk(m['book'])} pagaba {m['dec']} por {mx_ok[0]['label']} hace {m['age_h']} h ({m['ev']:+.1f}%); "
+                    f"es una foto vieja, confírmalo antes.")
     alt = next((o for o in (ok[1:] + clean) if best is None or o["label"] != best["label"]), None)
     def slim(o):
         return {k: o.get(k) for k in ("kind", "label", "market", "price", "book", "p_nv", "p_model", "ev_pin", "need", "fair", "min_price",
-                                       "min_dec", "probable", "market_against", "fails", "segment", "ok")} if o else None
+                                       "min_dec", "probable", "market_against", "fails", "segment", "ok", "side", "mx")} if o else None
     return dict(verdict=verdict, title=title, summary=summary, best=slim(best), alternative=slim(alt),
                 best_prop=slim(props[0]) if props else None,
                 options=[slim(o) for o in sorted(allo, key=lambda o: -((o.get("ev_pin") or -99) - o["need"]))][:8],
-                avoid=avoid[:4], pro=pro, con=con,
+                avoid=avoid[:4], pro=pro, con=con, mx=mx,
                 method=("Precio contra Pinnacle sin margen + filtros probados en el récord + historial real del tipo de apuesta. "
                         "Tendencias y descanso no mueven el veredicto (no predijeron en el récord)."))
+
+
+def _bk(slug):
+    s = str(slug or "—").replace(".mx", " MX")
+    return " ".join(w.capitalize() if not w.isupper() else w for w in s.replace("-", " ").split())
 
 
 def _am(a):
