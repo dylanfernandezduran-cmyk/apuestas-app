@@ -249,7 +249,8 @@ def _stats(results):
                 hit=round(100 * w / (w + l), 1) if w + l else None)
 
 
-def evaluate(systems, games, grade, is_test):
+def evaluate(systems, games, grade, is_test, min_n=None):
+    min_n = min_n or MIN_N
     out = []
     for s in systems:
         tr, te, all_ = [], [], []
@@ -261,9 +262,9 @@ def evaluate(systems, games, grade, is_test):
             if not r: continue
             all_.append(r); (te if is_test(g) else tr).append(r)
         a, t1, t2 = _stats(all_), _stats(tr), _stats(te)
-        if a["n"] < MIN_N: verdict = "MUESTRA CHICA"
+        if a["n"] < min_n: verdict = "MUESTRA CHICA"
         elif (a["units"] or 0) <= 0: verdict = "SIN VENTAJA"
-        elif t1["units"] > 0 and t2["units"] > 0 and t2["n"] >= MIN_N // 2 and (t2["z"] or 0) >= Z_MIN: verdict = "VALIDADO"
+        elif t1["units"] > 0 and t2["units"] > 0 and t2["n"] >= min_n // 2 and (t2["z"] or 0) >= Z_MIN: verdict = "VALIDADO"
         elif t1["units"] > 0 and t2["units"] > 0: verdict = "TENDENCIA"
         else: verdict = "INESTABLE"
         out.append(dict(id=s["id"], name=s["name"], desc=s["desc"], market=s["market"], all=a, train=t1, test=t2, verdict=verdict))
@@ -489,15 +490,150 @@ async def panel(now=None):
                                      score={f"{k[0]}:{k[1]}": v for k, v in score(m["hits"]).items()}))
     except Exception:
         pass
-    return dict(updated=int(now),
+    extra = {}
+    for lg in ("nba", "nhl"):
+        try:
+            P = own_panel(lg, now)
+        except Exception:
+            extra[lg] = dict(n_games=0, systems=[], matches=[]); continue
+        try: P["matches"] = await own_matches(lg, P, now)
+        except Exception: P["matches"] = []
+        P.pop("_G", None); P.pop("_sys", None)
+        extra[lg] = P
+    return dict(updated=int(now), **extra,
                 nfl=dict(source="nflverse games.csv (cierre de las casas de EE. UU.)", n_games=sum(1 for g in G if g["hs"] is not None),
                          seasons=[G[0]["season"], G[-1]["season"]] if G else None, test_from=NFL_TEST_FROM, systems=[_view(r) for r in rn], matches=nfl_m),
                 futbol=dict(source="football-data.co.uk (cierre de Pinnacle)", n_games=sum(1 for g in F if g["hg"] is not None),
                             seasons=[FD_SEASONS[0], FD_SEASONS[-1]], test_from=FD_TEST_FROM, systems=[_view(r) for r in rf], matches=fd_m),
-                rules=dict(min_n=MIN_N, z_min=Z_MIN),
+                rules=dict(min_n=MIN_N, own_min_n=OWN_MIN_N, z_min=Z_MIN),
                 note="Cada sistema es una regla fija medida contra el precio de CIERRE. Un sistema sin validar no es una ventaja: es un patrón.")
 
 
 async def builder_data(sport):
     G, F = await load_all()
     return builder_rows_nfl(G) if sport == "nfl" else builder_rows_fd(F)
+
+
+# ------------------------------------------------------------------ NBA / NHL con el historial PROPIO de la app
+# Resultado: tabla `predictions` (calificada con ESPN). Precio: último precio de Pinnacle ANTES del inicio (tabla `lines`).
+# Muestra chica (empezó en noviembre de 2026): casi todo saldrá «MUESTRA CHICA» al principio; crece solo cada día.
+OWN = {"nba": dict(blowout=15, hi_total=235, lo_total=215, big=10), "nhl": dict(blowout=3, hi_total=6.5, lo_total=5.5, big=None)}
+OWN_TEST_SHARE = 0.4
+OWN_MIN_N = 150          # historial propio corto: se exige más muestra antes de llamar algo «tendencia» o «validado»
+
+
+def load_own(league):
+    from . import history
+    with history._lock:
+        c = history._open()
+        if c is None: return []
+        P = c.execute("SELECT eid, start_ts, home, away, final_home, final_away FROM predictions WHERE league=? AND final_home IS NOT NULL "
+                      "AND final_away IS NOT NULL ORDER BY start_ts", (league,)).fetchall()
+        L = {}
+        for eid, mk, side, line, price, ts in c.execute(
+                "SELECT eid, market, side, line, price, ts FROM lines WHERE league=? AND book='pin' AND market IN ('ml','spread','total') ORDER BY ts",
+                (league,)):
+            L.setdefault(eid, []).append((mk, side, line, price, ts))
+    rows, last = [], {}
+    for eid, st, h, a, fh, fa in P:
+        close = {}
+        for mk, side, line, price, ts in L.get(eid, []):
+            if ts <= st: close[(mk, side)] = (line, price)
+        sp = close.get(("spread", "home")); tt = close.get(("total", "over"))
+        g = dict(id=eid, season=0, type="REG", week=0, date=datetime.fromtimestamp(st, timezone.utc).date().isoformat(), ts=st, time="",
+                 home=h, away=a, hs=float(fh), as_=float(fa), espn=str(eid),
+                 spread=(-sp[0] if sp and sp[0] is not None else None), total=(tt[0] if tt else None),
+                 hml=am_dec((close.get(("ml", "home")) or (None, None))[1]), aml=am_dec((close.get(("ml", "away")) or (None, None))[1]),
+                 hso=am_dec(sp[1]) if sp else None, aso=am_dec((close.get(("spread", "away")) or (None, None))[1]),
+                 oo=am_dec(tt[1]) if tt else None, uo=am_dec((close.get(("total", "under")) or (None, None))[1]),
+                 div=False, roof="", temp=None, wind=None, neutral=False)
+        for side, team in (("h", h), ("a", a)):
+            p = last.get(team)
+            g[f"{side}_prev"] = p
+            g[f"{side}_rest"] = None if not p else round((st - p["ts"]) / 86400, 1)
+        res = g["hs"] - g["as_"]
+        for team, m in ((h, res), (a, -res)): last[team] = dict(ts=st, margin=m, won=m > 0)
+        rows.append(g)
+    return rows
+
+
+def _b2b(g, s): return g.get(f"{s[0]}_rest") is not None and g[f"{s[0]}_rest"] < 1.5
+
+
+def own_systems(league):
+    k = OWN[league]
+    S = [
+        dict(id=f"{league}_home_dog", name="Local no favorito", market="ats", desc="El local recibe puntos.",
+             pick=lambda g: "home" if _dog(g) == "home" else None),
+        dict(id=f"{league}_road_fav", name="Visitante favorito", market="ats", desc="El visitante da puntos.",
+             pick=lambda g: "away" if _fav(g) == "away" else None),
+        dict(id=f"{league}_fade_b2b", name="Contra el equipo en back-to-back", market="ats",
+             desc="Un equipo jugó ayer y el rival no: apostar al rival descansado.",
+             pick=lambda g: ("home" if _b2b(g, "away") and not _b2b(g, "home") else "away" if _b2b(g, "home") and not _b2b(g, "away") else None)),
+        dict(id=f"{league}_rest_edge", name="Ventaja de 2+ días de descanso", market="ats", desc="El equipo con 2 o más días extra.",
+             pick=lambda g: (None if g.get("h_rest") is None or g.get("a_rest") is None else
+                             "home" if g["h_rest"] - g["a_rest"] >= 2 else "away" if g["a_rest"] - g["h_rest"] >= 2 else None)),
+        dict(id=f"{league}_dog_after_blowout", name=f"No favorito tras perder por {k['blowout']}+", market="ats",
+             desc="Viene de una derrota fuerte y ahora recibe puntos.",
+             pick=lambda g: next((s for s in ("home", "away") if _dog(g) == s and (g[f"{s[0]}_prev"] or {}).get("margin", 0) <= -k["blowout"]), None)),
+        dict(id=f"{league}_hi_under", name=f"Under en totales de {k['hi_total']}+", market="total", desc="El mercado espera muchos puntos.",
+             pick=lambda g: "under" if (g["total"] or 0) >= k["hi_total"] else None),
+        dict(id=f"{league}_lo_over", name=f"Over en totales de {k['lo_total']} o menos", market="total", desc="El mercado espera pocos puntos.",
+             pick=lambda g: "over" if g["total"] is not None and g["total"] <= k["lo_total"] else None),
+        dict(id=f"{league}_ml_home_dog", name="Local no favorito a ganar directo", market="ml", desc="Ganador del local que no es favorito.",
+             pick=lambda g: "home" if g["hml"] and g["aml"] and g["hml"] > g["aml"] else None),
+        dict(id=f"{league}_ml_road_dog_rest", name="Visitante no favorito descansado contra back-to-back", market="ml",
+             desc="El local jugó ayer; el visitante no.", pick=lambda g: "away" if g["hml"] and g["aml"] and g["aml"] > g["hml"] and _b2b(g, "home") and not _b2b(g, "away") else None),
+    ]
+    if k["big"]:
+        S.append(dict(id=f"{league}_big_dog", name=f"No favorito de +{k['big']} o más", market="ats", desc="Recibe muchos puntos.",
+                      pick=lambda g: _dog(g) if _dog(g) and _ats_line(g, _dog(g)) >= k["big"] else None))
+    return S
+
+
+def own_panel(league, now=None):
+    G = load_own(league)
+    if not G: return dict(n_games=0, systems=[], matches=[])
+    cut_ts = sorted(g["ts"] for g in G)[int(len(G) * (1 - OWN_TEST_SHARE))]
+    systems = own_systems(league)
+    R = evaluate(systems, G, grade_nfl, lambda g: g["ts"] >= cut_ts, min_n=OWN_MIN_N)
+    for r in R: r["past"] = past_games(systems, G, grade_nfl, r["id"], 8)
+    # partidos próximos: juegos de ESPN sin resultado con línea de Pinnacle de ahora (tabla lines) y descanso desde el historial
+    return dict(n_games=len(G), source="Historial propio de la app (resultados de ESPN, cierre de Pinnacle)",
+                seasons=[G[0]["date"], G[-1]["date"]], test_from=datetime.fromtimestamp(cut_ts, timezone.utc).date().isoformat(),
+                systems=[_view(r) for r in R], _G=G, _sys=systems)
+
+
+async def own_matches(league, P, now=None):
+    """Partidos de hoy/mañana con línea de Pinnacle que cumplen un sistema (descanso calculado con el último juego de cada equipo)."""
+    from . import data
+    now = now or time.time()
+    G, systems = P.pop("_G", []), P.pop("_sys", [])
+    if not systems: return []
+    verdicts = {s["id"]: s for s in P["systems"]}
+    last = {}
+    for g in G:
+        last[g["home"]] = dict(ts=g["ts"], margin=g["hs"] - g["as_"], won=g["hs"] > g["as_"])
+        last[g["away"]] = dict(ts=g["ts"], margin=g["as_"] - g["hs"], won=g["as_"] > g["hs"])
+    sp, tt, ml, ou = _live_lines()
+    try:
+        gs = await data.list_games(league); gs = gs[0] if isinstance(gs, tuple) else gs
+    except Exception:
+        gs = []
+    out = []
+    for eg in gs or []:
+        if eg.get("state") != "pre": continue
+        eid = str(eg["id"]); st = data.parse_dt(eg.get("date"))
+        st = st.timestamp() if st else now
+        h, a = eg["home"]["name"], eg["away"]["name"]
+        odds = ml.get((league, eid)) or {}
+        g = dict(id=eid, hs=None, as_=None, spread=(-sp[eid] if sp.get(eid) is not None else None), total=tt.get(eid),
+                 hml=odds.get("home"), aml=odds.get("away"), neutral=False, type="REG", week=0, time="", div=False, roof="", wind=None)
+        for side, team in (("h", h), ("a", a)):
+            p = last.get(team)
+            g[f"{side}_prev"] = p
+            g[f"{side}_rest"] = None if not p else round((st - p["ts"]) / 86400, 1)
+        for m in matches(systems, [g], verdicts):
+            out.append(dict(league=league, eid=eid, date=eg.get("date"), home=h, away=a, spread=g["spread"], total=g["total"], hits=m["hits"],
+                             score={f"{k[0]}:{k[1]}": v for k, v in score(m["hits"]).items()}))
+    return out

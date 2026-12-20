@@ -772,9 +772,9 @@ const PZ_SV={VALIDADO:['pos','✔ Validado'],TENDENCIA:['','≈ Tendencia'],INES
 const PZ_SSIDE={home:'Local',away:'Visitante',draw:'Empate',over:'Over',under:'Under'};
 const pzSt=x=>x&&x.n?`${x.w}-${x.l}${x.p?'-'+x.p:''} · ${x.units>0?'+':''}${x.units}u · ROI ${x.roi>0?'+':''}${x.roi}%`:'—';
 async function viewSistemas(sp){
-  sp = sp==='futbol'?'futbol':'nfl';
+  sp = ['futbol','nba','nhl'].includes(sp)?sp:'nfl';
   $app.innerHTML=`<div class="pz"><header class="pz-ph pz-row0"><h1>Sistemas</h1><a class="m" href="#/rendimiento">RÉCORD ›</a></header>
-    <div class="pills"><a class="pill ${sp==='nfl'?'on':''}" href="#/sistemas/nfl">🏈 NFL</a><a class="pill ${sp==='futbol'?'on':''}" href="#/sistemas/futbol">⚽ Fútbol</a></div>
+    <div class="pills"><a class="pill ${sp==='nfl'?'on':''}" href="#/sistemas/nfl">🏈 NFL</a><a class="pill ${sp==='futbol'?'on':''}" href="#/sistemas/futbol">⚽ Fútbol</a><a class="pill ${sp==='nba'?'on':''}" href="#/sistemas/nba">🏀 NBA</a><a class="pill ${sp==='nhl'?'on':''}" href="#/sistemas/nhl">🏒 NHL</a></div>
     <p class="pz-lead">Reglas fijas medidas contra el precio de <b>cierre</b> real, con temporadas de entrenamiento y de prueba separadas. Ganarle al cierre es lo difícil: un patrón que no se valida no es una ventaja.</p>
     <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
   const b=await v4get('/api/sistemas',300000).catch(()=>null); if(!location.hash.startsWith('#/sistemas')) return;
@@ -799,9 +799,10 @@ async function viewSistemas(sp){
     <div class="pz-sec"><span>📅 Partidos que cumplen sistemas</span><span class="m">${(S.matches||[]).length}</span></div>
     ${(()=>{ const ms=S.matches||[], good=ms.filter(m=>m.hits.some(h=>h.verdict==='VALIDADO'||h.verdict==='TENDENCIA')), rest=ms.length-good.length;
       return (good.map(mrow).join('')||'<div class="pz-empty">Ningún partido próximo cumple un sistema con tendencia o validado.</div>')+(rest?`<p class="pz-foot">Otros ${rest} partidos sólo cumplen sistemas sin ventaja comprobada.</p>`:''); })()}
-    <div class="pz-sec"><span>📐 Sistemas</span><span class="m">${V.length}</span></div>${V.map(sys).join('')}
-    <div class="pz-sec"><span>🛠️ Constructor</span><span class="m">PRUEBA TU REGLA</span></div><div id="pzbld"><button class="pz-btn" id="bldgo">Abrir constructor</button></div>`;
-  document.getElementById('bldgo').onclick=()=>pzBuilder(sp);
+    <div class="pz-sec"><span>📐 Sistemas</span><span class="m">${V.length}</span></div>${V.map(sys).join('')||'<div class="pz-empty">Todavía no hay historial suficiente.</div>'}
+    ${(sp==='nba'||sp==='nhl')?`<p class="pz-foot">NBA y NHL se miden con el historial propio de la app (desde noviembre de 2026): se exige ${b.rules.own_min_n||150}+ partidos antes de llamar algo tendencia. La muestra crece sola cada día.</p>`
+      :`<div class="pz-sec"><span>🛠️ Constructor</span><span class="m">PRUEBA TU REGLA</span></div><div id="pzbld"><button class="pz-btn" id="bldgo">Abrir constructor</button></div>`}`;
+  const bg=document.getElementById('bldgo'); if(bg) bg.onclick=()=>pzBuilder(sp);
 }
 async function pzBuilder(sp){
   const el=document.getElementById('pzbld'); el.innerHTML='<div class="skel">Cargando partidos históricos…</div>';
@@ -862,7 +863,7 @@ async function pzBuilder(sp){
 
 async function pzSis(d){
   const el=document.getElementById('pzsis'); if(!el||!d||!d.game) return;
-  const sp=d.game.league==='nfl'?'nfl':['eng.1','esp.1','ita.1','ger.1','fra.1'].includes(d.game.league)?'futbol':null; if(!sp) return;
+  const sp=['nfl','nba','nhl'].includes(d.game.league)?d.game.league:['eng.1','esp.1','ita.1','ger.1','fra.1'].includes(d.game.league)?'futbol':null; if(!sp) return;
   let b; try{ b=await v4get('/api/sistemas',300000); }catch(e){ return; }
   const m=((b[sp]||{}).matches||[]).find(x=>String(x.eid)===String(d.game.id)); if(!m) return;
   const good=m.hits.filter(h=>h.verdict==='VALIDADO'||h.verdict==='TENDENCIA'), rest=m.hits.length-good.length;

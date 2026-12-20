@@ -57,3 +57,29 @@ def test_puntaje_solo_cuenta_lo_validado():
             dict(market="ats", side="away", verdict="VALIDADO")]
     sc = S.score(hits)
     assert sc[("ats", "home")] == 8 and sc[("ats", "away")] == 30
+
+
+def test_nba_nhl_historial_propio(tmp_path, monkeypatch):
+    monkeypatch.setenv("APUESTAS_DB", str(tmp_path / "h.db"))
+    from server import history
+    history._conn = None; history._last_line.clear(); history._last_split.clear()
+    c = history._open()
+    c.execute("""CREATE TABLE IF NOT EXISTS predictions(id INTEGER PRIMARY KEY AUTOINCREMENT, sport TEXT, league TEXT, eid TEXT, start_ts INTEGER,
+                 home TEXT, away TEXT, home_id TEXT, away_id TEXT, payload TEXT, created_at INTEGER, updated_at INTEGER, status TEXT, graded_at INTEGER,
+                 r_ml TEXT, r_total TEXT, r_spread TEXT, r_score TEXT, r_sets TEXT, r_corners TEXT, score_text TEXT, final_home REAL, final_away REAL,
+                 note TEXT, r_btts TEXT, UNIQUE(league, eid))""")
+    t0 = 1797000000
+    # juego 1: BOS ayer; juego 2: BOS en back-to-back de visitante contra NY descansado; NY local no favorito +4.5 y gana
+    c.execute("INSERT INTO predictions(league, eid, start_ts, home, away, final_home, final_away) VALUES('nba','1',?,'MIA','BOS',100,110)", (t0,))
+    c.execute("INSERT INTO predictions(league, eid, start_ts, home, away, final_home, final_away) VALUES('nba','2',?,'NY','BOS',112,108)", (t0 + 86400,))
+    c.commit()
+    history.record("nba", "2", [dict(id="pin", ml=dict(home=170, away=-200), spread=dict(home=dict(line=4.5, price=-110), away=dict(line=-4.5, price=-110)),
+                                     total=dict(over=dict(line=224.5, price=-110), under=dict(line=224.5, price=-110)))], {}, ts=t0 + 80000)
+    G = S.load_own("nba")
+    g = G[1]
+    assert g["spread"] == -4.5 and S._dog(g) == "home" and g["a_rest"] == 1.0 and S._b2b(g, "away")
+    sys = {x["id"]: x for x in S.own_systems("nba")}
+    assert sys["nba_fade_b2b"]["pick"](g) == "home" and sys["nba_ml_home_dog"]["pick"](g) == "home"
+    assert S.grade_nfl(g, "ml", "home")[0] == "W" and S.grade_nfl(g, "ats", "home")[0] == "W"
+    P = S.own_panel("nba")
+    assert P["n_games"] == 2 and all(x["verdict"] == "MUESTRA CHICA" for x in P["systems"])
