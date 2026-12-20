@@ -34,6 +34,13 @@ PROVIDERS = [
     dict(id="therundown", name="TheRundown", kind="Cuotas EE. UU.", hosts=["therundown.io"], books=[], key="RUNDOWN_API_KEY", ext=True,
          gives="Ganador, hándicap y total de DraftKings, FanDuel y BetMGM (5 min de retraso en el plan gratis). Sirve de verificación.",
          limit="Plan gratis 20,000 datos/día, 1 consulta/s · tope propio 40 consultas al día", rights="Plan gratis: mostrar sus datos en una app pública requiere plan Pro; aquí sólo se usan para verificar."),
+    dict(id="betstack", name="BetStack", kind="Consenso + casas EE. UU.", hosts=["api.betstack.dev"], books=[], key="BETSTACK_API_KEY", ext=True,
+         gives="Ganador, hándicap y total de NBA, NFL, NHL y MLB: consenso del mercado y DraftKings / FanDuel. Una consulta por corrida, rotando.",
+         limit="Gratis para siempre, 1 consulta por minuto · tope propio 150 al día", rights="Gratis «para la mayoría de las apps»; términos de exhibición por verificar."),
+    dict(id="bettingdata", name="Betting Data API", kind="Ganador EE. UU. (plan gratis)", hosts=["api.bettingdataapi.com"], books=[],
+         key="BETTINGDATA_API_KEY", ext=True,
+         gives="Ganador de NFL, NBA y MLB en casas grandes de EE. UU. (Pinnacle, props e histórico sólo en el plan de $99).",
+         limit="Plan gratis 25 consultas/día · tope propio 20 al día, cada 6 h", rights="Términos de exhibición por verificar."),
     dict(id="sportwizzard", name="SportWizzard", kind="Cuotas + apps de props (DFS)", hosts=["api.sportwizzard.com"], books=[],
          key="SPORTWIZZARD_API_KEY", ext=True,
          gives="Cuotas normalizadas de casas y apps de props. Esquema público incompleto: sólo se lee lo que se reconoce.",
@@ -273,7 +280,7 @@ def panel(now=None):
     except Exception: cov = []
     try: cx = cross_check(now)
     except Exception: cx = dict(pairs=0, agree=0, items=[])
-    ODDS = ("pinnacle", "actionnetwork", "oddspapi", "theoddsapi", "therundown", "sportwizzard")
+    ODDS = ("pinnacle", "actionnetwork", "oddspapi", "theoddsapi", "therundown", "sportwizzard", "betstack", "bettingdata")
     active = [p for p in provs if p["id"] in ODDS and p["state"] in ("ok", "tope")]
     return dict(updated=int(now), providers=provs, others=others, coverage=cov, cross=cx, odds_sources_active=len(active), odds_sources_total=len(ODDS),
                 note="Las llaves se guardan como secretos de GitHub Actions y sólo se usan en el servidor de publicación; la app nunca las recibe.")

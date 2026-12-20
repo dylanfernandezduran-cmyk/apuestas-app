@@ -746,7 +746,7 @@ async function viewFuentes(){
       <div><b class="m">${cv.reduce((a,x)=>a+x.games,0)}</b><small class="m">PARTIDOS CON CUOTAS (36 H)</small></div></section>
     ${(b.providers||[]).map(prov).join('')}
     <div class="pz-sec"><span>🔁 Cruce entre fuentes</span><span class="m">${cx.pairs||0} PRECIOS COMPARADOS</span></div>
-    <p class="pz-foot">Misma casa y mismo resultado, leído por dos fuentes independientes a la misma hora (OddsPapi, The Odds API, TheRundown y SportWizzard contra Pinnacle directo y Action Network). Si difieren más de 2 puntos, una de las dos tiene una cuota vieja o rota.</p>
+    <p class="pz-foot">Misma casa y mismo resultado, leído por dos fuentes independientes a la misma hora (OddsPapi, The Odds API, TheRundown, BetStack, Betting Data API y SportWizzard contra Pinnacle directo y Action Network). Si difieren más de 2 puntos, una de las dos tiene una cuota vieja o rota.</p>
     ${(cx.items||[]).length?cx.items.map(x=>`<div class="pz-tr"><span>${esc(x.game)} · ${esc(pzBook(x.book))} · ${esc(PZ_SIDE3[x.side]||x.side)}</span><span class="m neg">${esc(x.source||'OddsPapi')} ${x.oddspapi.toFixed(2)} vs ${x.ours.toFixed(2)} · ${x.diff_pp>0?'+':''}${x.diff_pp} pp</span></div>`).join('')
       :`<div class="pz-empty">${cx.pairs?'Todas las cuotas comparadas coinciden.':'Todavía no hay partidos leídos por dos fuentes a la vez.'}</div>`}
     <div class="pz-sec"><span>📊 Cobertura por liga</span><span class="m">PINNACLE · CASAS EE. UU.</span></div>
