@@ -29,12 +29,12 @@ jobs:
       TZ: America/Mexico_City
       NTFY_TOPIC: ${{ vars.NTFY_TOPIC || 'nrnm-59fff7981e' }}
       ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
-      THE_ODDS_API_KEY: ${{ secrets.THE_ODDS_API_KEY }}
+      THE_ODDS_API_KEY: ${{ secrets.THE_ODDS_API_KEY || secrets.THEODDSAPI_KEY }}
       RUNDOWN_API_KEY: ${{ secrets.RUNDOWN_API_KEY }}
       SPORTWIZZARD_API_KEY: ${{ secrets.SPORTWIZZARD_API_KEY }}
-      BETSTACK_API_KEY: ${{ secrets.BETSTACK_API_KEY }}
-      BETTINGDATA_API_KEY: ${{ secrets.BETTINGDATA_API_KEY }}
-      PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+      BETSTACK_API_KEY: ${{ secrets.BETSTACK_API_KEY || secrets.BETSTACK_KEY }}
+      BETTINGDATA_API_KEY: ${{ secrets.BETTINGDATA_API_KEY || secrets.BETTINDATAAPI_KEY || secrets.BETTINGDATAAPI_KEY }}
+      PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY || secrets.PROPLINE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
