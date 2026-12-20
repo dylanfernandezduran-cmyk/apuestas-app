@@ -451,7 +451,9 @@ if(typeof detailSections==='function' && !window.__pzDS){
     setTimeout(()=>pzNbaNhl(d), 0);
     const none='<p class="gx-none">Sin datos de este tema para este partido.</p>';
     const nh=d.game&&['nba','nhl'].includes(d.game.league);
+    let res=''; try{ res=gxResumen(d); }catch(e){ res=''; }
     return gxTopics('juego',[
+      ['res','⚡ Resumen', res||none],
       ['ap','🔥 Apuesta', top||none],
       ['rep','🧠 Reporte', rp||none],
       ['prev','📋 Previa', pv||none],
@@ -459,7 +461,7 @@ if(typeof detailSections==='function' && !window.__pzDS){
       ['sis','📐 Sistemas', '<div id="pzsis"></div><div id="pzrac"></div><div id="pzcc"></div><div id="pzpm"></div>'+none],
       nh?['nh',d.game.league==='nba'?'🏀 NBA':'🏒 NHL','<div id="pznh"></div>'+none]:null,
       ['clave','🔑 Claves', info||none],
-      ['mas','📚 Más análisis', window.__pzDS(d)]],'ap'); };
+      ['mas','📚 Más análisis', window.__pzDS(d)]],'res'); };
 }
 // ---------- Reporte NRNM: motor de decisión (precio vs Pinnacle + filtros probados + historial real) -> APOSTAR / ESPERAR / PASS
 function pzReporte(d){
@@ -479,7 +481,7 @@ function pzReporte(d){
   const li=(a,cls)=>(a||[]).map(x=>`<li class="${cls}">${esc(x)}</li>`).join('');
   return `<section class="pz-info pz-rp"><div class="pz-k m">🧠 REPORTE NRNM</div>
     <div class="pz-rp-v ${col}"><b>${esc(r.verdict)}</b><span>${esc((r.title||'').replace(/^[A-Z]+: /,''))}</span></div>
-    ${t.lead?`<p class="pz-rp-lead">${esc(t.lead)}</p>`:''}${(t.paragraphs||[]).map(p=>`<p class="pz-rp-p">${esc(p)}</p>`).join('')}
+    ${t.lead||(t.paragraphs||[]).length?`<details class="gx-read"><summary>Leer explicación completa</summary>${t.lead?`<p class="pz-rp-lead">${esc(t.lead)}</p>`:''}${(t.paragraphs||[]).map(p=>`<p class="pz-rp-p">${esc(p)}</p>`).join('')}</details>`:''}
     ${opt(r.best,'MEJOR OPCIÓN')}${opt(r.alternative,'ALTERNATIVA')}${opt(r.best_prop,'MEJOR PROP')}${mxb}
     ${(r.pro||[]).length||(r.con||[]).length?`<ul class="pz-rp-l">${li(r.pro,'pos')}${li(r.con,'neg')}</ul>`:''}
     ${(r.avoid||[]).length?`<div class="pz-sec"><span>🚫 Evitar</span></div>${r.avoid.map(a=>`<div class="pz-tr"><span>${esc(a.label)} <small class="m">${pzAm(a.price)}</small></span><span class="m">${esc(a.why)}</span></div>`).join('')}`:''}
@@ -1144,4 +1146,58 @@ async function viewConfianza(){
         <div><b style="color:#ffd60a">Regla</b><span>${esc(b.regla||'')}</span></div>
         <p>${esc(r.nota||'Reconstrucción parcial: alineaciones e historial en valor neutral.')}</p></div>`]],'hist')}`;
   const draw=k=>{ document.getElementById('gxh').innerHTML=sets[k](); }; draw('conf'); gxWire(el,'h',draw);
+}
+
+// =================== Resumen del partido: lo importante, sin párrafos ===================
+function gxResumen(d){
+  const g=d.game, r=d.reporte||{}, b=r.best, H=g.home, A=g.away;
+  const nm=sd=>sd==='home'?(H.short||H.name):sd==='away'?(A.short||A.name):sd==='over'?'Más':sd==='under'?'Menos':sd==='draw'?'Empate':sd;
+  const evc=v=>v==null?'':v>=2?'pos':v>0?'amb':'neg';
+  const V={APOSTAR:['go','APOSTAR'],ESPERAR:['wait','ESPERAR'],PASS:['pass','NO APOSTAR']}[r.verdict]||['pass','SIN VEREDICTO'];
+  const card=(ic,t,body,cls='')=>body?`<section class="gx-card gx-rs ${cls}"><h4><span>${ic}</span>${t}</h4>${body}</section>`:'';
+  // 1. veredicto
+  const tiles=b?`<div class="gx-rt">
+      <div><small>Prob. justa</small><b>${pzPc(b.p_nv)}</b></div>
+      <div><small>Cuota justa</small><b class="m">${pzAm(b.fair)}</b></div>
+      <div><small>Valor</small><b class="${evc(b.ev_pin)}">${b.ev_pin==null?'—':(b.ev_pin>0?'+':'')+b.ev_pin.toFixed(1)+'%'}</b><em>exige ${b.need}%</em></div>
+      <div><small>Entra hasta</small><b class="m">${pzAm(b.min_price)}</b></div></div>`:'';
+  const conf=b&&b.conf?`<span class="gx-ring sm" style="--v:${b.conf.score};--c:${b.conf.bucket==='alta'?'#30d158':b.conf.bucket==='baja'?'#ff453a':'#ffd60a'}"><b>${b.conf.score}</b></span>`:'';
+  const ver=`<section class="gx-card gx-ver ${V[0]}"><div class="gx-vh"><span class="gx-vb">${V[1]}</span>${conf}</div>
+    ${b?`<div class="gx-vl">${esc(b.label)}</div><div class="gx-vp"><b class="m">${pzAm(b.price)}</b><span>en ${esc(b.book||'—')}</span>${b.kind==='prop'?'<i>PROP</i>':''}</div>${tiles}`
+       :`<div class="gx-vl">Sin apuesta con valor</div><div class="gx-vp"><span>Ningún precio supera al justo de Pinnacle</span></div>`}</section>`;
+  // 2. opciones
+  const ops=(r.options||[]).filter(o=>o.price!=null).sort((x,y)=>(y.ev_pin??-99)-(x.ev_pin??-99)).slice(0,7);
+  const opl=ops.length?`<div class="gx-ol">${ops.map(o=>`<div class="gx-or ${o.ok?'ok':''}"><i>${o.ok?'✓':'·'}</i><div><b>${esc(o.label)}</b><small>${esc(o.market)} · ${esc(o.book||'')}</small></div>
+      <span class="m">${pzAm(o.price)}</span><em class="gx-ev ${evc(o.ev_pin)}">${o.ev_pin==null?'—':(o.ev_pin>0?'+':'')+o.ev_pin.toFixed(1)+'%'}</em></div>`).join('')}</div>`:'';
+  // 3. mercado: movimiento y público
+  const MKN={ml:'Ganador',spread:'Hándicap',total:'Total'};
+  const lec=(d.lectura||[]).filter(l=>MKN[l.market]);
+  const fmt=(l,v)=>v==null?'—':l.unit==='prob'?Math.round(v*100)+'%':(l.market==='spread'&&v>0?'+':'')+v;
+  const mkt=lec.length?lec.map(l=>{ const pub=l.public, tk=(l.tickets||{})[pub], mo=(l.money||{})[pub];
+    return `<div class="gx-mr"><div class="gx-mh"><b>${MKN[l.market]}</b><span class="m">${l.market!=='total'?`<small>${esc(nm('home'))}</small> `:''}${fmt(l,l.open)} → <b>${fmt(l,l.now)}</b></span>${l.to?`<em>→ ${esc(nm(l.to))}</em>`:''}</div>
+      ${tk!=null?`<div class="gx-sp"><span>Público en <b>${esc(nm(pub))}</b></span><div class="gx-spb"><i style="width:${tk}%"></i><u style="width:${mo??0}%"></u></div><span class="m">${tk}% boletos · ${mo??'—'}% dinero</span></div>`:''}</div>`; }).join(''):'';
+  // 4. bajas
+  const sides=((d.intel||{}).sides)||{};
+  const LU={confirmed:['Confirmada','pos'],expected:['Proyectada','amb']};
+  const baj=['away','home'].map(sd=>{ const S=sides[sd]; if(!S) return '';
+    const out=(S.players||[]).filter(x=>x.bucket==='out'), dd=(S.players||[]).filter(x=>x.bucket==='doubt'), lu=LU[S.lineup];
+    const chip=(x,c)=>`<span class="gx-pl ${c}">${x.key?'⭐ ':''}${esc(x.name)}</span>`;
+    return `<div class="gx-bt"><div class="gx-bth"><b>${esc(nm(sd))}</b>${lu?`<span class="gx-lu ${lu[1]}">${lu[0]}</span>`:''}</div>
+      ${out.length||dd.length?`<div class="gx-pls">${out.map(x=>chip(x,'out')).join('')}${dd.map(x=>chip(x,'dd')).join('')}</div>`:'<small class="mut">Sin bajas reportadas</small>'}</div>`; }).join('');
+  // 5. forma y descanso
+  const F=((d.previa||{}).form)||{}, R=d.rest||{};
+  const frm=['away','home'].map(sd=>{ const f=F[sd]; if(!f) return ''; const rs=R[sd]||{};
+    return `<div class="gx-fr"><b>${esc(nm(sd))}</b><div class="gx-dots">${(f.games||[]).slice(0,5).map(x=>`<i class="${x.res==='W'?'w':x.res==='L'?'l':''}" title="${esc(x.where+' '+x.opp+' '+x.score)}">${x.res==='W'?'G':x.res==='L'?'P':'E'}</i>`).join('')}</div>
+      <span class="m">${esc(f.record||'')}</span>${rs.days!=null?`<span class="gx-rest ${rs.b2b?'b2b':''}">${rs.b2b?'2 días seguidos':rs.days+' d descanso'}</span>`:''}</div>`; }).join('');
+  const h2=(d.previa||{}).h2h; const h2s=h2&&h2.summary?`<div class="gx-h2"><span>Serie</span><b class="m">${esc(h2.summary)}</b></div>`:'';
+  // 6. evitar
+  const av=(r.avoid||[]).length?`<div class="gx-avs">${r.avoid.map(x=>`<div class="gx-av"><b>${esc(x.label)}</b><span class="m">${pzAm(x.price)}</span><small>${esc(x.why)}</small></div>`).join('')}</div>`:'';
+  const dq=d.data_quality; const dql=dq?`<div class="gx-dq"><span>Calidad de datos</span><b class="${dq.level==='alta'?'pos':dq.level==='baja'?'neg':'amb'}">${esc(dq.level)} · ${dq.score}</b>${(dq.missing||[]).length?`<small>falta: ${dq.missing.map(esc).join(', ')}</small>`:''}</div>`:'';
+  return `<div class="gx gx-res">${ver}
+    ${card('💲','Todas las opciones',opl)}
+    ${card('📈','Mercado y público',mkt)}
+    ${card('🩹','Bajas',baj)}
+    ${card('🔥','Forma',frm+h2s)}
+    ${card('🚫','Evitar',av,'neg')}
+    ${dql}</div>`;
 }
