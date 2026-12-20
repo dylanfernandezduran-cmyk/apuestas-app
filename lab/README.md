@@ -81,3 +81,22 @@ No hay momios históricos de córners para compararlo contra el mercado. Se regi
 Modelo por jugador actual contra Pinnacle, registrado antes de cada juego (`pm_preds`).
 
 Pendiente: versión por etapas (snaps → rutas → targets → recepciones → yardas) con nflverse, comparada contra este modelo.
+
+### 4. Fútbol · tarjetas con árbitro — `lab/tarjetas_arbitro.py` — ❌ NO ACEPTADO
+
+Walk-forward en 5 ligas (football-data.co.uk, 21-22 → hoy); prueba desde 24-25 (4,208 partidos). Puntos de tarjeta: amarilla 1, roja 2.
+
+| Modelo | Log-verosimilitud Poisson | Error absoluto |
+|---|---|---|
+| M0 promedio de la liga | −2.2711 | 1.892 |
+| M1 equipos (recibe/provoca, k=6) | −2.2564 | 1.869 |
+| M2 M1 × factor del árbitro (k=8) | −2.2572 | 1.866 |
+
+Mejora de M2 sobre M1: −0.04 % (IC 95 % −0.0048 a +0.0031). Criterio fijado antes: ≥ 0.5 % y el IC sin cruzar 0. **Decisión:** el árbitro no se agrega al modelo de tarjetas. Los equipos sí aportan sobre el promedio de la liga.
+
+### 5. Fútbol · regla «visitante favorito» — ❌ sin cambio de regla
+
+- Récord de la app (favoritos visitantes, ganador): 8-15. Con su probabilidad justa (~56 %), ir 8-15 o peor por azar tiene probabilidad de 3 %, con sólo 23 picks.
+- Histórico al cierre de Pinnacle (`server/sistemas.py`, 2,812 partidos): +3.2 % de ROI (z 1.65); 1.6–2.2: +1.9 %; < 1.6: +1.3 %. El favorito local, en cambio, −1.3 % en 5,230.
+
+**Decisión:** no se bloquea al visitante favorito: la historia grande no respalda castigarlo. Tampoco se premia: +3.2 % al cierre no pasa la validación del motor de sistemas en la prueba (queda como TENDENCIA). Se revisa de nuevo con 60+ picks propios.
