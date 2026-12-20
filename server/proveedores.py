@@ -27,9 +27,17 @@ PROVIDERS = [
     dict(id="espn", name="ESPN", kind="Calendario, marcadores, estadísticas", hosts=["site.api.espn.com", "sports.core.api.espn.com", "site.web.api.espn.com"],
          books=[], key=None, gives="Partidos, resultados para calificar, estadísticas, alineaciones y líneas de props.",
          limit="Sin cupo publicado (API no oficial)", rights="API pública no documentada."),
-    dict(id="theoddsapi", name="The Odds API", kind="Respaldo de cuotas", hosts=["api.the-odds-api.com"], books=[], key="THE_ODDS_API_KEY",
-         gives="Respaldo y comparación de props entre casas (opcional).", limit="Plan gratis 500 créditos/mes", rights="Plan gratis.",
-         pending=True),
+    dict(id="theoddsapi", name="The Odds API", kind="Cuotas EE. UU. + Pinnacle + offshore", hosts=["api.the-odds-api.com"], books=[],
+         key="THE_ODDS_API_KEY", ext=True,
+         gives="Ganador, hándicap y total de NBA, NFL, NHL y MLB en 10 casas (Pinnacle, DraftKings, FanDuel, BetMGM, Caesars, Bovada, BetOnline…).",
+         limit="Plan gratis 500 créditos/mes · tope propio 12 al día y 420 al mes (3 créditos por deporte, cada 12 h)", rights="Plan gratis."),
+    dict(id="therundown", name="TheRundown", kind="Cuotas EE. UU.", hosts=["therundown.io"], books=[], key="RUNDOWN_API_KEY", ext=True,
+         gives="Ganador, hándicap y total de DraftKings, FanDuel y BetMGM (5 min de retraso en el plan gratis). Sirve de verificación.",
+         limit="Plan gratis 20,000 datos/día, 1 consulta/s · tope propio 40 consultas al día", rights="Plan gratis: mostrar sus datos en una app pública requiere plan Pro; aquí sólo se usan para verificar."),
+    dict(id="sportwizzard", name="SportWizzard", kind="Cuotas + apps de props (DFS)", hosts=["api.sportwizzard.com"], books=[],
+         key="SPORTWIZZARD_API_KEY", ext=True,
+         gives="Cuotas normalizadas de casas y apps de props. Esquema público incompleto: sólo se lee lo que se reconoce.",
+         limit="Llave gratis sin tarjeta (límite no publicado) · tope propio 40 consultas al día", rights="Términos de uso de datos por verificar."),
 ]
 OTHERS = [("RotoWire", "rotowire.com"), ("DailyFaceoff", "dailyfaceoff.com"), ("CBS Sports", "cbssports.com"), ("Covers", "covers.com"),
           ("Open-Meteo", "open-meteo.com"), ("MLB Stats", "statsapi.mlb.com"), ("Baseball Savant", "baseballsavant.mlb.com"), ("Understat", "understat.com")]
@@ -191,6 +199,30 @@ def cross_check(now=None):
                     else:
                         out.append(dict(league=lg, eid=eid, game=f"{h} vs {a}", book=nm, side=side, oddspapi=round(row[side], 3),
                                         ours=round(1 / p_ours, 3), diff_pp=diff, gap_min=gap_min))
+        # proveedores con llave (The Odds API, TheRundown, SportWizzard) contra Pinnacle directo / Action Network
+        try:
+            from . import cuotas_ext as CX
+            ext = c.execute("SELECT provider, league, eid, book, market, side, line, price, ts FROM ext_odds WHERE ts>=?",
+                            (int(now - 2 * 86400),)).fetchall()
+        except Exception:
+            ext = []
+        seen = set()
+        for prov, lg, eid, book, mk, side, line, price, ts in ext:
+            bid = CX.AN_OF.get(book)
+            if not bid or (prov, lg, eid, book, mk, side) in seen: continue
+            seen.add((prov, lg, eid, book, mk, side))
+            r = c.execute("SELECT price, line, ts FROM lines WHERE league=? AND eid=? AND book=? AND market=? AND side=? AND ts<=? ORDER BY ts DESC LIMIT 1",
+                          (lg, eid, bid, mk, side, ts)).fetchone()
+            if not r or r[0] is None: continue
+            if mk != "ml" and (r[1] is None or line is None or abs(r[1] - line) > 1e-6): continue      # otra línea: no comparable
+            p_ours = _am2p(r[0])
+            if p_ours is None: continue
+            total += 1
+            diff = round((1 / price - p_ours) * 100, 1)
+            if abs(diff) <= DIFF_PP: agree += 1
+            else:
+                out.append(dict(league=lg, eid=eid, game=f"{lg.upper()} {eid}", book=book, side=side, market=mk, line=line,
+                                oddspapi=round(price, 3), ours=round(1 / p_ours, 3), diff_pp=diff, gap_min=round(abs(ts - r[2]) / 60), source=prov))
     out.sort(key=lambda x: -abs(x["diff_pp"]))
     return dict(pairs=total, agree=agree, agree_pct=round(100 * agree / total, 1) if total else None, items=out[:20])
 
@@ -203,7 +235,16 @@ def panel(now=None):
         _persist(p["id"], agg, now)
         hist = _history(p["id"], now)
         extra = {}
-        if p["id"] == "oddspapi":
+        if p.get("ext"):
+            try:
+                from . import cuotas_ext as CX
+                u = CX.status(now)[p["id"]]
+                extra = dict(used_day=u["used_day"], cap_day=u["cap_day"], used_month=u["used_month"], cap_month=u["cap_month"],
+                             free_month=u["free_month"] or u["cap_month"], unit=u["unit"], remaining=u["remaining"],
+                             cap_reached=u["used_day"] >= u["cap_day"] and not agg["fail"])
+            except Exception:
+                extra = {}
+        elif p["id"] == "oddspapi":
             try:
                 from . import mascasas as MC
                 b = MC.budget(now)
@@ -232,6 +273,7 @@ def panel(now=None):
     except Exception: cov = []
     try: cx = cross_check(now)
     except Exception: cx = dict(pairs=0, agree=0, items=[])
-    active = [p for p in provs if p["id"] in ("pinnacle", "actionnetwork", "oddspapi") and p["state"] in ("ok", "tope")]
-    return dict(updated=int(now), providers=provs, others=others, coverage=cov, cross=cx, odds_sources_active=len(active),
+    ODDS = ("pinnacle", "actionnetwork", "oddspapi", "theoddsapi", "therundown", "sportwizzard")
+    active = [p for p in provs if p["id"] in ODDS and p["state"] in ("ok", "tope")]
+    return dict(updated=int(now), providers=provs, others=others, coverage=cov, cross=cx, odds_sources_active=len(active), odds_sources_total=len(ODDS),
                 note="Las llaves se guardan como secretos de GitHub Actions y sólo se usan en el servidor de publicación; la app nunca las recibe.")

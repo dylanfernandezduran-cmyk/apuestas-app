@@ -127,7 +127,7 @@ def _main_options(out):
         if c.get("blocked"): fails.append(str(c.get("blocked")))
         seg = seg_view(("main", _fam(lg), c["market"].lower(), "valor"))
         mn_am, mn_dec = min_price(c.get("p_nv"), need)
-        opts.append(dict(kind="principal", label=c.get("label"), market=MK_ES.get(c["market"], c["market"]), side=c.get("side"), price=c.get("price"),
+        opts.append(dict(kind="principal", label=c.get("label"), market=MK_ES.get(c["market"], c["market"]), side=c.get("side"), line=c.get("line"), price=c.get("price"),
                          book=c.get("book"), p_nv=c.get("p_nv"), p_model=c.get("p_final"), ev_pin=evp, need=need,
                          fair=dec_am(1 / c["p_nv"]) if c.get("p_nv") else None, min_price=mn_am, min_dec=mn_dec,
                          probable=probable, market_against=mkt_against, fails=fails, segment=seg,
@@ -201,6 +201,39 @@ def _mx_layer(out, main, now=None):
                 fair=({k: round(v, 4) for k, v in fair_op.items()} if fair_op else None))
 
 
+# ------------------------------------------------------------------ más fuentes con llave (The Odds API, TheRundown, SportWizzard)
+EXT_MK = {"Ganador": "ml", "Hándicap": "spread", "Total": "total"}
+EXT_FRESH_H = 13
+
+
+def _ext_layer(out, main, now=None):
+    """Mejor momio para la MISMA apuesta (mercado, lado y línea) en las fuentes con llave, contra el mismo precio justo de Pinnacle.
+    Informativo: marca cada opción con `ext` si alguna casa de esas fuentes paga más que el mejor precio que ya teníamos."""
+    g = out.get("game") or {}
+    try:
+        from . import cuotas_ext as CX
+        rows = CX.latest(g.get("league"), g.get("id"))
+    except Exception:
+        rows = []
+    if not rows: return None
+    now = now or time.time()
+    rows = [r for r in rows if now - r["ts"] <= EXT_FRESH_H * 3600]
+    for o in main:
+        mk = EXT_MK.get(o.get("market"))
+        if not mk or not o.get("p_nv"): continue
+        cand = [r for r in rows if r["market"] == mk and r["side"] == o.get("side")
+                and (mk == "ml" or (r["line"] is not None and o.get("line") is not None and abs(r["line"] - float(o["line"])) < 1e-6))]
+        cand = [r for r in cand if r["book"] != "pinnacle"]
+        if not cand: continue
+        b = max(cand, key=lambda r: r["price"])
+        ev = round((o["p_nv"] * b["price"] - 1) * 100, 2)
+        o["ext"] = dict(book=b["book"], provider=b["provider"], dec=round(b["price"], 3), am=dec_am(b["price"]), ev=ev,
+                        age_h=round((now - b["ts"]) / 3600, 1), n=len({(r["provider"], r["book"]) for r in cand}),
+                        beats_us=(o.get("price") is not None and b["price"] > am_dec(o["price"]) + 1e-9))
+    provs = sorted({r["provider"] for r in rows})
+    return dict(providers=provs, n_books=len({r["book"] for r in rows}))
+
+
 # ------------------------------------------------------------------ contexto verificado
 def _context(out, best):
     pro, con = [], []
@@ -232,6 +265,8 @@ def build(out):
     mx = None
     try: mx = _mx_layer(out, main)
     except Exception: mx = None
+    try: ext = _ext_layer(out, main)
+    except Exception: ext = None
     rec = _recorded_options(lg, eid)
     allo = main + rec
     if not allo:
@@ -275,6 +310,12 @@ def build(out):
         if clean:
             b = clean[0]
             summary += f" Si aun así quieres algo: {b['label']} sólo a {_am(b['min_price'])} ({b['min_dec']}) o mejor."
+    ext_ok = sorted([o for o in clean if (o.get("ext") or {}).get("ev") is not None and o["ext"]["ev"] >= o["need"] and o["ext"]["beats_us"]],
+                    key=lambda o: -o["ext"]["ev"])
+    if verdict != "APOSTAR" and ext_ok:
+        e = ext_ok[0]["ext"]
+        summary += (f" Otra fuente ({e['provider']}) vio {ext_ok[0]['label']} a {e['dec']} en {_bk(e['book'])} hace {e['age_h']} h "
+                    f"({e['ev']:+.1f}% contra Pinnacle): si tu casa iguala ese precio, sí hay valor.")
     if verdict != "APOSTAR" and mx_ok:
         m = mx_ok[0]["mx"]
         summary += (f" Ojo: {_bk(m['book'])} pagaba {m['dec']} por {mx_ok[0]['label']} hace {m['age_h']} h ({m['ev']:+.1f}%); "
@@ -282,11 +323,11 @@ def build(out):
     alt = next((o for o in (ok[1:] + clean) if best is None or o["label"] != best["label"]), None)
     def slim(o):
         return {k: o.get(k) for k in ("kind", "label", "market", "price", "book", "p_nv", "p_model", "ev_pin", "need", "fair", "min_price",
-                                       "min_dec", "probable", "market_against", "fails", "segment", "ok", "side", "mx")} if o else None
+                                       "min_dec", "probable", "market_against", "fails", "segment", "ok", "side", "line", "mx", "ext")} if o else None
     return dict(verdict=verdict, title=title, summary=summary, best=slim(best), alternative=slim(alt),
                 best_prop=slim(props[0]) if props else None,
                 options=[slim(o) for o in sorted(allo, key=lambda o: -((o.get("ev_pin") or -99) - o["need"]))][:8],
-                avoid=avoid[:4], pro=pro, con=con, mx=mx,
+                avoid=avoid[:4], pro=pro, con=con, mx=mx, ext=ext,
                 method=("Precio contra Pinnacle sin margen + filtros probados en el récord + historial real del tipo de apuesta. "
                         "Tendencias y descanso no mueven el veredicto (no predijeron en el récord)."))
 
