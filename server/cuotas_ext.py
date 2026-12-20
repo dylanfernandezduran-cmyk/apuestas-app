@@ -251,7 +251,17 @@ def _http(pid, url, params=None, headers=None, cost=1, now=None, getter=None):
     except Exception:
         host_event(host, False, "respuesta no es JSON"); return None
     host_event(host, True)
+    try: _meta(f"{pid}:shape", _shape(data))
+    except Exception: pass
     return data
+
+
+def _shape(x, depth=0):
+    """Estructura de una respuesta (tipos y nombres de campos, sin valores) para diagnosticar formatos nuevos."""
+    if depth > 3: return "…"
+    if isinstance(x, dict): return {k: _shape(v, depth + 1) for k, v in list(x.items())[:14]}
+    if isinstance(x, list): return [_shape(x[0], depth + 1), f"n={len(x)}"] if x else []
+    return type(x).__name__
 
 
 # ------------------------------------------------------------------ interpretación (cada proveedor -> filas comunes)
@@ -369,24 +379,26 @@ def parse_betstack(payload):
     evs = {}
     for ln in items or []:
         if not isinstance(ln, dict): continue
-        ev = ln.get("event") or {}
-        h = (ev.get("home_team") or {}).get("name"); a = (ev.get("away_team") or {}).get("name")
-        st = _iso(ev.get("commence_time"))
+        ev = ln.get("event") if isinstance(ln.get("event"), dict) else {}
+        nm = lambda t: (t.get("name") if isinstance(t, dict) else t) if t else None
+        h = nm(ev.get("home_team") or ln.get("home_team")); a = nm(ev.get("away_team") or ln.get("away_team"))
+        st = _iso(ev.get("commence_time") or ln.get("commence_time"))
         if not (h and a and st): continue
         k = str(ln.get("event_id") or ev.get("id") or f"{h}|{a}")
         e = evs.setdefault(k, (dict(home=h, away=a, start=st), []))
-        book = norm_book((ln.get("bookmaker") or {}).get("key") or "betstack")
-        ml = ln.get("moneyline") or {}
+        bk = ln.get("bookmaker")
+        book = norm_book((bk.get("key") if isinstance(bk, dict) else bk) or "betstack")
+        ml = ln.get("moneyline") if isinstance(ln.get("moneyline"), dict) else {}
         for side in ("home", "away", "draw"):
             d = _am_dec(ml.get(side))
             if d: e[1].append(dict(book=book, market="ml", side=side, line=None, price=d))
-        sp = ln.get("spread") or {}
+        sp = ln.get("spread") if isinstance(ln.get("spread"), dict) else {}
         for side in ("home", "away"):
-            x = sp.get(side) or {}
+            x = sp.get(side) if isinstance(sp.get(side), dict) else {}
             d = _am_dec(x.get("price"))
             if d and x.get("point") is not None:
                 e[1].append(dict(book=book, market="spread", side=side, line=float(x["point"]), price=d))
-        tt = ln.get("total") or {}
+        tt = ln.get("total") if isinstance(ln.get("total"), dict) else {}
         if tt.get("number") is not None:
             for side in ("over", "under"):
                 d = _am_dec(tt.get(side))
@@ -549,7 +561,7 @@ async def run_bettingdata(now=None, getter=None):
         pl = _http(pid, "https://api.bettingdataapi.com/odds", dict(sport_key=sk, markets="h2h", oddsFormat="decimal", regions="us"),
                    headers={"x-api-key": k}, now=now, getter=getter)
         if pl is None: continue
-        if isinstance(pl, dict): pl = pl.get("data") or pl.get("events") or []
+        if isinstance(pl, dict): pl = pl.get("data") or pl.get("events") or pl.get("odds") or pl.get("results") or []
         n += store(pid, lg, games, parse_toa(pl), now)
     return n
 
@@ -570,5 +582,5 @@ def status(now=None):
         u = usage(pid, now)
         res[pid] = dict(key_ok=bool(key(pid)), used_day=u["day"], cap_day=p["max_day"], used_month=u["month"], cap_month=p["max_month"],
                         free_month=p["free_month"], unit=p["unit"], remaining=_meta(f"{pid}:remaining"),
-                        blocked_until=_meta(f"{pid}:blocked_until"), last_run=_meta(f"{pid}:last_run"))
+                        blocked_until=_meta(f"{pid}:blocked_until"), last_run=_meta(f"{pid}:last_run"), shape=_meta(f"{pid}:shape"))
     return res

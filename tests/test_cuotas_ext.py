@@ -150,3 +150,12 @@ def test_bettingdata_usa_formato_odds_api(tmp_path, monkeypatch):
         asked.append((params["sport_key"], headers.get("x-api-key"))); return R(200, TOA)
     assert asyncio.run(CX.run_bettingdata(now=time.time(), getter=getter)) > 0
     assert asked == [("basketball_nba", "x")] and CX.usage("bettingdata")["day"] == 1
+
+
+def test_betstack_formatos_alternos():
+    from server import cuotas_ext as CX
+    alt = {"data": [{"event_id": 3, "home_team": "Boston Celtics", "away_team": "New York Knicks", "commence_time": "2026-12-21T00:30:00Z",
+                     "bookmaker": "draftkings", "moneyline": {"home": -150, "away": 130}, "spread": None, "total": None}]}
+    rows = CX.parse_betstack(alt)[0][1]
+    assert dict(book="draftkings", market="ml", side="home", line=None, price=round(1 + 100 / 150, 4)) in rows
+    assert CX._shape({"data": [{"a": 1, "b": "x"}]}) == {"data": [{"a": "int", "b": "str"}, "n=1"]}
