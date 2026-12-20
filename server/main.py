@@ -494,6 +494,19 @@ async def nbanhl_view(league: str, eid: str):
     if league not in NH.LEAGUES: raise HTTPException(404, "Sólo NBA y NHL")
     return await NH.view(league, eid)
 
+@app.get("/api/precios")
+async def precios():
+    """Price shopping: precio justo de Pinnacle, cuota y EV por casa, mejor cuota, mínimo con valor y movimiento en contra; estado de picks pendientes."""
+    from . import precios as PR
+    return PR.board()
+
+@app.get("/api/confianza")
+async def confianza():
+    """Validación del Confidence Score v2: lo registrado antes del inicio (en vivo) y la reconstrucción histórica parcial."""
+    from . import confianza as CF
+    return dict(en_vivo=CF.evaluate(), retro=CF.retro(), pesos=CF.W, grupos=dict(alta=">= 70", media="45-69", baja="< 45"),
+                regla="No filtra picks: se activa sólo si los grupos se distinguen fuera de muestra (acierto vs esperado, ROI o CLV con IC 95 % sin cruzar).")
+
 @app.get("/api/proveedores")
 async def proveedores():
     """Panel de proveedores (sólo lectura): estado, consumo vs. cupo, errores, frescura, cobertura y cruce entre fuentes. Nunca expone llaves."""

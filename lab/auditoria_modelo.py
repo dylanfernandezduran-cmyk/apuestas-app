@@ -37,9 +37,22 @@ def build(db):
     for lg, eid, mk, side, line, price, ts in c.execute("SELECT league,eid,market,side,line,price,ts FROM lines WHERE book='pin' AND market IN ('ml','spread','total') ORDER BY ts"):
         L[(lg, eid, mk)].append((ts, side, line, price))
     rows, leak, nomkt = [], 0, defaultdict(int)
-    for sport, lg, eid, st, upd, payload, fh, fa in c.execute(
-            "SELECT sport,league,eid,start_ts,updated_at,payload,final_home,final_away FROM predictions WHERE final_home IS NOT NULL AND final_away IS NOT NULL"):
+    try:
+        q = c.execute("SELECT sport,league,eid,start_ts,updated_at,payload,final_home,final_away,games_home,games_away,score_text FROM predictions "
+                      "WHERE final_home IS NOT NULL AND final_away IS NOT NULL").fetchall()
+    except Exception:
+        q = [r[:8] + (None, None, r[8]) for r in c.execute("SELECT sport,league,eid,start_ts,updated_at,payload,final_home,final_away,score_text FROM predictions "
+                                                             "WHERE final_home IS NOT NULL AND final_away IS NOT NULL").fetchall()]
+    import re
+    for sport, lg, eid, st, upd, payload, fh, fa, gh, ga, stxt in q:
         p = json.loads(payload or "{}")
+        sfh, sfa = fh, fa                                  # para el ganador (en tenis, sets)
+        if sport == "tenis":                               # hándicap y total de tenis se miden en JUEGOS
+            if gh is None and stxt:
+                sets = re.findall(r"(\d+)-(\d+)", stxt)
+                if sets: gh, ga = sum(int(x) for x, _ in sets), sum(int(y) for _, y in sets)
+            if gh is None: continue
+            fh, fa = gh, ga
         if upd and st and upd > st: leak += 1
         t_pred = min(upd or st, st)
         def pin_at(mk, s1, s2, line, t):
@@ -53,7 +66,7 @@ def build(db):
         w = p.get("winner") or {}
         soccer = sport == "futbol"
         if w.get("probs") and not soccer:
-            y = 1 if fh > fa else 0 if fh < fa else None
+            y = 1 if sfh > sfa else 0 if sfh < sfa else None
             if y is not None:
                 rows.append(dict(sport=sport, lg=lg, mk="ganador", ts=st, p=w["probs"]["home"], y=y,
                                  pin=pin_at("ml", "home", "away", None, t_pred), pin_close=pin_at("ml", "home", "away", None, st)))

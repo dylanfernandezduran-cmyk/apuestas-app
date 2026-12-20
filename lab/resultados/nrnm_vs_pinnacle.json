@@ -252,6 +252,52 @@
   ],
   "veredicto": "sin diferencia comprobada"
  },
+ "tenis · hándicap": {
+  "n": 95,
+  "nrnm": {
+   "n": 95,
+   "acc": 55.8,
+   "brier": 0.2602,
+   "logloss": 0.7154,
+   "ece": 12.1
+  },
+  "pinnacle": {
+   "n": 95,
+   "acc": 51.6,
+   "brier": 0.2487,
+   "logloss": 0.6905,
+   "ece": 4.7
+  },
+  "ll_pinnacle_mejor_por": 0.0249,
+  "ic95": [
+   -0.0161,
+   0.0694
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
+ "tenis · total": {
+  "n": 103,
+  "nrnm": {
+   "n": 103,
+   "acc": 48.5,
+   "brier": 0.2664,
+   "logloss": 0.7274,
+   "ece": 14.7
+  },
+  "pinnacle": {
+   "n": 103,
+   "acc": 48.5,
+   "brier": 0.2504,
+   "logloss": 0.694,
+   "ece": 5.3
+  },
+  "ll_pinnacle_mejor_por": 0.0334,
+  "ic95": [
+   -0.0112,
+   0.0796
+  ],
+  "veredicto": "sin diferencia comprobada"
+ },
  "todos · ganador": {
   "n": 783,
   "nrnm": {
@@ -276,49 +322,49 @@
   "veredicto": "Pinnacle mejor (significativo)"
  },
  "todos · hándicap": {
-  "n": 536,
+  "n": 631,
   "nrnm": {
-   "n": 536,
-   "acc": 57.8,
-   "brier": 0.2437,
-   "logloss": 0.6814,
-   "ece": 4.8
+   "n": 631,
+   "acc": 57.5,
+   "brier": 0.2462,
+   "logloss": 0.6865,
+   "ece": 4.5
   },
   "pinnacle": {
-   "n": 536,
-   "acc": 56.7,
-   "brier": 0.2397,
-   "logloss": 0.6721,
-   "ece": 4.8
+   "n": 631,
+   "acc": 55.9,
+   "brier": 0.241,
+   "logloss": 0.6749,
+   "ece": 3.8
   },
-  "ll_pinnacle_mejor_por": 0.0093,
+  "ll_pinnacle_mejor_por": 0.0117,
   "ic95": [
-   -0.0037,
-   0.0224
+   -0.0008,
+   0.0244
   ],
   "veredicto": "sin diferencia comprobada"
  },
  "todos · total": {
-  "n": 527,
+  "n": 630,
   "nrnm": {
-   "n": 527,
-   "acc": 51.4,
-   "brier": 0.254,
-   "logloss": 0.7021,
-   "ece": 5.9
+   "n": 630,
+   "acc": 51.0,
+   "brier": 0.2561,
+   "logloss": 0.7062,
+   "ece": 5.5
   },
   "pinnacle": {
-   "n": 527,
-   "acc": 56.5,
-   "brier": 0.2484,
-   "logloss": 0.69,
-   "ece": 4.9
+   "n": 630,
+   "acc": 55.2,
+   "brier": 0.2488,
+   "logloss": 0.6907,
+   "ece": 3.7
   },
-  "ll_pinnacle_mejor_por": 0.012,
+  "ll_pinnacle_mejor_por": 0.0155,
   "ic95": [
-   -0.002,
-   0.027
+   0.0018,
+   0.0298
   ],
-  "veredicto": "sin diferencia comprobada"
+  "veredicto": "Pinnacle mejor (significativo)"
  }
 }
