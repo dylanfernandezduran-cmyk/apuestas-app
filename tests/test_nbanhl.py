@@ -121,3 +121,17 @@ def test_dk_normal_gana_a_alterna_en_la_misma_linea():
     rows = NH.dk_rows(allp, {"1": "Kevin Durant"})
     assert [r["price"] for r in rows if r["line"] == 1.5 and r["side"] == "over"] == [101]
     assert any(r["line"] == 2.5 for r in rows)
+
+
+def test_propline_empareja_por_nombre_si_no_hay_id_espn(tmp_path, monkeypatch):
+    history, CX = _fresh(tmp_path, monkeypatch)
+    monkeypatch.setenv("PROPLINE_API_KEY", "x")
+    def getter(url, params=None, headers=None, timeout=None):
+        if url.endswith("/events"): return R([{"id": "pl1", "espn_event_id": None, "home_team": "Boston Celtics", "away_team": "New York Knicks",
+                                               "commence_time": "2026-12-21T00:30:00Z"}])
+        if params and "player_points" in params.get("markets", ""): return R([dict(PL_LINES[0], bookmakers=PL_LINES[0]["bookmakers"] + PL_PROPS["bookmakers"])])
+        return R(PL_LINES)
+    async def games(lg): return [dict(id="401", state="pre", date="2026-12-21T00:30Z", home=dict(name="Boston Celtics"), away=dict(name="New York Knicks"))] if lg == "nba" else []
+    monkeypatch.setattr(CX, "_games", games)
+    assert asyncio.run(CX.run_propline(getter=getter)) > 0
+    assert any(x["key"] == "pts" for x in NH.props_view("nba", "401"))
