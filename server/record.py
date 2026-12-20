@@ -650,10 +650,11 @@ def summary(sport=None, typ=None, days=None, basis=None, tier=None):
     since = _rows("SELECT MIN(created_at) m FROM picks")[0]["m"]
     try: backfill_clv()
     except Exception: pass
-    rows = _rows(f"SELECT status, odds, open_odds, units, source, clv, stake FROM picks WHERE {' AND '.join(w)}", tuple(a))
+    rows = _rows(f"SELECT status, odds, open_odds, units, source, clv, stake, start_ts FROM picks WHERE {' AND '.join(w)} ORDER BY start_ts", tuple(a))
     cnt = {s: 0 for s in STATUSES}
     units = 0.0; n_priced = 0; n_unpriced = 0; clvs = []; u_st = 0.0; risk_st = 0.0
     imps = []
+    cum = peak = max_dd = 0.0       # drawdown: peor caída desde un máximo, en unidades (1u por pick), en orden de juego
     pc = {s: 0 for s in STATUSES}   # sólo picks con cuota: misma muestra para acierto y ROI
     for r in rows:
         cnt[r["status"]] = cnt.get(r["status"], 0) + 1
@@ -662,6 +663,7 @@ def summary(sport=None, typ=None, days=None, basis=None, tier=None):
             if u is None: n_unpriced += 1
             else:
                 units += u; n_priced += 1; pc[r["status"]] += 1
+                cum += u; peak = max(peak, cum); max_dd = max(max_dd, peak - cum)
                 stv = r.get("stake") or 1.0
                 u_st += u * stv; risk_st += stv if r["status"] != "PUSH" else 0
                 if r["status"] in ("GANADO", "PERDIDO"): imps.append(1.0 / am_to_dec(int(r["odds"])))
@@ -677,6 +679,7 @@ def summary(sport=None, typ=None, days=None, basis=None, tier=None):
                 win_pct=(W / (W + L) * 100 if (W + L) else None), units=round(units, 2), n_priced=n_priced, n_unpriced=n_unpriced,
                 roi=(units / n_priced * 100 if n_priced else None),
                 units_staked=round(u_st, 2), roi_staked=(round(u_st / risk_st * 100, 1) if risk_st else None),
+                max_dd=round(max_dd, 2), cur_dd=round(peak - cum, 2), yield_pct=(units / n_priced * 100 if n_priced else None),
                 clv_avg=(round(sum(clvs) / len(clvs), 2) if clvs else None), clv_n=len(clvs),
                 clv_beat=(round(100 * sum(1 for v in clvs if v > 0) / len(clvs), 1) if clvs else None),
                 backfilled=sum(1 for r in rows if r["source"] != "live"), since=since)

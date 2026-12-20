@@ -406,7 +406,7 @@ async function viewRendimiento(){
     return `<div class="pz-h1"><span class="m ${gx[1]}" aria-label="${esc(r.status)}">${gx[0]}</span><div><b>${esc(r.label||'')}</b><small class="m">${tl} · ${esc((r.league||'').toUpperCase())}${r.book?' · '+esc(r.book.toUpperCase()):''}</small></div><div class="m" style="text-align:right"><span class="${r.units>0?'pos':r.units<0?'neg':''}">${r.units==null?'—':pzSg(r.units,2,'u')}</span><small>${pzAm(r.odds)}</small></div></div>`; };
   document.getElementById('pzl').innerHTML=`
     <section class="pz-big"><small class="m">${bigLbl}</small><b class="m ${big.units>0?'pos':big.units<0?'neg':''}">${pzSg(big.units,1,'u')}</b>
-      <div class="m pz-st"><span>${big.W||0}-${big.L||0}</span>${big.units_staked!=null?`<span>con tamaño de apuesta <span class="${big.units_staked>0?'pos':'neg'}">${pzSg(big.units_staked,1,'u')}</span></span>`:''}<span>ROI ${big.roi==null?'—':pzSg(big.roi,1,'%')}</span><span>CLV <span class="${big.clv_avg>0?'pos':'neg'}">${big.clv_avg==null?'—':pzSg(big.clv_avg,1)}</span></span>${big.clv_beat!=null?`<span>le ganó al cierre ${big.clv_beat}%</span>`:''}</div></section>
+      <div class="m pz-st"><span>${big.W||0}-${big.L||0}</span>${big.units_staked!=null?`<span>con tamaño de apuesta <span class="${big.units_staked>0?'pos':'neg'}">${pzSg(big.units_staked,1,'u')}</span></span>`:''}<span>ROI ${big.roi==null?'—':pzSg(big.roi,1,'%')}</span><span>CLV <span class="${big.clv_avg>0?'pos':'neg'}">${big.clv_avg==null?'—':pzSg(big.clv_avg,1)}</span></span>${big.clv_beat!=null?`<span>le ganó al cierre ${big.clv_beat}%</span>`:''}${big.max_dd!=null?`<span>caída máx. ${pzSg(-big.max_dd,1,'u')}${big.cur_dd>0?` · hoy a ${pzSg(-big.cur_dd,1,'u')} del máximo`:''}</span>`:''}</div></section>
     <section class="pz-cal"><small class="m">${mes}</small><div class="pz-cw m"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="pz-cg">${cells}</div>
       <div class="pz-leg m"><span><i class="w"></i>día ganador</span><span><i class="l"></i>perdedor</span><span><i class="nil"></i>sin picks</span><span><i class="pend"></i>pendiente</span></div></section>
     <section class="pz-tiers">${tierRow('Con valor',t.valor)}${tierRow('Inclinaciones',t.inclinacion)}${tierRow('Seguras',t.seguro)}${(!t.valor||!t.valor.total)?`<div class="pz-tr"><span>Todos sin inclinaciones (desde ${esc(all.since?new Date(all.since*1000).toLocaleDateString('es-MX'):'el inicio')})</span><span class="m">${all.W||0}-${all.L||0} · <span class="${all.units>0?'pos':'neg'}">${pzSg(all.units,2,'u')}</span></span></div>`:''}</section>
@@ -769,7 +769,7 @@ async function viewFuentes(){
     <p class="pz-foot">🔒 ${esc(b.note||'')} Actualizado ${pzAgo(b.updated)}.</p>`;
 }
 // ---------- Sistemas: reglas fijas medidas contra el precio de CIERRE real (NFL: nflverse; fútbol: Pinnacle) + constructor
-const PZ_SV={VALIDADO:['pos','✔ Validado'],TENDENCIA:['','≈ Tendencia'],INESTABLE:['mut','↯ Inestable'],'SIN VENTAJA':['neg','✕ Sin ventaja'],'MUESTRA CHICA':['mut','· Muestra chica']};
+const PZ_SV={'NO SE SOSTUVO':['neg','✕ No se sostuvo'],VALIDADO:['pos','✔ Validado'],TENDENCIA:['','≈ Tendencia'],INESTABLE:['mut','↯ Inestable'],'SIN VENTAJA':['neg','✕ Sin ventaja'],'MUESTRA CHICA':['mut','· Muestra chica']};
 const PZ_SSIDE={home:'Local',away:'Visitante',draw:'Empate',over:'Over',under:'Under'};
 const pzSt=x=>x&&x.n?`${x.w}-${x.l}${x.p?'-'+x.p:''} · ${x.units>0?'+':''}${x.units}u · ROI ${x.roi>0?'+':''}${x.roi}%`:'—';
 async function viewSistemas(sp){
@@ -786,14 +786,18 @@ async function viewSistemas(sp){
   const hit=h=>{ const v=PZ_SV[h.verdict]||['mut',h.verdict]; return `<div class="pz-tr"><span>${esc(h.name)} <small class="m">→ ${esc(PZ_SSIDE[h.side]||h.side)}</small></span><span class="m ${v[0]}">${v[1]}${h.roi!=null?` · ${h.roi>0?'+':''}${h.roi}%`:''}</span></div>`; };
   const mrow=m=>{ const good=m.hits.filter(h=>h.verdict==='VALIDADO'||h.verdict==='TENDENCIA'), rest=m.hits.length-good.length;
     return `<a class="pz-info" style="display:block" href="#/juego/${encodeURIComponent(m.league)}/${encodeURIComponent(m.eid)}"><div class="pz-sec"><span><b>${esc(m.away)} @ ${esc(m.home)}</b></span><span class="m">${esc(String(m.date||'').slice(0,10))}</span></div>
-      ${m.spread!=null?`<p class="pz-foot">Línea: ${esc(m.home)} ${m.spread>0?'-':'+'}${Math.abs(m.spread)} · Total ${m.total??'—'}</p>`:''}${m.odds?`<p class="pz-foot">Pinnacle: ${m.odds.home} · ${m.odds.draw} · ${m.odds.away}</p>`:''}
+      ${m.spread!=null?`<p class="pz-foot">Línea: ${esc(m.home)} ${m.spread>0?'-':'+'}${Math.abs(m.spread)} · Total ${m.total??'—'}${m.wind!=null?` · viento ${m.wind} mph${m.wind_src?' ('+esc(m.wind_src)+')':''}`:''}</p>`:''}${m.odds?`<p class="pz-foot">Pinnacle: ${m.odds.home} · ${m.odds.draw} · ${m.odds.away}</p>`:''}
       ${good.map(hit).join('')||'<div class="pz-empty">Sólo cumple sistemas sin ventaja comprobada.</div>'}${rest&&good.length?`<p class="pz-foot">+${rest} sistemas sin ventaja comprobada.</p>`:''}</a>`; };
   const sys=x=>{ const v=PZ_SV[x.verdict]||['mut',x.verdict];
+    const cb=`<label class="m" style="float:right"><input type="checkbox" data-cmp="${esc(x.id)}"> comparar</label>`;
     return `<details class="pz-inc pz-info"><summary class="pz-sec"><span><b>${esc(x.name)}</b> <small class="m mut">${esc({ats:'Hándicap',ml:'Ganador',total:'Total','1x2':'1X2',ou:'Goles 2.5'}[x.market]||x.market)}</small></span><span class="m ${v[0]}">${v[1]}</span></summary>
-      <p class="pz-foot">${esc(x.desc)}</p>
+      <p class="pz-foot">${esc(x.desc)} ${cb}</p>
       <div class="pz-tr"><span>Total <small class="m mut">n=${x.all.n}</small></span><span class="m ${x.all.units>0?'pos':'neg'}">${pzSt(x.all)}</span></div>
       <div class="pz-tr"><span>Entrenamiento</span><span class="m">${pzSt(x.train)}</span></div>
       <div class="pz-tr"><span>Prueba (fuera de muestra)</span><span class="m ${x.test.units>0?'pos':'neg'}">${pzSt(x.test)}${x.test.z!=null?` · z ${x.test.z}`:''}</span></div>
+      ${x.perf?`<div class="pz-tr"><span>Calificación <small class="m mut">calidad de la evidencia</small></span><span class="m ${x.score>=70?'pos':x.score<40?'neg':''}"><b>${x.score}/100</b></span></div>
+      <div class="pz-tr"><span>Drawdown máximo</span><span class="m">${x.perf.max_dd}u · ${x.perf.seasons_pos}/${x.perf.seasons} ${sp==='nba'||sp==='nhl'?'meses':'temporadas'} en positivo</span></div>
+      ${pzSpark((x.perf.curve||[]).map((c,i)=>[i,c[1]]),'tot')}<p class="pz-foot">Unidades acumuladas ${esc(String((x.perf.curve[0]||[])[0]||''))} → ${esc(String((x.perf.curve[x.perf.curve.length-1]||[])[0]||''))}.</p>`:''}
       ${(x.past||[]).length?`<div class="pz-sec"><span>Últimos partidos</span></div>${x.past.map(p=>`<div class="pz-tr"><span>${esc(p.date)} · ${esc(p.game)} <small class="m">${esc(PZ_SSIDE[p.side]||p.side)}</small></span><span class="m ${p.res==='W'?'pos':p.res==='L'?'neg':''}">${p.res} · ${p.units>0?'+':''}${p.units}u</span></div>`).join('')}`:''}</details>`; };
   el.innerHTML=`<section class="pz-stats"><div><b class="m ${cnt('VALIDADO')?'pos':''}">${cnt('VALIDADO')}</b><small class="m">VALIDADOS</small></div><div><b class="m">${cnt('TENDENCIA')}</b><small class="m">TENDENCIAS</small></div><div><b class="m">${(S.n_games||0).toLocaleString('es-MX')}</b><small class="m">PARTIDOS MEDIDOS</small></div></section>
     <p class="pz-foot">Fuente: ${esc(S.source)} · ${esc((S.seasons||[]).join('–'))} · prueba desde ${esc(String(S.test_from))}. Validado = gana en entrenamiento y en prueba con ventaja significativa (z ≥ ${b.rules.z_min}).</p>
@@ -801,9 +805,24 @@ async function viewSistemas(sp){
     ${(()=>{ const ms=S.matches||[], good=ms.filter(m=>m.hits.some(h=>h.verdict==='VALIDADO'||h.verdict==='TENDENCIA')), rest=ms.length-good.length;
       return (good.map(mrow).join('')||'<div class="pz-empty">Ningún partido próximo cumple un sistema con tendencia o validado.</div>')+(rest?`<p class="pz-foot">Otros ${rest} partidos sólo cumplen sistemas sin ventaja comprobada.</p>`:''); })()}
     <div class="pz-sec"><span>📐 Sistemas</span><span class="m">${V.length}</span></div>${V.map(sys).join('')||'<div class="pz-empty">Todavía no hay historial suficiente.</div>'}
+    ${S.finder?`<div class="pz-sec"><span>🔎 Buscador de sistemas</span><span class="m">${S.finder.survived} VALIDADOS DE ${S.finder.tested}</span></div>
+      <p class="pz-foot">Probó ${S.finder.tested} combinaciones; ${S.finder.train_pass} pasaron el entrenamiento y <b>${S.finder.survived}</b> sobrevivieron la prueba. ${esc(S.finder.rule)}</p>
+      ${(S.finder.systems||[]).map(sys).join('')}`:''}
+    <div class="pz-sec"><span>⚖️ Comparador de estrategias</span><span class="m">MARCA 2 O 3</span></div><div id="pzcmp"><div class="pz-empty">Abre 2 o 3 sistemas y marca «comparar» en cada uno.</div></div>
     ${(sp==='nba'||sp==='nhl')?`<p class="pz-foot">NBA y NHL se miden con el historial propio de la app (desde noviembre de 2026): se exige ${b.rules.own_min_n||150}+ partidos antes de llamar algo tendencia. La muestra crece sola cada día.</p>`
       :`<div class="pz-sec"><span>🛠️ Constructor</span><span class="m">PRUEBA TU REGLA</span></div><div id="pzbld"><button class="pz-btn" id="bldgo">Abrir constructor</button></div>`}`;
   const bg=document.getElementById('bldgo'); if(bg) bg.onclick=()=>pzBuilder(sp);
+  const ALL=[...V,...((S.finder||{}).systems||[])];
+  const cmp=()=>{ const ids=[...el.querySelectorAll('[data-cmp]:checked')].map(i=>i.dataset.cmp).slice(0,3), xs=ids.map(i=>ALL.find(x=>x.id===i)).filter(Boolean), box=document.getElementById('pzcmp');
+    if(xs.length<2){ box.innerHTML='<div class="pz-empty">Abre 2 o 3 sistemas y marca «comparar» en cada uno.</div>'; return; }
+    const row=(lbl,f)=>`<div class="pz-tr"><span>${lbl}</span><span class="m">${xs.map(f).join(' · ')}</span></div>`;
+    const best=(f,hi)=>{ const v=xs.map(f); const b=hi?Math.max(...v):Math.min(...v); return v.map(x=>x===b); };
+    box.innerHTML=`<section class="pz-info">${xs.map((x,i)=>`<div class="pz-tr"><span><b>${i+1}.</b> ${esc(x.name)}</span><span class="m">${(PZ_SV[x.verdict]||['',x.verdict])[1]}</span></div>`).join('')}
+      ${row('Calificación',x=>`${x.score??'—'}/100`)}${row('Partidos',x=>x.all.n)}${row('ROI total',x=>`${x.all.roi>0?'+':''}${x.all.roi}%`)}
+      ${row('ROI en prueba',x=>`${x.test.roi>0?'+':''}${x.test.roi}%`)}${row('Unidades',x=>`${x.all.units>0?'+':''}${x.all.units}u`)}
+      ${row('Drawdown máx.',x=>x.perf?x.perf.max_dd+'u':'—')}${row('Constancia',x=>x.perf?`${x.perf.seasons_pos}/${x.perf.seasons}`:'—')}
+      <p class="pz-foot">Gana la que tenga mejor calificación y ROI en prueba, no la de más unidades: las unidades crecen con la muestra.</p></section>`; };
+  el.querySelectorAll('[data-cmp]').forEach(i=>i.onchange=cmp);
 }
 async function pzBuilder(sp){
   const el=document.getElementById('pzbld'); el.innerHTML='<div class="skel">Cargando partidos históricos…</div>';

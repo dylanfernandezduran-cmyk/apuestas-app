@@ -83,3 +83,32 @@ def test_nba_nhl_historial_propio(tmp_path, monkeypatch):
     assert S.grade_nfl(g, "ml", "home")[0] == "W" and S.grade_nfl(g, "ats", "home")[0] == "W"
     P = S.own_panel("nba")
     assert P["n_games"] == 2 and all(x["verdict"] == "MUESTRA CHICA" for x in P["systems"])
+
+
+def test_rendimiento_drawdown_y_calificacion():
+    pf = S.perf([(2020, [1, -1, -1, -1, 2]), (2021, [-1, 1])])
+    assert pf["max_dd"] == 3 and pf["seasons"] == 2 and pf["seasons_pos"] == 0 and pf["curve"] == [[2020, 0], [2021, 0]]
+    a = dict(n=600, units=30.0); t2 = dict(z=3.0, units=10.0)
+    assert S.system_score(a, t2, dict(seasons=10, seasons_pos=10, max_dd=0)) == 100
+    assert S.system_score(dict(n=600, units=-5.0), t2, dict(seasons=10, seasons_pos=10, max_dd=0)) <= 30
+
+
+def test_buscador_reconstruye_y_corrige_por_multiples_pruebas():
+    s = S._auto_system("nfl", "total", "under", ["wind", "late"])
+    g = dict(wind=12, type="REG", week=12, total=44, div=False, time="13:00", roof="outdoors")
+    assert s["pick"](g) == "under" and s["id"] == "auto:nfl:total:under:wind+late"
+    assert s["pick"](dict(g, wind=5)) is None
+    # sin ninguna señal real, nada debe sobrevivir: datos con resultado aleatorio parejo
+    import random
+    random.seed(3)
+    G = []
+    for i in range(3000):
+        sp = random.choice([-3.5, 3.5, -7.5, 7.5]); tot = 44.5
+        m = sp + random.choice([-1, 1]) * random.choice([1, 2, 4, 6, 9])          # margen del local centrado en la línea (sin ventaja)
+        t = tot + random.choice([-1, 1]) * random.choice([1, 3, 5, 8])            # total centrado en la línea (sin ventaja)
+        hs = (t + m) / 2; as_ = (t - m) / 2
+        G.append(dict(season=2010 + i % 14, week=1 + i % 17, type="REG", home="A", away="B", hs=hs, as_=as_,
+                      spread=sp, total=tot, hso=None, aso=None, oo=None, uo=None, hml=None, aml=None, div=i % 3 == 0,
+                      roof="outdoors", wind=float(i % 20), hrest=7, arest=7, neutral=False, time="13:00", h_prev=None, a_prev=None))
+    f = S.finder("nfl", G, S.grade_nfl, lambda g: g["season"] >= 2019)
+    assert f["tested"] > 500 and f["survived"] == 0

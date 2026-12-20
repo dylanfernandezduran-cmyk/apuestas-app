@@ -249,11 +249,37 @@ def _stats(results):
                 hit=round(100 * w / (w + l), 1) if w + l else None)
 
 
+def perf(results_by_season):
+    """[(temporada, unidades)] en orden -> curva acumulada por temporada, drawdown máximo (sobre la secuencia de apuestas)."""
+    cum, peak, dd, curve = 0.0, 0.0, 0.0, []
+    for season, units_list in results_by_season:
+        for u in units_list:
+            cum += u; peak = max(peak, cum); dd = max(dd, peak - cum)
+        curve.append([season, round(cum, 1)])
+    seasons = [sum(u) for _, u in results_by_season if u]
+    pos = sum(1 for x in seasons if x > 0)
+    return dict(curve=curve, max_dd=round(dd, 1), seasons=len(seasons), seasons_pos=pos)
+
+
+def system_score(a, t2, pf):
+    """Calificación 0-100 de la CALIDAD de la evidencia (no una promesa de ganancia):
+    40 = ventaja fuera de muestra (z de la prueba, 0 si pierde), 20 = tamaño de muestra, 25 = constancia (temporadas en positivo),
+    15 = riesgo (drawdown chico respecto a lo ganado). Un sistema que pierde contra el cierre no pasa de 30."""
+    if not a["n"]: return 0
+    zt = max(0.0, min(1.0, (t2.get("z") or 0) / 3)) if (t2.get("units") or 0) > 0 else 0.0
+    ns = min(1.0, a["n"] / 600)
+    cons = (pf["seasons_pos"] / pf["seasons"]) if pf["seasons"] else 0
+    risk = 1.0 - min(1.0, pf["max_dd"] / max(1.0, abs(a["units"]) + pf["max_dd"]))
+    sc = 40 * zt + 20 * ns + 25 * cons + 15 * risk
+    if (a["units"] or 0) <= 0: sc = min(sc, 30)
+    return int(round(sc))
+
+
 def evaluate(systems, games, grade, is_test, min_n=None):
     min_n = min_n or MIN_N
     out = []
     for s in systems:
-        tr, te, all_ = [], [], []
+        tr, te, all_, bys = [], [], [], {}
         for g in games:
             try: side = s["pick"](g)
             except Exception: side = None
@@ -261,13 +287,17 @@ def evaluate(systems, games, grade, is_test, min_n=None):
             r = grade(g, s["market"], side)
             if not r: continue
             all_.append(r); (te if is_test(g) else tr).append(r)
+            bys.setdefault(g.get("season") if g.get("season") else str(g.get("date", ""))[:7], []).append(r[1])
         a, t1, t2 = _stats(all_), _stats(tr), _stats(te)
+        pf = perf(sorted(bys.items(), key=lambda kv: str(kv[0])))
         if a["n"] < min_n: verdict = "MUESTRA CHICA"
         elif (a["units"] or 0) <= 0: verdict = "SIN VENTAJA"
         elif t1["units"] > 0 and t2["units"] > 0 and t2["n"] >= min_n // 2 and (t2["z"] or 0) >= Z_MIN: verdict = "VALIDADO"
         elif t1["units"] > 0 and t2["units"] > 0: verdict = "TENDENCIA"
         else: verdict = "INESTABLE"
-        out.append(dict(id=s["id"], name=s["name"], desc=s["desc"], market=s["market"], all=a, train=t1, test=t2, verdict=verdict))
+        a["yield"] = a["roi"]
+        out.append(dict(id=s["id"], name=s["name"], desc=s["desc"], market=s["market"], all=a, train=t1, test=t2, verdict=verdict,
+                        perf=pf, score=system_score(a, t2, pf)))
     order = {"VALIDADO": 0, "TENDENCIA": 1, "INESTABLE": 2, "SIN VENTAJA": 3, "MUESTRA CHICA": 4}
     out.sort(key=lambda x: (order[x["verdict"]], -(x["all"]["roi"] or -99)))
     return out
@@ -432,7 +462,7 @@ def _live_lines():
 
 
 def _view(r):
-    return {k: r.get(k) for k in ("id", "name", "desc", "market", "all", "train", "test", "verdict", "past")}
+    return {k: r.get(k) for k in ("id", "name", "desc", "market", "all", "train", "test", "verdict", "past", "perf", "score", "auto")}
 
 
 async def panel(now=None):
@@ -445,11 +475,39 @@ async def panel(now=None):
     for r in rf: r["past"] = past_games(FD_SYSTEMS, F, grade_fd, r["id"], 8)
     sp, tt, ml, ou = _live_lines()
     # NFL: partidos de los próximos 8 días (nflverse trae el id de ESPN)
+    # buscador (se recalcula una vez al día; se guarda en la base)
+    fn = _cached_finder("finder_nfl", lambda: finder("nfl", G, grade_nfl, lambda g: g["season"] >= NFL_TEST_FROM)) if G else None
+    ff = _cached_finder("finder_futbol", lambda: finder("futbol", F, grade_fd, lambda g: g["season"] >= FD_TEST_FROM)) if F else None
+    def _from_ids(sport, f):
+        out = []
+        for i in (f or {}).get("_ids") or []:
+            try:
+                _, sp_, mk_, role, cs = i.split(":", 4); out.append(_auto_system(sp_, mk_, role, cs.split("+")))
+            except Exception: pass
+        return out
+    nfl_auto, fd_auto = _from_ids("nfl", fn), _from_ids("futbol", ff)
+    for f, sysv in ((fn, vn), (ff, vf)):
+        for x in (f or {}).get("systems") or []: sysv[x["id"]] = x
     up = nfl_upcoming(G, now, live_spread=sp, live_total=tt)
+    # viento ANTES del partido: nflverse sólo lo trae ya jugado -> pronóstico de Open-Meteo para el estadio (sólo al aire libre)
+    try:
+        from . import data, weather as W
+        egs = await data.list_games("nfl"); egs = egs[0] if isinstance(egs, tuple) else egs
+        by_id = {str(e["id"]): e for e in egs or []}
+        for g in up:
+            if g.get("wind") is not None or g.get("roof") in ("dome", "closed"): continue
+            e = by_id.get(g["espn"])
+            if not e: continue
+            wx = await W.game_weather(e, "football", data.parse_dt(e.get("date")))
+            if wx.get("status") == "ok" and wx.get("wind_kmh") is not None:
+                g["wind"] = round(wx["wind_kmh"] / 1.609, 1); g["wind_src"] = "pronóstico Open-Meteo"
+    except Exception:
+        pass
     nfl_m = []
-    for m in matches(NFL_SYSTEMS, up, vn):
+    for m in matches(NFL_SYSTEMS + nfl_auto, up, vn):
         g = m["g"]
         nfl_m.append(dict(league="nfl", eid=g["espn"], date=g["date"], home=g["home"], away=g["away"], spread=g["spread"], total=g["total"],
+                          wind=g.get("wind"), wind_src=g.get("wind_src"),
                           hits=m["hits"], score={f"{k[0]}:{k[1]}": v for k, v in score(m["hits"]).items()}))
     # fútbol: partidos de ESPN de las 5 ligas con 1X2 de Pinnacle; racha previa desde football-data (empate de nombres)
     fd_m = []
@@ -484,7 +542,7 @@ async def panel(now=None):
                           h_last=hh[-1] if hh else None, a_last=ha[-1] if ha else None, h_n=len(hh), a_n=len(ha),
                           h_lstreak=next((i for i, x in enumerate(reversed(hh)) if x != "L"), len(hh)),
                           a_lstreak=next((i for i, x in enumerate(reversed(ha)) if x != "L"), len(ha)))
-                for m in matches(FD_SYSTEMS, [fg], vf):
+                for m in matches(FD_SYSTEMS + fd_auto, [fg], vf):
                     fd_m.append(dict(league=lg, eid=str(eg["id"]), date=eg.get("date"), home=fg["home"], away=fg["away"],
                                      odds=dict(home=round(fg["ph"], 2), draw=round(fg["pd"], 2), away=round(fg["pa"], 2)), hits=m["hits"],
                                      score={f"{k[0]}:{k[1]}": v for k, v in score(m["hits"]).items()}))
@@ -502,9 +560,11 @@ async def panel(now=None):
         extra[lg] = P
     return dict(updated=int(now), **extra,
                 nfl=dict(source="nflverse games.csv (cierre de las casas de EE. UU.)", n_games=sum(1 for g in G if g["hs"] is not None),
-                         seasons=[G[0]["season"], G[-1]["season"]] if G else None, test_from=NFL_TEST_FROM, systems=[_view(r) for r in rn], matches=nfl_m),
+                         seasons=[G[0]["season"], G[-1]["season"]] if G else None, test_from=NFL_TEST_FROM, systems=[_view(r) for r in rn], matches=nfl_m,
+                         finder={k: v for k, v in (fn or {}).items() if k != "_ids"}),
                 futbol=dict(source="football-data.co.uk (cierre de Pinnacle)", n_games=sum(1 for g in F if g["hg"] is not None),
-                            seasons=[FD_SEASONS[0], FD_SEASONS[-1]], test_from=FD_TEST_FROM, systems=[_view(r) for r in rf], matches=fd_m),
+                            seasons=[FD_SEASONS[0], FD_SEASONS[-1]], test_from=FD_TEST_FROM, systems=[_view(r) for r in rf], matches=fd_m,
+                            finder={k: v for k, v in (ff or {}).items() if k != "_ids"}),
                 rules=dict(min_n=MIN_N, own_min_n=OWN_MIN_N, z_min=Z_MIN),
                 note="Cada sistema es una regla fija medida contra el precio de CIERRE. Un sistema sin validar no es una ventaja: es un patrón.")
 
@@ -637,3 +697,139 @@ async def own_matches(league, P, now=None):
             out.append(dict(league=league, eid=eid, date=eg.get("date"), home=h, away=a, spread=g["spread"], total=g["total"], hits=m["hits"],
                              score={f"{k[0]}:{k[1]}": v for k, v in score(m["hits"]).items()}))
     return out
+
+
+# ------------------------------------------------------------------ BUSCADOR de sistemas (Systems Finder)
+# Prueba combinaciones de 1-2 condiciones de una biblioteca fija. Para no «encontrar» suerte:
+#  1) se ELIGE sólo con temporadas de entrenamiento (n ≥ 80, ROI > 3 %, z ≥ 1.5);
+#  2) lo elegido se mide en temporadas de PRUEBA que el buscador no vio;
+#  3) corrección por comparaciones múltiples (Benjamini-Hochberg, q = 10 %) sobre los p-valores de la prueba.
+# Sólo lo que sobrevive las tres cosas se marca VALIDADO; lo demás se publica como «no se sostuvo» con su número de intentos.
+import math as _m
+
+FIND_TRAIN = dict(n=80, roi=3.0, z=1.5)
+FIND_Q = 0.10
+
+
+def _recv(g, side):
+    if g["spread"] is None: return None
+    return _ats_line(g, side)
+
+
+NFL_ROLES = {"home": lambda g: "home", "away": lambda g: "away", "fav": _fav, "dog": _dog}
+NFL_COND = {
+    "r1_3": ("recibe 1-3", lambda g, s: (_recv(g, s) or -99) > 0 and _recv(g, s) <= 3),
+    "r35_7": ("recibe 3.5-7", lambda g, s: 3.5 <= (_recv(g, s) or -99) <= 7),
+    "r75": ("recibe 7.5+", lambda g, s: (_recv(g, s) or -99) >= 7.5),
+    "g1_3": ("da 1-3", lambda g, s: -3 <= (_recv(g, s) or 99) < 0),
+    "g35_7": ("da 3.5-7", lambda g, s: -7 <= (_recv(g, s) or 99) <= -3.5),
+    "g75": ("da 7.5+", lambda g, s: (_recv(g, s) or 99) <= -7.5),
+    "div": ("divisional", lambda g, s: g["div"]),
+    "nodiv": ("no divisional", lambda g, s: not g["div"]),
+    "rest+": ("con 3+ días más de descanso", lambda g, s: g["hrest"] is not None and g["arest"] is not None and
+              ((g["hrest"] - g["arest"]) if s == "home" else (g["arest"] - g["hrest"])) >= 3),
+    "lost14": ("viene de perder por 14+", lambda g, s: (g[f"{s[0]}_prev"] or {}).get("margin", 0) <= -14),
+    "won": ("viene de ganar", lambda g, s: bool((g[f"{s[0]}_prev"] or {}).get("won"))),
+    "lost": ("viene de perder", lambda g, s: g[f"{s[0]}_prev"] is not None and not g[f"{s[0]}_prev"].get("won")),
+    "late": ("semana 10 o más", lambda g, s: g["type"] == "REG" and g["week"] >= 10),
+    "early": ("semanas 1-4", lambda g, s: g["type"] == "REG" and 1 <= g["week"] <= 4),
+    "prime": ("horario estelar", lambda g, s: g["time"] >= "20:00"),
+    "wind": ("viento 10+ mph", lambda g, s: (g["wind"] or 0) >= 10),
+    "dome": ("techado", lambda g, s: g["roof"] in ("dome", "closed")),
+    "hitot": ("total 47+", lambda g, s: (g["total"] or 0) >= 47),
+    "lotot": ("total 41 o menos", lambda g, s: g["total"] is not None and g["total"] <= 41),
+}
+NFL_TOT_COND = {k: NFL_COND[k] for k in ("div", "nodiv", "late", "early", "prime", "wind", "dome", "hitot", "lotot")}
+
+FD_ROLES = {"home": lambda g: "home", "away": lambda g: "away", "draw": lambda g: "draw",
+            "fav": lambda g: (None if not (g["ph"] and g["pa"]) else "home" if g["ph"] < g["pa"] else "away"),
+            "dog": lambda g: (None if not (g["ph"] and g["pa"]) else "away" if g["ph"] < g["pa"] else "home")}
+_fd_price = lambda g, s: {"home": g["ph"], "draw": g["pd"], "away": g["pa"]}.get(s)
+FD_COND = {
+    "o_lt16": ("momio < 1.60", lambda g, s: (_fd_price(g, s) or 99) < 1.6),
+    "o16_22": ("momio 1.60-2.20", lambda g, s: 1.6 <= (_fd_price(g, s) or 0) <= 2.2),
+    "o22_35": ("momio 2.20-3.50", lambda g, s: 2.2 < (_fd_price(g, s) or 0) <= 3.5),
+    "o_gt35": ("momio > 3.50", lambda g, s: (_fd_price(g, s) or 0) > 3.5),
+    "lost": ("el equipo viene de perder", lambda g, s: s in ("home", "away") and g[f"{s[0]}_last"] == "L"),
+    "won": ("el equipo viene de ganar", lambda g, s: s in ("home", "away") and g[f"{s[0]}_last"] == "W"),
+    "streak2": ("2+ derrotas seguidas", lambda g, s: s in ("home", "away") and g[f"{s[0]}_lstreak"] >= 2),
+    "lowgoals": ("se esperan pocos goles (Under ≤ 1.75)", lambda g, s: (g["pu"] or 9) <= 1.75),
+    "highgoals": ("se esperan muchos goles (Over ≤ 1.65)", lambda g, s: (g["po"] or 9) <= 1.65),
+    **{f"lg_{lg}": (f"liga {lg}", (lambda L: lambda g, s: g["league"] == L)(lg)) for lg in FD_LEAGUES.values()},
+}
+FD_OU_COND = {k: FD_COND[k] for k in ("lowgoals", "highgoals", *[f"lg_{lg}" for lg in FD_LEAGUES.values()])}
+
+
+def _auto_system(sport, market, role, conds):
+    """Reconstruye un sistema del buscador a partir de su id (role + condiciones)."""
+    if sport == "nfl":
+        R, C = (NFL_ROLES, NFL_COND) if market == "ats" else (None, NFL_TOT_COND)
+    else:
+        R, C = (FD_ROLES, FD_COND) if market == "1x2" else (None, FD_OU_COND)
+    fs = [C[c][1] for c in conds]
+    if market in ("total", "ou"):
+        side = role
+        pick = lambda g: side if all(f(g, side) for f in fs) else None
+        rn = {"over": "Over", "under": "Under"}[role]
+    else:
+        rf = R[role]
+        def pick(g):
+            s_ = rf(g)
+            return s_ if s_ and all(f(g, s_) for f in fs) else None
+        rn = {"home": "Local", "away": "Visitante", "fav": "Favorito", "dog": "No favorito", "draw": "Empate"}[role]
+    name = rn + " · " + " · ".join(C[c][0] for c in conds)
+    return dict(id=f"auto:{sport}:{market}:{role}:{'+'.join(conds)}", name=name, desc="Encontrado por el buscador (combinación de condiciones).",
+                market=market, pick=pick, auto=True)
+
+
+def _candidates(sport):
+    out = []
+    if sport == "nfl":
+        specs = [("ats", list(NFL_ROLES), NFL_COND), ("total", ["over", "under"], NFL_TOT_COND)]
+    else:
+        specs = [("1x2", list(FD_ROLES), FD_COND), ("ou", ["over", "under"], FD_OU_COND)]
+    for market, roles, C in specs:
+        keys = list(C)
+        for role in roles:
+            for i, a in enumerate(keys):
+                out.append(_auto_system(sport, market, role, [a]))
+                for b in keys[i + 1:]:
+                    out.append(_auto_system(sport, market, role, [a, b]))
+    return out
+
+
+def _pval(z):
+    return 0.5 * _m.erfc((z or 0) / _m.sqrt(2))
+
+
+def finder(sport, games, grade, is_test, top=15):
+    cands = _candidates(sport)
+    res = evaluate(cands, games, grade, is_test, min_n=FIND_TRAIN["n"])
+    passed = [r for r in res if r["train"]["n"] >= FIND_TRAIN["n"] and (r["train"]["roi"] or -99) > FIND_TRAIN["roi"]
+              and (r["train"]["z"] or 0) >= FIND_TRAIN["z"] and r["test"]["n"] >= 30]
+    # Benjamini-Hochberg sobre los p-valores de la PRUEBA de los que pasaron el entrenamiento
+    ps = sorted([(_pval(r["test"]["z"]) if (r["test"]["units"] or 0) > 0 else 1.0, i) for i, r in enumerate(passed)])
+    m, cut = len(ps), -1
+    for k, (p, i) in enumerate(ps, 1):
+        if p <= FIND_Q * k / max(1, m): cut = k
+    survivors = {i for k, (p, i) in enumerate(ps, 1) if k <= cut}
+    for i, r in enumerate(passed):
+        r["auto"] = True
+        r["verdict"] = "VALIDADO" if i in survivors else ("TENDENCIA" if (r["test"]["units"] or 0) > 0 else "NO SE SOSTUVO")
+        r["p_test"] = round(ps[[j for _, j in ps].index(i)][0], 4) if m else None
+    passed.sort(key=lambda r: (-(r["verdict"] == "VALIDADO"), -(r["score"] or 0)))
+    return dict(tested=len(cands), train_pass=len(passed), survived=len(survivors),
+                rule=f"Elegidos con entrenamiento (n ≥ {FIND_TRAIN['n']}, ROI > {FIND_TRAIN['roi']} %, z ≥ {FIND_TRAIN['z']}); "
+                     f"validados en prueba con corrección por comparaciones múltiples (Benjamini-Hochberg, q = {int(FIND_Q * 100)} %).",
+                systems=[_view(r) for r in passed[:top]], _ids=[r["id"] for r in passed if r["verdict"] == "VALIDADO"])
+
+
+def _cached_finder(key, compute, max_age=24 * 3600):
+    txt, fresh = _cached_text(key, max_age)
+    if fresh and txt:
+        try: return json.loads(txt)
+        except Exception: pass
+    res = compute()
+    try: _put_text(key, json.dumps(res))
+    except Exception: pass
+    return res
