@@ -20,7 +20,7 @@ PROV = {
     "therundown": dict(name="TheRundown", env="RUNDOWN_API_KEY", host="therundown.io",
                        every_h=3, max_day=40, max_month=1000, free_month=None, unit="consultas"),
     "propline": dict(name="PropLine", env="PROPLINE_API_KEY", host="api.prop-line.com",
-                     every_h=2, max_day=600, max_month=15000, free_month=None, unit="consultas"),
+                     every_h=1, max_day=600, max_month=15000, free_month=None, unit="consultas"),
     "betstack": dict(name="BetStack", env="BETSTACK_API_KEY", host="api.betstack.dev",
                      every_h=0, max_day=150, max_month=4000, free_month=None, unit="consultas"),
     "bettingdata": dict(name="Betting Data API", env="BETTINGDATA_API_KEY", host="api.bettingdataapi.com",
@@ -129,8 +129,10 @@ async def run_propline(now=None, getter=None):
         idmap = {str(e.get("id")): str(e.get("espn_event_id")) for e in evs or [] if isinstance(e, dict) and str(e.get("espn_event_id")) in games}
         if not idmap: continue
         ins = []
+        mk_props = ",".join(PL_PROPS[lg])
         for per in [None] + PL_PERIODS[lg]:
-            params = dict(markets="h2h,spreads,totals")
+            # partido completo: líneas Y props de TODOS los partidos en una sola consulta (recomendación de PropLine)
+            params = dict(markets="h2h,spreads,totals" + ("" if per else "," + mk_props))
             if per: params["period"] = per
             pl = _http(pid, f"{base}/{sk}/odds", params, headers=hd, now=now, getter=getter)
             for plid, rows in parse_propline_lines(pl, per).items():
@@ -142,15 +144,14 @@ async def run_propline(now=None, getter=None):
                     if _last.get(kk) == val: continue
                     _last[kk] = val
                     ins.append((pid, lg, eid, r["book"], r["market"], r["side"], r["line"], r["price"], int(now)))
+            if not per:
+                for ev in pl or []:
+                    eid = idmap.get(str((ev or {}).get("id")))
+                    if eid: n += nbanhl.store(lg, eid, "propline", parse_propline_props(ev, lg), now)
         if ins:
             with history._lock:
                 c = _c(); c.executemany("INSERT INTO ext_odds VALUES(?,?,?,?,?,?,?,?,?)", ins); c.commit()
             n += len(ins)
-        mk = ",".join(PL_PROPS[lg])
-        for plid, eid in idmap.items():
-            pl = _http(pid, f"{base}/{sk}/events/{plid}/odds", dict(markets=mk), headers=hd, now=now, getter=getter)
-            if pl is None: continue
-            n += nbanhl.store(lg, eid, "propline", parse_propline_props(pl, lg), now)
     return n
 
 

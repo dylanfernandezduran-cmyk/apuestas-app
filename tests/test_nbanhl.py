@@ -87,14 +87,14 @@ def test_propline_sin_llave_no_consulta_y_con_llave_guarda(tmp_path, monkeypatch
     def getter(url, params=None, headers=None, timeout=None):
         calls.append(url)
         if url.endswith("/events"): return R([{"id": "pl1", "espn_event_id": "401"}])
-        if "/events/pl1/odds" in url: return R(PL_PROPS)
+        if params and "player_points" in params.get("markets", ""): return R([dict(PL_LINES[0], bookmakers=PL_LINES[0]["bookmakers"] + PL_PROPS["bookmakers"])])
         return R(PL_LINES)
     asyncio.run(CX.run_propline(getter=getter)); assert calls == []
     monkeypatch.setenv("PROPLINE_API_KEY", "SECRETO-PL")
     async def games(lg): return [dict(id="401", state="pre", home=dict(name="Boston Celtics"), away=dict(name="New York Knicks"))] if lg == "nba" else []
     monkeypatch.setattr(CX, "_games", games)
     n = asyncio.run(CX.run_propline(getter=getter))
-    assert n > 0 and CX.usage("propline")["day"] == 1 + 7 + 1                # eventos + 7 lecturas de líneas (partido + 6 periodos) + props
+    assert n > 0 and CX.usage("propline")["day"] == 1 + 7                    # eventos + partido (con props) + 6 periodos: una consulta por deporte
     v = NH.props_view("nba", "401")
     assert any(x["key"] == "pts" and x["line"] == 27.5 for x in v)
     gv = NH.game_view("nba", "401")
