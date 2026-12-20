@@ -479,6 +479,21 @@ async def rachas():
     from . import rachas as RA
     return await RA.panel()
 
+@app.get("/api/nbanhl/snap")
+async def nbanhl_snap():
+    """Guarda las líneas de props de DraftKings (ESPN) y Pinnacle de NBA/NHL de las próximas 30 h (sólo cambios)."""
+    from . import nbanhl as NH
+    try: return dict(saved=await NH.snapshot())
+    except Exception as e: return dict(error=type(e).__name__)
+
+@app.get("/api/nbanhl/{league}/{eid}")
+async def nbanhl_view(league: str, eid: str):
+    """Tablero NBA/NHL del partido: props por jugador (casas, apertura/actual/cierre, mejor momio, justo, EV), mercados del juego
+    por periodo, comparador de proveedores y CLV de los props registrados."""
+    from . import nbanhl as NH
+    if league not in NH.LEAGUES: raise HTTPException(404, "Sólo NBA y NHL")
+    return await NH.view(league, eid)
+
 @app.get("/api/proveedores")
 async def proveedores():
     """Panel de proveedores (sólo lectura): estado, consumo vs. cupo, errores, frescura, cobertura y cruce entre fuentes. Nunca expone llaves."""

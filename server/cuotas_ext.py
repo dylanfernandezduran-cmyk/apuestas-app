@@ -19,6 +19,8 @@ PROV = {
                        every_h=12, max_day=12, max_month=420, free_month=500, unit="créditos"),
     "therundown": dict(name="TheRundown", env="RUNDOWN_API_KEY", host="therundown.io",
                        every_h=3, max_day=40, max_month=1000, free_month=None, unit="consultas"),
+    "propline": dict(name="PropLine", env="PROPLINE_API_KEY", host="api.prop-line.com",
+                     every_h=2, max_day=600, max_month=15000, free_month=None, unit="consultas"),
     "betstack": dict(name="BetStack", env="BETSTACK_API_KEY", host="api.betstack.dev",
                      every_h=0, max_day=150, max_month=4000, free_month=None, unit="consultas"),
     "bettingdata": dict(name="Betting Data API", env="BETTINGDATA_API_KEY", host="api.bettingdataapi.com",
@@ -30,6 +32,128 @@ TOA_SPORT = {"nba": "basketball_nba", "nfl": "americanfootball_nfl", "nhl": "ice
 # 10 casas = cuesta como 1 región (3 mercados -> 3 créditos por deporte)
 TOA_BOOKS = "pinnacle,draftkings,fanduel,betmgm,williamhill_us,betrivers,espnbet,bovada,betonlineag,lowvig"
 RD_SPORT = {"nfl": 2, "mlb": 3, "nba": 4, "nhl": 6}
+# PropLine (gratis 1,000 consultas/día): props de NBA/NHL por casa + periodos y totales por equipo; trae el id de ESPN de cada evento
+PL_SPORT = {"nba": "basketball_nba", "nhl": "hockey_nhl"}
+PL_PERIODS = {"nba": ["q1", "q2", "q3", "q4", "h1", "h2"], "nhl": ["p1", "p2", "p3"]}
+PL_PROPS = {
+    "nba": {"player_points": ("pts", "ou"), "player_rebounds": ("reb", "ou"), "player_assists": ("ast", "ou"), "player_threes": ("fg3", "ou"),
+            "player_steals": ("stl", "ou"), "player_blocks": ("blk", "ou"), "player_turnovers": ("tov", "ou"),
+            "player_points_rebounds": ("pr", "ou"), "player_points_assists": ("pa", "ou"), "player_rebounds_assists": ("ar", "ou"),
+            "player_points_rebounds_assists": ("pra", "ou")},
+    "nhl": {"player_goals": ("goals", "yes"), "player_goals_2plus": ("goals2", "yes"), "player_goals_3plus": ("goals3", "yes"),
+            "player_shots_on_goal": ("shots", "ou"), "player_points_1plus": ("pts", "yes"), "player_points_2plus": ("pts", "yes2"),
+            "player_points_3plus": ("pts", "yes3"), "player_assists": ("ast", "ou"), "player_power_play_points": ("ppp", "ou"),
+            "goalie_saves": ("saves", "ou"), "player_blocked_shots": ("blk_shots", "ou")},
+}
+YES_LINE = {"yes": 0.5, "yes2": 1.5, "yes3": 2.5}
+
+
+def _price_dec(p):
+    try: p = float(p)
+    except Exception: return None
+    if p >= 100 or p <= -100: return _am_dec(p)
+    return p if p > 1 else None
+
+
+def _dec_am(d):
+    if not d or d <= 1: return None
+    return round((d - 1) * 100) if d >= 2 else round(-100 / (d - 1))
+
+
+def parse_propline_lines(payload, period=None):
+    """PropLine /odds (formato tipo The Odds API) -> {id_evento: [filas]}; totales con `team` = total por equipo."""
+    out = {}
+    for ev in payload or []:
+        if not isinstance(ev, dict): continue
+        h, a = ev.get("home_team"), ev.get("away_team")
+        rows = []
+        for bk in ev.get("bookmakers") or []:
+            book = norm_book(bk.get("key"))
+            for mk in bk.get("markets") or []:
+                base = {"h2h": "ml", "spreads": "spread", "totals": "total", "team_totals": "total"}.get(mk.get("key"))
+                if not base: continue
+                team = mk.get("team")
+                m = base if not team else ("tt_home" if team == h else "tt_away" if team == a else None)
+                if not m: continue
+                for o in mk.get("outcomes") or []:
+                    d = _price_dec(o.get("price")); nm = o.get("name")
+                    if not d: continue
+                    if m in ("total", "tt_home", "tt_away"): side = {"over": "over", "under": "under"}.get(str(nm).lower())
+                    else: side = "home" if nm == h else "away" if nm == a else ("draw" if str(nm).lower() == "draw" else None)
+                    line = o.get("point")
+                    if not side or (m != "ml" and line is None): continue
+                    rows.append(dict(book=book, market=(f"{period}:{m}" if period else m), side=side, line=line if m != "ml" else None, price=round(d, 3)))
+        out[str(ev.get("id"))] = rows
+    return out
+
+
+def parse_propline_props(payload, league):
+    """PropLine /events/{id}/odds con mercados de jugador -> [dict(book, player, key, side, line, price americano)]."""
+    mp = PL_PROPS.get(league, {})
+    rows = []
+    for bk in (payload or {}).get("bookmakers") or []:
+        book = norm_book(bk.get("key"))
+        for mk in bk.get("markets") or []:
+            k = str(mk.get("key") or "")
+            base = k[:-len("_alternate")] if k.endswith("_alternate") else k
+            if base not in mp: continue
+            key, kind = mp[base]
+            for o in mk.get("outcomes") or []:
+                player = o.get("description"); nm = str(o.get("name") or "").lower()
+                pr = o.get("price")
+                try: pr = float(pr)
+                except Exception: continue
+                am = int(pr) if (pr >= 100 or pr <= -100) else _dec_am(pr)
+                if not player or am is None: continue
+                if kind.startswith("yes"):
+                    if nm not in ("yes", "over"): continue
+                    side, line = "over", YES_LINE[kind]
+                else:
+                    side = {"over": "over", "under": "under"}.get(nm); line = o.get("point")
+                    if not side or line is None: continue
+                rows.append(dict(book=book, player=player, aid=None, key=key, side=side, line=float(line), price=am))
+    return rows
+
+
+async def run_propline(now=None, getter=None):
+    pid = "propline"; now = now or time.time(); k = key(pid)
+    if not k or not _due(pid, now): return 0
+    _meta(f"{pid}:last_run", int(now))
+    from . import nbanhl
+    base = "https://api.prop-line.com/v1/sports"; hd = {"X-API-Key": k}
+    n = 0
+    for lg, sk in PL_SPORT.items():
+        games = {str(g["id"]): g for g in await _games(lg)}
+        if not games: continue
+        evs = _http(pid, f"{base}/{sk}/events", headers=hd, now=now, getter=getter)
+        idmap = {str(e.get("id")): str(e.get("espn_event_id")) for e in evs or [] if isinstance(e, dict) and str(e.get("espn_event_id")) in games}
+        if not idmap: continue
+        ins = []
+        for per in [None] + PL_PERIODS[lg]:
+            params = dict(markets="h2h,spreads,totals")
+            if per: params["period"] = per
+            pl = _http(pid, f"{base}/{sk}/odds", params, headers=hd, now=now, getter=getter)
+            for plid, rows in parse_propline_lines(pl, per).items():
+                eid = idmap.get(plid)
+                if not eid: continue
+                for r in rows:
+                    kk = (pid, lg, eid, r["book"], r["market"], r["side"])
+                    val = (r["line"], r["price"])
+                    if _last.get(kk) == val: continue
+                    _last[kk] = val
+                    ins.append((pid, lg, eid, r["book"], r["market"], r["side"], r["line"], r["price"], int(now)))
+        if ins:
+            with history._lock:
+                c = _c(); c.executemany("INSERT INTO ext_odds VALUES(?,?,?,?,?,?,?,?,?)", ins); c.commit()
+            n += len(ins)
+        mk = ",".join(PL_PROPS[lg])
+        for plid, eid in idmap.items():
+            pl = _http(pid, f"{base}/{sk}/events/{plid}/odds", dict(markets=mk), headers=hd, now=now, getter=getter)
+            if pl is None: continue
+            n += nbanhl.store(lg, eid, "propline", parse_propline_props(pl, lg), now)
+    return n
+
+
 # BetStack (gratis): 1 consulta por minuto -> UNA por corrida del build, rotando liga x casa (ciclo completo ~2 h)
 BS_LEAGUE = {"nba": "basketball_nba", "nfl": "americanfootball_nfl", "nhl": "icehockey_nhl", "mlb": "baseball_mlb"}
 BS_BOOKS = ("betstack", "draftkings", "fanduel")
@@ -432,7 +556,7 @@ async def run_bettingdata(now=None, getter=None):
 
 async def run_all(now=None):
     out = {}
-    for pid, fn in (("theoddsapi", run_toa), ("therundown", run_rundown), ("sportwizzard", run_sportwizzard),
+    for pid, fn in (("propline", run_propline), ("theoddsapi", run_toa), ("therundown", run_rundown), ("sportwizzard", run_sportwizzard),
                     ("betstack", run_betstack), ("bettingdata", run_bettingdata)):
         try: out[pid] = await fn(now)
         except Exception as e: out[pid] = f"error {type(e).__name__}"

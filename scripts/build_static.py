@@ -140,6 +140,9 @@ async def main_():
         await get("/api/retos")
         await get("/api/mas_casas")
         await get("/api/cuotas_ext")
+        # NBA / NHL: fotos propias de props (DraftKings vía ESPN + Pinnacle) y tablero por partido
+        await get("/api/nbanhl/snap", save=False)
+        await asyncio.gather(*[get(f"/api/nbanhl/{l}/{g['id']}") for l, g in jobs if l in ("nba", "nhl") and g["state"] != "post"])
         await get("/api/sistemas")
         await get("/api/rachas")
         await get("/api/sistemas/datos?sport=nfl")

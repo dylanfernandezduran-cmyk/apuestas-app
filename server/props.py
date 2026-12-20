@@ -28,6 +28,7 @@ STATS = {
         "fg3": ("Triples", ["threePointFieldGoalsMade-threePointFieldGoalsAttempted"]), "stl": ("Robos", ["steals"]), "blk": ("Bloqueos", ["blocks"]),
         "pr": ("Pts + Reb", ["points", "totalRebounds"]), "pa": ("Pts + Ast", ["points", "assists"]), "ar": ("Ast + Reb", ["assists", "totalRebounds"]),
         "pra": ("Pts + Reb + Ast", ["points", "totalRebounds", "assists"]), "sb": ("Robos + Bloqueos", ["steals", "blocks"]),
+        "tov": ("Pérdidas", ["turnovers"]),
     },
     "football": {
         "pass_yds": ("Yardas de pase", ["passingYards"]), "pass_cmp": ("Pases completos", ["completions"]), "pass_att": ("Pases intentados", ["passingAttempts"]),
@@ -40,6 +41,8 @@ STATS = {
     "hockey": {
         "goals": ("Gol (cualquier momento)", ["goals"]), "goals2": ("2+ goles", ["goals"]), "goals3": ("3+ goles", ["goals"]), "ast": ("Asistencias", ["assists"]),
         "pts": ("Puntos", ["points"]), "shots": ("Tiros a gol", ["shotsTotal"]),
+        "ppp": ("Puntos en power play", ["powerPlayGoals", "powerPlayAssists"]), "saves": ("Atajadas (portero)", ["saves"]),
+        "blk_shots": ("Tiros bloqueados", ["blockedShots"]),
     },
     "baseball": {
         "hits": ("Hits", ["hits"]), "tb": ("Bases totales", _tb), "runs": ("Carreras", ["runs"]), "rbi": ("Carreras impulsadas", ["RBIs"]),
@@ -58,9 +61,10 @@ STATS = {
 
 # nombre de tipo de prop de ESPN/DraftKings (normalizado) -> (clave, clase, línea fija)   clase: ou = más/menos con 2 precios · ms = «N+» (sólo Más) · yes = sí/no (sólo Sí)
 _BB = {"points": "pts", "rebounds": "reb", "assists": "ast", "3-point field goals": "fg3", "steals": "stl", "blocks": "blk", "points and rebounds": "pr", "points and assists": "pa",
-       "assists and rebounds": "ar", "points, rebounds, and assists": "pra", "steals and blocks": "sb"}
+       "assists and rebounds": "ar", "points, rebounds, and assists": "pra", "steals and blocks": "sb", "turnovers": "tov"}
 _BBM = {"points": "pts", "rebounds": "reb", "assists": "ast", "3-point field goals": "fg3", "steals": "stl", "blocks": "blk", "points + rebounds": "pr", "points + assists": "pa",
-        "assists + rebounds": "ar", "points + assists + rebounds": "pra", "points + rebounds + assists": "pra", "steals + blocks": "sb"}
+        "assists + rebounds": "ar", "points + assists + rebounds": "pra", "points + rebounds + assists": "pra", "steals + blocks": "sb",
+        "rebounds + assists": "ar", "assists + rebounds": "ar", "turnovers": "tov"}
 TYPES = {
     "basketball": {**{f"total {k}": (v, "ou", None) for k, v in _BB.items()}, **{f"{k} milestones": (v, "ms", None) for k, v in _BBM.items()}},
     "football": {
@@ -75,6 +79,9 @@ TYPES = {
         "anytime goalscorer": ("goals", "yes", .5), "to score 2+ goals": ("goals2", "yes", 1.5), "to score 3+ goals": ("goals3", "yes", 2.5),
         "assists milestones": ("ast", "ms", None), "points milestones": ("pts", "ms", None), "shots milestones": ("shots", "ms", None),
         "total shots on goal": ("shots", "ou", None), "total points": ("pts", "ou", None), "total assists": ("ast", "ou", None),
+        "total saves": ("saves", "ou", None), "saves milestones": ("saves", "ms", None), "total blocked shots": ("blk_shots", "ou", None),
+        "goalkeeper saves milestones": ("saves", "ms", None), "shots on goal milestones": ("shots", "ms", None), "goals milestones": ("goals", "ms", None),
+        "total power play points": ("ppp", "ou", None), "power play points milestones": ("ppp", "ms", None),
     },
     "baseball": {
         "total hits": ("hits", "ou", None), "total bases": ("tb", "ou", None), "total runs scored": ("runs", "ou", None), "total rbis": ("rbi", "ou", None),
@@ -130,6 +137,10 @@ def imp(american):
     if american is None: return None
     return 100 / (american + 100) if american > 0 else -american / (-american + 100)
 
+_LAST_ALL = []          # todas las líneas de la última lectura (alternas «N+» incluidas)
+_EVALL = {}
+
+
 def parse_items(items, family):
     """Items de propBets de ESPN -> {(athlete_id, clave): prop}. over/under por ORDEN dentro del par (el 1º es el Más): verificado contra los «N+» (misma cuota que Más N-0.5).
     Sólo tipos conocidos; sin línea numérica no se incluye. -> prop = dict(aid,key,kind,line,open,over,under,updated,type)"""
@@ -154,6 +165,7 @@ def parse_items(items, family):
         ov = _price(((cur.get("over") or {}).get("american"))); un = _price(((cur.get("under") or {}).get("american")))
         groups.setdefault((aid, key, kind, line), []).append(dict(price=pa, over=ov, under=un, open=oline, updated=it.get("lastUpdated"), type=(it.get("type") or {}).get("name")))
     out = {}
+    _LAST_ALL.clear()
     for (aid, key, kind, line), rows in groups.items():
         r0 = rows[0]
         if kind == "ou":
@@ -164,6 +176,7 @@ def parse_items(items, family):
         else:
             over = r0["over"] if r0["over"] is not None else r0["price"]; under = None
         p = dict(aid=aid, key=key, kind=kind, line=line, open=r0["open"], over=over, under=under, updated=r0["updated"], type=r0["type"])
+        _LAST_ALL.append(p)
         cur = out.get((aid, key))
         if cur is None: out[(aid, key)] = p; continue
         # varias líneas del mismo jugador/estadística: «ou» gana a «N+»; si no, la más cercana a 50% de probabilidad
@@ -217,6 +230,7 @@ async def event_props(league, eid, ttl=300):
             if page >= (d.get("pageCount") or 1): break
             page += 1
         idx = parse_items(items, fam) if ok else {}
+        if ok: _EVALL[(league, eid)] = list(_LAST_ALL)
         if ok and fam == "soccer":
             bt = parse_btts(items)
             if bt: idx[("", "btts")] = bt
@@ -224,6 +238,12 @@ async def event_props(league, eid, ttl=300):
             for k in sorted(_EVIDX, key=lambda k: _EVIDX[k][0])[:100]: _EVIDX.pop(k, None)
         _EVIDX[(league, eid)] = (time.time() if ok else time.time() - ttl + 20, idx)   # un fallo se reintenta a los 20 s
         return idx
+
+async def event_props_all(league, eid, ttl=300):
+    """Todas las líneas de DraftKings del evento (principal y alternas), sin colapsar: [prop]."""
+    await event_props(league, eid, ttl=ttl)
+    return _EVALL.get((league, eid), [])
+
 
 async def athlete_info(league, aid):
     path = LEAGUES[league]["path"]
@@ -460,6 +480,22 @@ async def lectura(league, eid, aid, key, info, log, vals, line, prop):
     (eso lo hace el módulo de props con valor, que se cita si ya registró este prop)."""
     fam = LEAGUES[league]["family"]
     out = dict(windows={n: _win(vals, line, n) for n in (5, 10, 20)})
+    # local / visitante (últimos 20)
+    sp = {}
+    for where, flag in (("home", True), ("away", False)):
+        xs = [v for gl, v in zip(log[:20], vals[:20]) if v is not None and gl.get("home") is flag]
+        if xs: sp[where] = _win(xs, line, len(xs))
+    if sp: out["splits"] = sp
+    # resultados reales de props anteriores de este jugador y estadística (registrados y calificados por la app)
+    try:
+        from . import history
+        with history._lock:
+            c = history._open()
+            hp = c.execute("SELECT start_ts, line, side, price, book, actual, status FROM prop_picks WHERE league=? AND aid=? AND key=? "
+                           "AND status IN ('GANADO','PERDIDO','PUSH') ORDER BY start_ts DESC LIMIT 10", (league, str(aid), key)).fetchall()
+        if hp: out["prop_hist"] = [dict(ts=r[0], line=r[1], side=r[2], price=r[3], book=r[4], actual=r[5], status=r[6]) for r in hp]
+    except Exception:
+        pass
     # rival de hoy
     opp = None
     try:

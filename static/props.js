@@ -158,6 +158,8 @@ function pLectura(d){
   return `<section class="ds"><h3 class="dh"><span class="ttl2">Lectura del prop</span>${L.pick?'<span class="dr">'+tag2('CON VALOR','mod')+'</span>':''}</h3><div class="db">
     ${ln!=null?`<div class="pp-lc2">${cell(5)}${cell(10)}${cell(20)}</div>`:''}
     ${vo&&vo.n?`<div class="pp-note">Contra ${esc(vo.opp)}: ${vo.games.map(g=>pNum(g.value)).join(' · ')} (prom ${vo.avg})</div>`:vo?`<div class="pp-note">Sin juegos recientes contra ${esc(vo.opp)}.</div>`:''}
+    ${L.splits?`<div class="pp-lc2">${['home','away'].filter(k=>L.splits[k]).map(k=>{ const x=L.splits[k]; return `<div><small>${k==='home'?'De local':'De visitante'} (${x.n})</small><b class="mono">${x.pct==null?'—':x.pct+'%'}</b><small class="mono">prom ${x.avg}</small></div>`; }).join('')}</div>`:''}
+    ${(L.prop_hist||[]).length?`<div class="pp-note"><b>Props anteriores registrados:</b> ${L.prop_hist.map(h=>`${h.side==='over'?'Más':'Menos'} ${pNum(h.line)} → ${h.actual==null?'—':pNum(h.actual)} ${h.status==='GANADO'?'✓':h.status==='PERDIDO'?'✕':'='}`).join(' · ')}</div>`:''}
     ${mi?`<div class="pp-note">Minutos: ${mi.l5} (últimos 5) vs ${mi.l20} (últimos 20)${Math.abs(mi.diff)>=3?` · <b>${mi.diff>0?'al alza':'a la baja'}</b>`:''}</div>`:''}
     ${mo&&mo.p_over!=null?`<div class="pp-note">Modelo: proyección ${mo.mu!=null?pNum(Math.round(mo.mu*10)/10):'—'} · ${Math.round(mo.p_over*100)}% Más${mk?` · DraftKings sin margen ${Math.round(mk.p_over*100)}%`:''}</div>`:''}
     <ul class="pz-rp-l">${(L.text||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></section>`;
