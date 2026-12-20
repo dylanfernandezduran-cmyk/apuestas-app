@@ -453,6 +453,12 @@ async def mas_casas():
     except Exception: pass
     return MC.board()
 
+@app.get("/api/proveedores")
+async def proveedores():
+    """Panel de proveedores (sólo lectura): estado, consumo vs. cupo, errores, frescura, cobertura y cruce entre fuentes. Nunca expone llaves."""
+    from . import proveedores as PV
+    return PV.panel()
+
 @app.get("/api/fuentes")
 async def fuentes():
     """Estado de cada fuente externa (última vez que respondió)."""

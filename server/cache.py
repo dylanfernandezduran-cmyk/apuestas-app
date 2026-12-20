@@ -30,6 +30,14 @@ def _host_stat(host, field, n=1):
     h = STATS["by_host"].setdefault(host or "?", {"hits": 0, "misses": 0, "errors": 0})
     h[field] = h.get(field, 0) + n
 
+def host_event(host, ok, detail=None):
+    """Resultado real de una consulta (para el panel de proveedores): ok/fallo, hora y último error."""
+    h = STATS["by_host"].setdefault(host or "?", {"hits": 0, "misses": 0, "errors": 0})
+    if ok:
+        h["ok"] = h.get("ok", 0) + 1; h["last_ok"] = time.time()
+    else:
+        h["fail"] = h.get("fail", 0) + 1; h["last_err_ts"] = time.time(); h["last_err"] = str(detail or "error")[:80]
+
 def load_store(path):
     """Restaura la caché HTTP de un JSON (rama estado) para builds incrementales."""
     if not path or not os.path.isfile(path):
@@ -181,10 +189,12 @@ async def get_json(url: str, ttl: int = 120, params: dict | None = None, headers
                     if r.status_code == 200:
                         data = r.json()
                         _store[key] = (time.time(), data)
+                        host_event(host, True)
                         return data
                     if r.status_code == 403:
                         blocked = True; break
                     if r.status_code in (400, 404):
+                        host_event(host, False, f"HTTP {r.status_code}")
                         break
                 except Exception:
                     await asyncio.sleep(0.4)
@@ -194,7 +204,9 @@ async def get_json(url: str, ttl: int = 120, params: dict | None = None, headers
             if data is not None:
                 _curl_until = time.time() + CURL_RETRY_S; STATS["curl"] += 1
                 _store[key] = (time.time(), data)
+                host_event(host, True)
                 return data
             _curl_until = 0.0
+            host_event(host, False, "HTTP 403 (bloqueado)")
         STATS["errors"] += 1
         return ent[1] if ent else None   # stale si existe

@@ -64,12 +64,17 @@ def _can_spend(now=None):
 def _get(path, params, now=None):
     if not key() or not _can_spend(now): return None
     _spend(now)
+    from .cache import host_event
     try:
         r = httpx.get(f"{BASE}{path}", params=dict(params, apiKey=key()), timeout=20)
-    except Exception:
+    except Exception as e:
+        host_event("api.oddspapi.io", False, type(e).__name__)
         return None
-    if r.status_code == 404: return []          # p. ej. FIXTURE_NOT_FOUND = ventana vacía
-    if r.status_code != 200: return None
+    if r.status_code == 404:
+        host_event("api.oddspapi.io", True); return []          # p. ej. FIXTURE_NOT_FOUND = ventana vacía
+    if r.status_code != 200:
+        host_event("api.oddspapi.io", False, f"HTTP {r.status_code}"); return None
+    host_event("api.oddspapi.io", True)
     try: return r.json()
     except Exception: return None
     finally: time.sleep(1.1)                    # la doc pide >= 1 s entre consultas
