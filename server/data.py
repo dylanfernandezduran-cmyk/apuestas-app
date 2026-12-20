@@ -565,6 +565,13 @@ async def _analyze(league, eid):
                 MX.record(league, game, ex.get("best"))
         except Exception:
             out["extra"] = None
+        try:   # motor de decisión: cruza precio vs Pinnacle, filtros probados e historial real -> APOSTAR / ESPERAR / PASS + texto
+            from . import reporte as REP
+            rep = REP.build(out)
+            if rep: rep["texto"] = REP.narrativa(out, rep)
+            out["reporte"] = rep
+        except Exception:
+            out["reporte"] = None
     else:
         out["picks"] = None
         gaps.append("Picks no disponibles: el juego ya empezó o terminó (las cuotas ya no son pre-juego)")
