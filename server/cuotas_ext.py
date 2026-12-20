@@ -1,0 +1,373 @@
+"""Proveedores de cuotas con llave (planes gratis): The Odds API, TheRundown y SportWizzard.
+
+Cada uno se prende SOLO si existe su secreto en GitHub Actions (THE_ODDS_API_KEY, RUNDOWN_API_KEY, SPORTWIZZARD_API_KEY).
+Todo pasa a un esquema común (tabla ext_odds): proveedor, liga, partido de ESPN, casa, mercado, lado, línea, momio decimal, hora.
+Sólo se guarda un precio cuando cambió (historial propio sin duplicados). Cada proveedor tiene tope diario y mensual propio,
+por debajo de su plan gratis; si se acerca al límite (o el proveedor responde 429) se apaga hasta el día/mes siguiente.
+Nada se inventa: si la respuesta no trae un dato, no hay dato; si el formato no se reconoce, se registra como error."""
+import json, os, time
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+import httpx
+from . import history
+
+CDMX = ZoneInfo("America/Mexico_City")
+LEAGUES = ("nba", "nfl", "nhl", "mlb")
+
+PROV = {
+    "theoddsapi": dict(name="The Odds API", env="THE_ODDS_API_KEY", host="api.the-odds-api.com",
+                       every_h=12, max_day=12, max_month=420, free_month=500, unit="créditos"),
+    "therundown": dict(name="TheRundown", env="RUNDOWN_API_KEY", host="therundown.io",
+                       every_h=3, max_day=40, max_month=1000, free_month=None, unit="consultas"),
+    "sportwizzard": dict(name="SportWizzard", env="SPORTWIZZARD_API_KEY", host="api.sportwizzard.com",
+                         every_h=3, max_day=40, max_month=1000, free_month=None, unit="consultas"),
+}
+TOA_SPORT = {"nba": "basketball_nba", "nfl": "americanfootball_nfl", "nhl": "icehockey_nhl", "mlb": "baseball_mlb"}
+# 10 casas = cuesta como 1 región (3 mercados -> 3 créditos por deporte)
+TOA_BOOKS = "pinnacle,draftkings,fanduel,betmgm,williamhill_us,betrivers,espnbet,bovada,betonlineag,lowvig"
+RD_SPORT = {"nfl": 2, "mlb": 3, "nba": 4, "nhl": 6}
+SW_LEAGUE = {"nba": "NBA", "nfl": "NFL", "nhl": "NHL", "mlb": "MLB"}
+# nombres de casa -> id normalizado (para cruzar con Action Network / Pinnacle)
+BOOK_NORM = {"williamhill_us": "caesars", "caesars": "caesars", "draftkings": "draftkings", "fanduel": "fanduel", "betmgm": "betmgm",
+             "betrivers": "betrivers", "pinnacle": "pinnacle", "espnbet": "espnbet", "bovada": "bovada", "betonlineag": "betonline",
+             "betonline": "betonline", "lowvig": "lowvig", "bet365": "bet365", "fanatics": "fanatics"}
+AN_OF = {"draftkings": "an68", "fanduel": "an69", "betmgm": "an75", "caesars": "an123", "betrivers": "an71", "bet365": "an79",
+         "fanatics": "an2988", "pinnacle": "pin"}
+
+
+def key(pid):
+    return (os.environ.get(PROV[pid]["env"]) or "").strip()
+
+
+def norm_book(name):
+    s = "".join(ch for ch in str(name or "").lower() if ch.isalnum() or ch == "_")
+    return BOOK_NORM.get(s, s)
+
+
+# ------------------------------------------------------------------ base de datos
+def _c():
+    c = history._open()
+    if c is None: return None
+    c.execute("""CREATE TABLE IF NOT EXISTS ext_odds(provider TEXT, league TEXT, eid TEXT, book TEXT, market TEXT, side TEXT,
+                 line REAL, price REAL, ts INTEGER)""")
+    c.execute("CREATE INDEX IF NOT EXISTS ix_ext ON ext_odds(league, eid, market)")
+    c.execute("CREATE TABLE IF NOT EXISTS ext_calls(provider TEXT, day TEXT, n INTEGER, PRIMARY KEY(provider, day))")
+    c.execute("CREATE TABLE IF NOT EXISTS ext_meta(k TEXT PRIMARY KEY, v TEXT)")
+    return c
+
+
+def _meta(k, v=None):
+    with history._lock:
+        c = _c()
+        if c is None: return None
+        if v is None:
+            r = c.execute("SELECT v FROM ext_meta WHERE k=?", (k,)).fetchone()
+            return json.loads(r[0]) if r else None
+        c.execute("INSERT OR REPLACE INTO ext_meta VALUES(?,?)", (k, json.dumps(v))); c.commit()
+
+
+def usage(pid, now=None):
+    d = datetime.fromtimestamp(now or time.time(), CDMX)
+    with history._lock:
+        c = _c()
+        if c is None: return dict(day=0, month=0)
+        day = (c.execute("SELECT n FROM ext_calls WHERE provider=? AND day=?", (pid, d.strftime("%Y-%m-%d"))).fetchone() or [0])[0]
+        month = c.execute("SELECT COALESCE(SUM(n),0) FROM ext_calls WHERE provider=? AND day LIKE ?", (pid, d.strftime("%Y-%m") + "%")).fetchone()[0]
+    return dict(day=day, month=month)
+
+
+def _spend(pid, n=1, now=None):
+    d = datetime.fromtimestamp(now or time.time(), CDMX).strftime("%Y-%m-%d")
+    with history._lock:
+        c = _c()
+        c.execute("INSERT INTO ext_calls VALUES(?,?,?) ON CONFLICT(provider, day) DO UPDATE SET n = n + excluded.n", (pid, d, n)); c.commit()
+
+
+def can_spend(pid, cost=1, now=None):
+    p, u = PROV[pid], usage(pid, now)
+    blocked = _meta(f"{pid}:blocked_until") or 0
+    if blocked > (now or time.time()): return False
+    rem = _meta(f"{pid}:remaining")
+    if rem is not None and rem < cost + 20: return False            # el proveedor dice que queda poco: no se arriesga
+    return u["day"] + cost <= p["max_day"] and u["month"] + cost <= p["max_month"]
+
+
+def _http(pid, url, params=None, headers=None, cost=1, now=None, getter=None):
+    """GET con presupuesto. Devuelve JSON o None. Registra el resultado en el panel de proveedores."""
+    from .cache import host_event
+    host = PROV[pid]["host"]
+    if not can_spend(pid, cost, now): return None
+    _spend(pid, cost, now)
+    try:
+        r = (getter or httpx.get)(url, params=params or {}, headers=headers or {}, timeout=20)
+    except Exception as e:
+        host_event(host, False, type(e).__name__); return None
+    hd = {k.lower(): v for k, v in (getattr(r, "headers", None) or {}).items()}
+    if "x-requests-remaining" in hd:
+        try: _meta(f"{pid}:remaining", float(hd["x-requests-remaining"]))
+        except Exception: pass
+    if r.status_code == 429:
+        host_event(host, False, "HTTP 429 (cupo agotado)")
+        _meta(f"{pid}:blocked_until", int((now or time.time()) + 6 * 3600)); return None
+    if r.status_code in (401, 403):
+        host_event(host, False, f"HTTP {r.status_code} (llave rechazada)"); return None
+    if r.status_code != 200:
+        host_event(host, False, f"HTTP {r.status_code}"); return None
+    try:
+        data = r.json()
+    except Exception:
+        host_event(host, False, "respuesta no es JSON"); return None
+    host_event(host, True)
+    return data
+
+
+# ------------------------------------------------------------------ interpretación (cada proveedor -> filas comunes)
+def _iso(s):
+    try: return datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    except Exception: return None
+
+
+def _am_dec(a):
+    try: a = float(a)
+    except Exception: return None
+    if a >= 100: return round(1 + a / 100, 4)
+    if a <= -100: return round(1 + 100 / -a, 4)
+    return None
+
+
+def parse_toa(payload):
+    """The Odds API v4 (oddsFormat=decimal) -> [(evento, filas)]. evento = dict(home, away, start)."""
+    out = []
+    for ev in payload or []:
+        if not isinstance(ev, dict): continue
+        h, a = ev.get("home_team"), ev.get("away_team")
+        st = _iso(ev.get("commence_time"))
+        if not (h and a and st): continue
+        rows = []
+        for bk in ev.get("bookmakers") or []:
+            book = norm_book(bk.get("key"))
+            for mk in bk.get("markets") or []:
+                m = {"h2h": "ml", "spreads": "spread", "totals": "total"}.get(mk.get("key"))
+                if not m: continue
+                for o in mk.get("outcomes") or []:
+                    nm, price = o.get("name"), o.get("price")
+                    if not isinstance(price, (int, float)) or price <= 1: continue
+                    if m == "total":
+                        side = {"over": "over", "under": "under"}.get(str(nm).lower())
+                    else:
+                        side = "home" if nm == h else "away" if nm == a else ("draw" if str(nm).lower() == "draw" else None)
+                    if not side: continue
+                    line = o.get("point") if m != "ml" else None
+                    if m != "ml" and line is None: continue
+                    rows.append(dict(book=book, market=m, side=side, line=line, price=float(price)))
+        out.append((dict(home=h, away=a, start=st), rows))
+    return out
+
+
+def parse_rundown(payload, affiliates):
+    """TheRundown v2 /sports/{id}/events/{fecha} -> [(evento, filas)]. affiliates = {id: nombre}. Momios americanos."""
+    out = []
+    for ev in (payload or {}).get("events") or []:
+        teams = ev.get("teams") or []
+        th = next((t for t in teams if t.get("is_home")), None); ta = next((t for t in teams if t.get("is_away")), None)
+        st = _iso(ev.get("event_date"))
+        if not (th and ta and st): continue
+        hn = " ".join(x for x in (th.get("name"), th.get("mascot")) if x); an = " ".join(x for x in (ta.get("name"), ta.get("mascot")) if x)
+        rows = []
+        for mk in ev.get("markets") or []:
+            if mk.get("period_id") not in (None, 0): continue
+            m = {"moneyline": "ml", "handicap": "spread", "spread": "spread", "totals": "total", "total": "total"}.get(str(mk.get("name")).lower())
+            if not m: continue
+            for pt in mk.get("participants") or []:
+                pn = str(pt.get("name") or "")
+                if m == "total":
+                    side = {"over": "over", "under": "under"}.get(pn.lower())
+                else:
+                    pid = pt.get("id")
+                    side = ("home" if pid == th.get("team_id") else "away" if pid == ta.get("team_id") else
+                            "home" if pn and pn in hn else "away" if pn and pn in an else None)
+                if not side: continue
+                for ln in pt.get("lines") or []:
+                    val = ln.get("value")
+                    try: line = float(val) if val not in (None, "") else None
+                    except Exception: continue
+                    if m != "ml" and line is None: continue
+                    for aff, pr in (ln.get("prices") or {}).items():
+                        if pr.get("is_main_line") is False: continue
+                        d = _am_dec((pr or {}).get("price"))
+                        if not d: continue
+                        rows.append(dict(book=norm_book(affiliates.get(str(aff)) or f"rd{aff}"), market=m, side=side,
+                                         line=line if m != "ml" else None, price=d))
+        out.append((dict(home=hn, away=an, start=st), rows))
+    return out
+
+
+def parse_sportwizzard(events_payload, odds_payload):
+    """SportWizzard v1 (sobre {success, data}). El esquema público no está completo: se lee sólo lo que se reconoce
+    (participants con side home/away, market moneyline/spread/total, selectionPrice.priceDecimal) y lo demás se descarta."""
+    evs = {}
+    for ev in (events_payload or {}).get("data") or []:
+        parts = ev.get("participants") or []
+        h = next((p.get("name") for p in parts if str(p.get("side", "")).lower() == "home"), None)
+        a = next((p.get("name") for p in parts if str(p.get("side", "")).lower() == "away"), None)
+        st = _iso(ev.get("startTime") or ev.get("startsAt") or ev.get("start_time"))
+        if ev.get("id") and h and a and st: evs[str(ev["id"])] = (dict(home=h, away=a, start=st), [])
+    for o in (odds_payload or {}).get("data") or []:
+        e = evs.get(str(o.get("eventId") or o.get("event_id") or ""))
+        if not e or str(o.get("phase", "PRE")).upper() != "PRE": continue
+        mk = str(o.get("market") or o.get("marketType") or o.get("statType") or "").lower()
+        m = "ml" if mk in ("moneyline", "ml", "h2h") else "spread" if mk in ("spread", "point_spread", "handicap") else \
+            "total" if mk in ("total", "totals", "over_under") else None
+        if not m: continue
+        side = str(o.get("side") or o.get("outcomeCode") or "").lower()
+        side = {"home": "home", "away": "away", "over": "over", "under": "under"}.get(side)
+        sp = o.get("selectionPrice") or o
+        price = sp.get("priceDecimal") or _am_dec(sp.get("priceAmerican"))
+        line = o.get("line") if o.get("line") is not None else o.get("point")
+        if not side or not price or (m != "ml" and line is None): continue
+        e[1].append(dict(book=norm_book(o.get("sportsbook") or o.get("bookmaker")), market=m, side=side,
+                         line=float(line) if m != "ml" else None, price=float(price)))
+    return list(evs.values())
+
+
+# ------------------------------------------------------------------ guardar (sólo cambios) emparejado con ESPN
+_last = {}
+
+
+def store(pid, league, games, parsed, now=None):
+    """games = partidos de ESPN [{id, home:{name}, away:{name}, date}]; parsed = [(evento, filas)].
+    Empareja por nombres y hora (±3 h); si el proveedor tiene local/visita al revés, voltea lados. Devuelve filas nuevas."""
+    from .market import match_event
+    from . import data
+    now = int(now or time.time())
+    evs = [dict(home=e["home"], away=e["away"], start=e["start"], rows=r) for e, r in parsed]
+    ins = []
+    for g in games or []:
+        st = data.parse_dt(g.get("date"))
+        ev, flip = match_event(evs, g["home"]["name"], g["away"]["name"], st)
+        if not ev: continue
+        for r in ev["rows"]:
+            side, line = r["side"], r["line"]
+            if flip and side in ("home", "away"):
+                side = "away" if side == "home" else "home"
+            k = (pid, league, str(g["id"]), r["book"], r["market"], side)
+            val = (line, round(r["price"], 3))
+            if _last.get(k) == val: continue
+            _last[k] = val
+            ins.append((pid, league, str(g["id"]), r["book"], r["market"], side, line, round(r["price"], 3), now))
+    if ins:
+        with history._lock:
+            c = _c(); c.executemany("INSERT INTO ext_odds VALUES(?,?,?,?,?,?,?,?,?)", ins); c.commit()
+    return len(ins)
+
+
+def latest(league, eid):
+    """Último precio de cada (proveedor, casa, mercado, lado) para un partido: [dict]."""
+    with history._lock:
+        c = _c()
+        if c is None: return []
+        rows = c.execute("""SELECT e.provider, e.book, e.market, e.side, e.line, e.price, e.ts FROM ext_odds e
+                            JOIN (SELECT provider, book, market, side, MAX(ts) m FROM ext_odds WHERE league=? AND eid=? GROUP BY 1,2,3,4) x
+                            ON e.provider=x.provider AND e.book=x.book AND e.market=x.market AND e.side=x.side AND e.ts=x.m
+                            WHERE e.league=? AND e.eid=?""", (league, str(eid), league, str(eid))).fetchall()
+    return [dict(provider=r[0], book=r[1], market=r[2], side=r[3], line=r[4], price=r[5], ts=r[6]) for r in rows]
+
+
+# ------------------------------------------------------------------ ciclo de cada proveedor
+def _due(pid, now):
+    last = _meta(f"{pid}:last_run") or 0
+    return now - last >= PROV[pid]["every_h"] * 3600
+
+
+async def _games(league):
+    from . import data
+    try:
+        gs = await data.list_games(league)
+        gs = gs[0] if isinstance(gs, tuple) else gs
+    except Exception:
+        return []
+    return [g for g in gs or [] if g.get("state") == "pre"]
+
+
+async def run_toa(now=None, getter=None):
+    pid = "theoddsapi"; now = now or time.time(); k = key(pid)
+    if not k or not _due(pid, now): return 0
+    _meta(f"{pid}:last_run", int(now))
+    base = "https://api.the-odds-api.com/v4/sports"
+    active = _http(pid, base, dict(apiKey=k), cost=0, now=now, getter=getter)       # /sports no gasta créditos
+    act = {s.get("key") for s in active or [] if s.get("active")} if isinstance(active, list) else set(TOA_SPORT.values())
+    n = 0
+    for lg in LEAGUES:
+        sk = TOA_SPORT[lg]
+        if sk not in act: continue
+        games = await _games(lg)
+        if not games: continue
+        pl = _http(pid, f"{base}/{sk}/odds", dict(apiKey=k, bookmakers=TOA_BOOKS, markets="h2h,spreads,totals", oddsFormat="decimal",
+                                                  dateFormat="iso"), cost=3, now=now, getter=getter)
+        if pl is None: continue
+        n += store(pid, lg, games, parse_toa(pl), now)
+    return n
+
+
+async def run_rundown(now=None, getter=None):
+    pid = "therundown"; now = now or time.time(); k = key(pid)
+    if not k or not _due(pid, now): return 0
+    _meta(f"{pid}:last_run", int(now))
+    base = "https://therundown.io/api/v2"; hd = {"X-TheRundown-Key": k}
+    aff = _meta("therundown:affiliates")
+    if not aff:
+        a = _http(pid, f"{base}/affiliates", headers=hd, cost=0, now=now, getter=getter)
+        lst = (a or {}).get("affiliates") if isinstance(a, dict) else a
+        aff = {str(x.get("affiliate_id") or x.get("id")): x.get("affiliate_name") or x.get("name") for x in lst or [] if isinstance(x, dict)}
+        if aff: _meta("therundown:affiliates", aff)
+    n = 0
+    today = datetime.fromtimestamp(now, CDMX).date()
+    for lg in LEAGUES:
+        games = await _games(lg)
+        if not games: continue
+        for d in (today, today + timedelta(days=1)):
+            pl = _http(pid, f"{base}/sports/{RD_SPORT[lg]}/events/{d.isoformat()}", dict(market_ids="1,2,3", main_line="true"),
+                       headers=hd, cost=1, now=now, getter=getter)
+            if pl is None: continue
+            time.sleep(1.05)                              # el plan gratis pide 1 consulta por segundo
+            n += store(pid, lg, games, parse_rundown(pl, aff or {}), now)
+    return n
+
+
+async def run_sportwizzard(now=None, getter=None):
+    from .cache import host_event
+    pid = "sportwizzard"; now = now or time.time(); k = key(pid)
+    if not k or not _due(pid, now): return 0
+    _meta(f"{pid}:last_run", int(now))
+    base = "https://api.sportwizzard.com/api/v1"; hd = {"X-Api-Key": k}
+    n = 0
+    for lg in LEAGUES:
+        games = await _games(lg)
+        if not games: continue
+        ev = _http(pid, f"{base}/events", dict(league=SW_LEAGUE[lg], status="scheduled", limit=100), headers=hd, now=now, getter=getter)
+        od = _http(pid, f"{base}/odds", dict(league=SW_LEAGUE[lg], limit=500), headers=hd, now=now, getter=getter) if ev else None
+        if ev is None or od is None: continue
+        parsed = parse_sportwizzard(ev, od)
+        if (ev.get("data") or od.get("data")) and not any(r for _, r in parsed):
+            host_event(PROV[pid]["host"], False, "formato no reconocido (sin cuotas legibles)")
+        n += store(pid, lg, games, parsed, now)
+    return n
+
+
+async def run_all(now=None):
+    out = {}
+    for pid, fn in (("theoddsapi", run_toa), ("therundown", run_rundown), ("sportwizzard", run_sportwizzard)):
+        try: out[pid] = await fn(now)
+        except Exception as e: out[pid] = f"error {type(e).__name__}"
+    return out
+
+
+def status(now=None):
+    now = now or time.time()
+    res = {}
+    for pid, p in PROV.items():
+        u = usage(pid, now)
+        res[pid] = dict(key_ok=bool(key(pid)), used_day=u["day"], cap_day=p["max_day"], used_month=u["month"], cap_month=p["max_month"],
+                        free_month=p["free_month"], unit=p["unit"], remaining=_meta(f"{pid}:remaining"),
+                        blocked_until=_meta(f"{pid}:blocked_until"), last_run=_meta(f"{pid}:last_run"))
+    return res

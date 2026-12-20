@@ -451,7 +451,8 @@ function pzReporte(d){
   const seg=s=> s?`<small class="m">${esc(s.record)} · ${s.units>0?'+':''}${s.units}u · ${esc(s.estado)}</small>`:'';
   const opt=(o,k)=> o?`<div class="pz-rp-o"><span class="m">${k}</span><b>${esc(o.label)}</b>
       <span class="m">${o.price!=null?pzAm(o.price):''}${o.book?' · '+esc(o.book):''} · valor vs Pinnacle ${o.ev_pin!=null?(o.ev_pin>0?'+':'')+o.ev_pin.toFixed(1)+'%':'—'}</span>
-      <span class="m">Prob. justa ${pzPc(o.p_nv)} · cuota justa ${pzAm(o.fair)} · <b>entra desde ${pzAm(o.min_price)} (${o.min_dec||'—'})</b></span>${seg(o.segment)}${mxl(o.mx)}</div>`:'';
+      <span class="m">Prob. justa ${pzPc(o.p_nv)} · cuota justa ${pzAm(o.fair)} · <b>entra desde ${pzAm(o.min_price)} (${o.min_dec||'—'})</b></span>${seg(o.segment)}${mxl(o.mx)}${exl(o.ext)}</div>`:'';
+  const exl=e=> e&&e.beats_us?`<span class="m">🔁 ${esc(pzBook(e.book))} ${e.dec.toFixed(2)} (${pzAm(e.am)}) · <b class="${e.ev>0?'pos':'neg'}">${e.ev>0?'+':''}${e.ev.toFixed(1)}%</b> · ${esc(e.provider)} · hace ${e.age_h} h</span>`:'';
   const mxl=m=> m?`<span class="m">🇲🇽 ${esc(pzBook(m.book))} ${m.dec.toFixed(2)} (${pzAm(m.am)}) · <b class="${m.ev>0?'pos':'neg'}">${m.ev>0?'+':''}${m.ev.toFixed(1)}%</b> · hace ${m.age_h} h</span>`:'';
   const mxb=r.mx?`<div class="pz-sec"><span>🇲🇽 Mejor momio en casas de México</span><span class="m">${r.mx.n_mx} DE ${r.mx.n_books} CASAS</span></div>
     ${['home','draw','away'].filter(k=>r.mx.best[k]).map(k=>{ const b=r.mx.best[k], f=(r.mx.fair||{})[k], ev=f?(f*b.dec-1)*100:null;
@@ -729,7 +730,7 @@ async function viewFuentes(){
   const el=document.getElementById('pzl');
   if(!b){ el.innerHTML='<div class="pz-empty">Todavía no hay estado publicado de las fuentes. Aparece en la siguiente actualización.</div>'; return; }
   const use=u=>{ if(!u) return ''; if(u.cap_month!=null){ const pct=Math.min(100,Math.round(100*u.used_month/u.free_month));
-      return `<div class="pz-tr"><span>Consumo del mes</span><span class="m">${u.used_month} / ${u.free_month} gratis · hoy ${u.used_day}/${u.cap_day}</span></div><span class="pz-bar"><i class="${pct>=90?'neg':'pos'}" style="width:${pct}%"></i></span>`; }
+      return `<div class="pz-tr"><span>Consumo del mes</span><span class="m">${u.used_month} / ${u.free_month} ${esc(u.unit||'gratis')} · hoy ${u.used_day}/${u.cap_day}</span></div><span class="pz-bar"><i class="${pct>=90?'neg':'pos'}" style="width:${pct}%"></i></span>`; }
     if(u.cap_run!=null) return `<div class="pz-tr"><span>Consultas en la última corrida</span><span class="m">${u.used_run} / ${u.cap_run} (tope propio)</span></div>`; return ''; };
   const prov=p=>{ const s=PZ_PST[p.state]||['mut',p.state];
     return `<section class="pz-info"><div class="pz-sec"><span><b>${esc(p.name)}</b> <small class="m mut">${esc(p.kind)}</small></span><span class="m ${s[0]}">${s[1]}</span></div>
@@ -740,13 +741,13 @@ async function viewFuentes(){
       ${p.key_name?`<div class="pz-tr"><span>Llave</span><span class="m ${p.key_ok?'pos':'mut'}">${p.key_ok?'✓ configurada':'✕ falta'} · ${esc(p.key_name)}</span></div>`:''}
       <p class="pz-foot">${esc(p.note)}<br>Plan: ${esc(p.limit)}. ${esc(p.rights)}</p></section>`; };
   const cv=b.coverage||[], cx=b.cross||{};
-  el.innerHTML=`<section class="pz-stats"><div><b class="m ${b.odds_sources_active>=3?'pos':''}">${b.odds_sources_active}/3</b><small class="m">FUENTES DE CUOTAS ACTIVAS</small></div>
+  el.innerHTML=`<section class="pz-stats"><div><b class="m ${b.odds_sources_active>=3?'pos':''}">${b.odds_sources_active}/${b.odds_sources_total||3}</b><small class="m">FUENTES DE CUOTAS ACTIVAS</small></div>
       <div><b class="m ${cx.agree_pct>=95?'pos':cx.agree_pct!=null?'neg':''}">${cx.agree_pct==null?'—':cx.agree_pct+'%'}</b><small class="m">COINCIDEN ENTRE FUENTES</small></div>
       <div><b class="m">${cv.reduce((a,x)=>a+x.games,0)}</b><small class="m">PARTIDOS CON CUOTAS (36 H)</small></div></section>
     ${(b.providers||[]).map(prov).join('')}
     <div class="pz-sec"><span>🔁 Cruce entre fuentes</span><span class="m">${cx.pairs||0} PRECIOS COMPARADOS</span></div>
-    <p class="pz-foot">Misma casa y mismo resultado, leído por dos fuentes independientes a la misma hora (OddsPapi contra Pinnacle directo y Action Network). Si difieren más de 2 puntos, una de las dos tiene una cuota vieja o rota.</p>
-    ${(cx.items||[]).length?cx.items.map(x=>`<div class="pz-tr"><span>${esc(x.game)} · ${esc(pzBook(x.book))} · ${esc(PZ_SIDE3[x.side]||x.side)}</span><span class="m neg">${x.oddspapi.toFixed(2)} vs ${x.ours.toFixed(2)} · ${x.diff_pp>0?'+':''}${x.diff_pp} pp</span></div>`).join('')
+    <p class="pz-foot">Misma casa y mismo resultado, leído por dos fuentes independientes a la misma hora (OddsPapi, The Odds API, TheRundown y SportWizzard contra Pinnacle directo y Action Network). Si difieren más de 2 puntos, una de las dos tiene una cuota vieja o rota.</p>
+    ${(cx.items||[]).length?cx.items.map(x=>`<div class="pz-tr"><span>${esc(x.game)} · ${esc(pzBook(x.book))} · ${esc(PZ_SIDE3[x.side]||x.side)}</span><span class="m neg">${esc(x.source||'OddsPapi')} ${x.oddspapi.toFixed(2)} vs ${x.ours.toFixed(2)} · ${x.diff_pp>0?'+':''}${x.diff_pp} pp</span></div>`).join('')
       :`<div class="pz-empty">${cx.pairs?'Todas las cuotas comparadas coinciden.':'Todavía no hay partidos leídos por dos fuentes a la vez.'}</div>`}
     <div class="pz-sec"><span>📊 Cobertura por liga</span><span class="m">PINNACLE · CASAS EE. UU.</span></div>
     ${cv.map(x=>`<div class="pz-tr"><span>${esc(x.league.toUpperCase())} <small class="m mut">${x.games} partidos</small></span><span class="m">${x.pin}/${x.games} · ${x.an}/${x.games}${x.no_fair?` <small class="neg">· ${x.no_fair} sin precio justo</small>`:''}</span></div>`).join('')||'<div class="pz-empty">Sin partidos con cuotas en las últimas 36 h.</div>'}

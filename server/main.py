@@ -453,6 +453,14 @@ async def mas_casas():
     except Exception: pass
     return MC.board()
 
+@app.get("/api/cuotas_ext")
+async def cuotas_ext():
+    """The Odds API / TheRundown / SportWizzard (sólo si hay llave y con tope propio). Devuelve consumo, nunca llaves."""
+    from . import cuotas_ext as CX
+    try: ran = await CX.run_all()
+    except Exception as e: ran = dict(error=type(e).__name__)
+    return dict(ran=ran, status=CX.status())
+
 @app.get("/api/proveedores")
 async def proveedores():
     """Panel de proveedores (sólo lectura): estado, consumo vs. cupo, errores, frescura, cobertura y cruce entre fuentes. Nunca expone llaves."""
