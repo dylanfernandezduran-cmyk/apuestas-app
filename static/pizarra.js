@@ -454,7 +454,8 @@ if(typeof detailSections==='function' && !window.__pzDS){
     setTimeout(()=>pzCC(d), 0);
     setTimeout(()=>pzPM(d), 0);
     setTimeout(()=>pzSis(d), 0);
-    return top + rp + pv + '<div id="pzmc"></div><div id="pzsis"></div><div id="pzcc"></div><div id="pzpm"></div>' + info + ex + mb + window.__pzDS(d); };
+    setTimeout(()=>pzRachas(d), 0);
+    return top + rp + pv + '<div id="pzmc"></div><div id="pzsis"></div><div id="pzrac"></div><div id="pzcc"></div><div id="pzpm"></div>' + info + ex + mb + window.__pzDS(d); };
 }
 // ---------- Reporte NRNM: motor de decisión (precio vs Pinnacle + filtros probados + historial real) -> APOSTAR / ESPERAR / PASS
 function pzReporte(d){
@@ -895,4 +896,42 @@ function pzLectura(d){
     <p class="pz-foot">${esc(x.text.join(' '))} <b>${esc(x.verdict)}</b></p>`;
   return `<section class="pz-info"><div class="pz-k m">📈 LECTURA DEL MERCADO</div>${L.map(one).join('')}
     <p class="pz-foot">Gráfica: línea de Pinnacle desde que abrió (en Ganador, probabilidad sin margen del ${esc(pzTeam(d.game.home))}). Boletos y dinero: Action Network (casas de EE. UU.). En el récord, apostar contra el movimiento fue 72-86 (−32u): el Reporte ya no lo permite.</p></section>`;
+}
+// ---------- Rachas y posiciones (NFL: ATS/O-U de la temporada; fútbol: tabla; NBA/NHL: tabla de ESPN)
+const pzNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!['fc','cf','ac','as','sc','club','de','the','afc','ss','sv','vfb','1'].includes(w));
+const pzSimT=(a,b)=>{ const A=new Set(pzNorm(a)), B=pzNorm(b); return B.filter(w=>A.has(w)).length; };
+const PZ_NFLAB={WSH:'WAS',LAR:'LA',JAC:'JAX'};
+async function pzRachas(d){
+  const el=document.getElementById('pzrac'); if(!el||!d||!d.game) return;
+  const g=d.game, lg=g.league; let b; try{ b=await v4get('/api/rachas',600000); }catch(e){ return; }
+  if(!b) return;
+  const side=k=>g[k]||{}, rows=[];
+  let body='';
+  if(lg==='nfl'&&b.nfl&&b.nfl.teams){
+    const T=k=>b.nfl.teams[PZ_NFLAB[side(k).abbr]||side(k).abbr];
+    const ta=T('away'), th=T('home'); if(!ta||!th) return;
+    const r=(lbl,ka)=>`<div class="pz-pv-st"><b class="m">${esc(ta[ka])}</b><span>${lbl}</span><b class="m">${esc(th[ka])}</b></div>`;
+    const l5=t=>t.last5.map(x=>`<div class="pz-pv-g"><i class="m ${x.res==='G'?'pos':x.res==='P'?'neg':''}">${x.res}</i><small class="m">${esc(x.where)} ${esc(x.opp)}</small><small class="m">${esc(x.score)} ${x.ats}</small></div>`).join('');
+    body=`<div class="pz-sec"><span>Temporada ${b.nfl.season}</span><span class="m">${esc(pzTeam(g.away).toUpperCase())} · ${esc(pzTeam(g.home).toUpperCase())}</span></div>
+      ${r('Récord','record')}${r('Contra el hándicap','ats')}${r('Over / Under','ou')}${r('ATS de local','home_ats')}${r('ATS de visitante','away_ats')}${r('ATS como favorito','fav_ats')}${r('ATS como no favorito','dog_ats')}
+      <div class="pz-sec"><span>Últimos 5 · ${esc(pzTeam(g.away))}</span><span class="m">✓ CUBRIÓ</span></div><div class="pz-pv-dots">${l5(ta)}</div>
+      <div class="pz-sec"><span>Últimos 5 · ${esc(pzTeam(g.home))}</span></div><div class="pz-pv-dots">${l5(th)}</div>`;
+  } else if(b.futbol&&b.futbol.tables&&b.futbol.tables[lg]){
+    const tab=b.futbol.tables[lg];
+    const find=k=>{ let best=null,sc=0; tab.forEach(t=>{ const v=pzSimT(t.team,side(k).name); if(v>sc){sc=v;best=t;} }); return best; };
+    const ta=find('away'), th=find('home'); if(!ta||!th||ta===th) return;
+    const r=(lbl,ka,f)=>`<div class="pz-pv-st"><b class="m">${esc(f?f(ta[ka]):ta[ka])}</b><span>${lbl}</span><b class="m">${esc(f?f(th[ka]):th[ka])}</b></div>`;
+    body=`<div class="pz-sec"><span>Tabla ${esc(String(b.futbol.season).replace(/(..)(..)/,'20$1-$2'))}</span><span class="m">${esc(pzTeam(g.away).toUpperCase())} · ${esc(pzTeam(g.home).toUpperCase())}</span></div>
+      ${r('Posición','pos',v=>v+'°')}${r('Puntos','pts')}${r('G-E-P','rec')}${r('Diferencia de goles','dg',v=>(v>0?'+':'')+v)}${r('De local (G-E-P)','home')}${r('De visitante (G-E-P)','away')}${r('Partidos con +2.5 goles','o25',v=>v+'%')}${r('Últimos 5','form')}
+      <details class="pz-inc"><summary class="pz-sec"><span>Tabla completa</span><span class="m">›</span></summary>${tab.map(t=>`<div class="pz-tr ${t===ta||t===th?'pos':''}"><span>${t.pos}. ${esc(t.team)}</span><span class="m">${t.pts} pts · ${esc(t.rec)} · ${t.dg>0?'+':''}${t.dg}</span></div>`).join('')}</details>`;
+  } else if(b.standings&&b.standings[lg]){
+    const st=b.standings[lg], T=k=>st.find(x=>x.id===String(side(k).id))||st.find(x=>x.abbr===side(k).abbr);
+    const ta=T('away'), th=T('home'); if(!ta||!th) return;
+    const r=(lbl,ka)=>ta[ka]==null&&th[ka]==null?'':`<div class="pz-pv-st"><b class="m">${esc(ta[ka]??'—')}</b><span>${lbl}</span><b class="m">${esc(th[ka]??'—')}</b></div>`;
+    const rec=t=>`${t.w??'—'}-${t.l??'—'}${t.otl?'-'+t.otl:''}`;
+    body=`<div class="pz-sec"><span>Tabla</span><span class="m">${esc(pzTeam(g.away).toUpperCase())} · ${esc(pzTeam(g.home).toUpperCase())}</span></div>
+      <div class="pz-pv-st"><b class="m">${esc(rec(ta))}</b><span>Récord</span><b class="m">${esc(rec(th))}</b></div>${r('Conferencia / grupo','group')}${r('Puntos','pts')}${r('% victorias','pct')}${r('De local','home')}${r('De visitante','road')}${r('Últimos 10','l10')}${r('Racha','streak')}`;
+  }
+  if(!body) return;
+  el.innerHTML=`<section class="pz-info"><div class="pz-k m">📊 RACHAS Y POSICIONES</div>${body}<p class="pz-foot">${esc(b.note||'')}</p></section>`;
 }

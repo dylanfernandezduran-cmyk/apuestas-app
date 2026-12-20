@@ -473,6 +473,12 @@ async def sistemas_datos(sport: str = "nfl"):
     from . import sistemas as SY
     return await SY.builder_data("nfl" if sport == "nfl" else "futbol")
 
+@app.get("/api/rachas")
+async def rachas():
+    """Rachas y posiciones: NFL (récord, ATS, O/U), tablas de fútbol (football-data) y tablas NBA/NHL (ESPN)."""
+    from . import rachas as RA
+    return await RA.panel()
+
 @app.get("/api/proveedores")
 async def proveedores():
     """Panel de proveedores (sólo lectura): estado, consumo vs. cupo, errores, frescura, cobertura y cruce entre fuentes. Nunca expone llaves."""
