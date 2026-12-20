@@ -455,7 +455,8 @@ if(typeof detailSections==='function' && !window.__pzDS){
     setTimeout(()=>pzPM(d), 0);
     setTimeout(()=>pzSis(d), 0);
     setTimeout(()=>pzRachas(d), 0);
-    return top + rp + pv + '<div id="pzmc"></div><div id="pzsis"></div><div id="pzrac"></div><div id="pzcc"></div><div id="pzpm"></div>' + info + ex + mb + window.__pzDS(d); };
+    setTimeout(()=>pzNbaNhl(d), 0);
+    return top + rp + pv + '<div id="pzmc"></div><div id="pzsis"></div><div id="pzrac"></div><div id="pznh"></div><div id="pzcc"></div><div id="pzpm"></div>' + info + ex + mb + window.__pzDS(d); };
 }
 // ---------- Reporte NRNM: motor de decisión (precio vs Pinnacle + filtros probados + historial real) -> APOSTAR / ESPERAR / PASS
 function pzReporte(d){
@@ -935,4 +936,43 @@ async function pzRachas(d){
   }
   if(!body) return;
   el.innerHTML=`<section class="pz-info"><div class="pz-k m">📊 RACHAS Y POSICIONES</div>${body}<p class="pz-foot">${esc(b.note||'')}</p></section>`;
+}
+
+// ---------- NBA / NHL: props por casa (apertura → actual, mejor momio, justo, EV), mercados por periodo, comparador y CLV
+const PZ_PK={pts:'Puntos',reb:'Rebotes',ast:'Asistencias',fg3:'Triples',stl:'Robos',blk:'Bloqueos',tov:'Pérdidas',pr:'Pts+Reb',pa:'Pts+Ast',ar:'Ast+Reb',pra:'PRA',sb:'Robos+Bloq',
+  goals:'Gol',goals2:'2+ goles',goals3:'3+ goles',shots:'Tiros a gol',ppp:'Puntos en PP',saves:'Atajadas',blk_shots:'Tiros bloqueados'};
+const pzAmS=a=>a==null?'—':(a>0?'+':'')+a;
+async function pzNbaNhl(d, tab, mk){
+  const el=document.getElementById('pznh'); if(!el||!d||!d.game||!['nba','nhl'].includes(d.game.league)) return;
+  let b; try{ b=await v4get(`/api/nbanhl/${d.game.league}/${d.game.id}`,300000); }catch(e){ return; }
+  if(!b||(!(b.props||[]).length&&!Object.keys(b.game||{}).length)) return;
+  tab=tab||'props';
+  const keys=[...new Set((b.props||[]).map(x=>x.key))]; mk=mk||keys[0];
+  const tabs=[['props','Props'],['juego','Partido'],['comp','Comparador'],['clv','CLV']].map(([k,t])=>`<a class="pill ${tab===k?'on':''}" href="javascript:void 0" data-nt="${k}">${t}</a>`).join('');
+  let body='';
+  if(tab==='props'){
+    const rows=(b.props||[]).filter(x=>x.key===mk);
+    body=`<div class="pills">${keys.map(k=>`<a class="pill ${k===mk?'on':''}" href="javascript:void 0" data-nk="${k}">${esc(PZ_PK[k]||k)}</a>`).join('')}</div>`+
+      rows.map(x=>{ const o=x.best.over, u=x.best.under, href=x.aid?`#/prop/${d.game.league}/${d.game.id}/${x.aid}/${x.key}`:null;
+        const ev=v=>v==null?'':` <b class="${v>0?'pos':'neg'}">${v>0?'+':''}${v.toFixed(1)}%</b>`;
+        return `<${href?'a':'div'} class="pz-cc" ${href?`href="${href}"`:''}><span><b>${esc(x.player||'')}</b> · ${esc(PZ_PK[x.key]||x.key)} ${x.line}<br><small class="m">${x.n_books} ${x.n_books===1?'casa':'casas'}${x.move?` · ${esc(x.move.book)} ${pzAmS(x.move.open)}→${pzAmS(x.move.now)}`:''}</small></span>
+          <span class="m">Más ${o?`${pzAmS(o.price)} ${esc(o.book)}${ev(o.ev)}`:'—'}<br>Menos ${u?`${pzAmS(u.price)} ${esc(u.book)}${ev(u.ev)}`:'—'}</span>
+          <span class="m">${x.fair!=null?`Justo: Más ${Math.round(x.fair*100)}% (${esc(x.fair_src)})`:'Sin precio justo: no hay EV'}${x.alts.length?` · alternas: ${x.alts.slice(0,4).map(a=>`${a.line+.5}+ ${pzAmS(a.over)}`).join(', ')}`:''}</span></${href?'a':'div'}>`; }).join('');
+  } else if(tab==='juego'){
+    const G=b.game||{}, pers=['partido',...(b.periods||[])].filter(p=>G[p]);
+    const SD={home:pzTeam(d.game.home),away:pzTeam(d.game.away),over:'Más',under:'Menos',draw:'Empate'};
+    body=pers.map(p=>`<div class="pz-sec"><span>${esc(p==='partido'?'Partido completo':(b.period_names[p]||p))}</span></div>`+
+      Object.entries(G[p]).map(([m,sides])=>Object.entries(sides).map(([sd,x])=>{ const bs=x.books.filter(r=>r.now.line===x.line);
+        return `<div class="pz-tr"><span>${esc(b.market_names[m]||m)} · ${esc(SD[sd]||sd)}${x.line!=null?` ${x.line>0&&m==='spread'?'+':''}${x.line}`:''}<br><small class="m">${bs.slice(0,4).map(r=>`${esc(r.book)} ${r.open.dec&&r.open.dec!==r.now.dec?r.open.dec+'→':''}${r.now.dec||'—'}${r.close?` (cierre ${r.close.dec})`:''}`).join(' · ')}</small></span><span class="m">${x.best?`mejor ${x.best.dec} ${esc(x.best.book)}`:''}</span></div>`; }).join('')).join('')).join('')
+      ||'<div class="pz-empty">Sin mercados del partido guardados todavía.</div>';
+  } else if(tab==='comp'){
+    body=(b.discrepancies||[]).map(x=>`<div class="pz-tr"><span>${esc(x.player||'')} · ${esc(PZ_PK[x.key]||x.key)}</span><span class="m">${esc(x.text)}</span></div>`).join('')
+      ||`<div class="pz-empty">Las casas y proveedores coinciden en este partido (${esc((b.sources||[]).join(', '))}).</div>`;
+  } else {
+    body=(b.clv||[]).map(x=>`<div class="pz-tr"><span>${esc(x.player)} · ${esc(PZ_PK[x.key]||x.key)} ${x.side==='over'?'Más':'Menos'} ${x.line}</span><span class="m">${pzAmS(x.price)} ${esc(x.book||'')} · cierre ${pzAmS(x.close)}${x.clv_pp!=null?` · <b class="${x.clv_pp>0?'pos':'neg'}">CLV ${x.clv_pp>0?'+':''}${x.clv_pp} pp</b>`:''}</span></div>`).join('')
+      ||'<div class="pz-empty">No hay props con valor registrados en este partido.</div>';
+  }
+  el.innerHTML=`<section class="pz-info"><div class="pz-k m">${d.game.league==='nba'?'🏀':'🏒'} MERCADOS Y PROPS · ${esc((b.sources||[]).join(' · ')||'sin fuentes')}</div><div class="pills">${tabs}</div>${body}<p class="pz-foot">${esc(b.note||'')}</p></section>`;
+  el.querySelectorAll('[data-nt]').forEach(a=>a.onclick=()=>pzNbaNhl(d,a.dataset.nt,mk));
+  el.querySelectorAll('[data-nk]').forEach(a=>a.onclick=()=>pzNbaNhl(d,'props',a.dataset.nk));
 }
