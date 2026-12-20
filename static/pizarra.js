@@ -468,9 +468,7 @@ function pzReporte(d){
   const opt=(o,k)=> o?`<div class="pz-rp-o"><span class="m">${k}</span><b>${esc(o.label)}</b>
       <span class="m">${o.price!=null?pzAm(o.price):''}${o.book?' · '+esc(o.book):''} · valor vs Pinnacle ${o.ev_pin!=null?(o.ev_pin>0?'+':'')+o.ev_pin.toFixed(1)+'%':'—'}</span>
       <span class="m">Prob. justa ${pzPc(o.p_nv)} · cuota justa ${pzAm(o.fair)} · <b>entra desde ${pzAm(o.min_price)} (${o.min_dec||'—'})</b></span>${seg(o.segment)}${mxl(o.mx)}${exl(o.ext)}${cfl(o.conf)}</div>`:'';
-  const cfl=c=> c?`<details class="pz-inc"><summary class="m"><b class="${c.bucket==='alta'?'pos':c.bucket==='baja'?'neg':''}">Confianza ${c.score}/100 · ${esc(c.bucket)}</b> <small>(calidad de la evidencia, no probabilidad de ganar) ›</small></summary>
-    ${c.comps.map(x=>`<div class="pz-tr"><span>${esc(x.label)}</span><span class="m">${x.points}/${x.max} · ${esc(String(x.detail||''))}</span></div>`).join('')}
-    <p class="pz-foot">En validación: todavía no filtra picks. <a href="#/confianza">Ver resultados ›</a></p></details>`:'';
+  const cfl=c=> c?gxConfMini(c):'';
   const exl=e=> e&&e.beats_us?`<span class="m">🔁 ${esc(pzBook(e.book))} ${e.dec.toFixed(2)} (${pzAm(e.am)}) · <b class="${e.ev>0?'pos':'neg'}">${e.ev>0?'+':''}${e.ev.toFixed(1)}%</b> · ${esc(e.provider)} · hace ${e.age_h} h</span>`:'';
   const mxl=m=> m?`<span class="m">🇲🇽 ${esc(pzBook(m.book))} ${m.dec.toFixed(2)} (${pzAm(m.am)}) · <b class="${m.ev>0?'pos':'neg'}">${m.ev>0?'+':''}${m.ev.toFixed(1)}%</b> · hace ${m.age_h} h</span>`:'';
   const mxb=r.mx?`<div class="pz-sec"><span>🇲🇽 Mejor momio en casas de México</span><span class="m">${r.mx.n_mx} DE ${r.mx.n_books} CASAS</span></div>
@@ -1001,45 +999,130 @@ async function pzNbaNhl(d, tab, mk){
   el.querySelectorAll('[data-nk]').forEach(a=>a.onclick=()=>pzNbaNhl(d,'props',a.dataset.nk));
 }
 
-// ---------- Price shopping: precio justo de Pinnacle vs cada casa, mejor cuota, mínimo con valor y movimiento en contra
-async function viewPrecios(){
-  $app.innerHTML=`<div class="pz"><header class="pz-ph pz-row0"><h1>Mejores precios</h1><a class="m" href="#/rendimiento">RÉCORD ›</a></header>
-    <p class="pz-lead">Para cada apuesta: el precio justo de Pinnacle sin margen, lo que paga cada casa a la misma línea y su valor. La ventaja está en el precio, no en el pronóstico.</p>
-    <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
-  const b=await v4get('/api/precios',120000).catch(()=>null); if(!location.hash.startsWith('#/precios')) return;
-  const el=document.getElementById('pzl'); if(!b){ el.innerHTML='<div class="pz-empty">Todavía no hay precios publicados.</div>'; return; }
-  const ST={valor:['pos','CON VALOR'],cerca:['','CERCA'],sin_valor:['mut','SIN VALOR']};
-  const card=o=>{ const st=ST[o.status]||['',''];
-    return `<a class="pz-info" style="display:block" href="#/juego/${encodeURIComponent(o.g.league)}/${encodeURIComponent(o.g.eid)}">
-      <div class="pz-sec"><span><b>${esc(o.g.away)} @ ${esc(o.g.home)}</b> <small class="m mut">${esc(o.g.league.toUpperCase())}</small></span><span class="m ${st[0]}">${st[1]}</span></div>
-      <div class="pz-tr"><span>${esc(o.market_es)} · <b>${esc(o.label)}</b></span><span class="m">justo ${pzAm(o.fair)} (${Math.round(o.p_fair*100)}%)</span></div>
-      <div class="pz-tr"><span>Mejor: <b>${esc(o.best.book)}</b> ${pzAm(o.best.price)}</span><span class="m ${o.best.ev>0?'pos':'neg'}">EV ${o.best.ev>0?'+':''}${o.best.ev.toFixed(1)}% · ${o.gap_pp>0?'+':''}${o.gap_pp} pp</span></div>
-      <div class="pz-tr"><span>Deja de tener valor por debajo de</span><span class="m"><b>${pzAm(o.min_price)}</b> (se exige ${o.need}%)</span></div>
-      ${o.pin_move_pp!=null?`<div class="pz-tr"><span>Pinnacle desde que abrió</span><span class="m ${o.against?'neg':o.pin_move_pp>=2?'pos':''}">${o.pin_move_pp>0?'+':''}${o.pin_move_pp} pp${o.against?' · EN CONTRA':''}</span></div>`:''}
-      <p class="pz-foot">${o.books.map(x=>`${esc(x.book)} ${pzAm(x.price)} (${x.ev>0?'+':''}${x.ev.toFixed(1)}%)`).join(' · ')}</p></a>`; };
-  const pk=(b.picks||[]).map(x=>`<a class="pz-tr" href="#/juego/${encodeURIComponent(x.league)}/${encodeURIComponent(x.eid)}"><span>${esc(x.label||'')} <small class="m">${pzAm(x.odds)} ${esc(x.book||'')} · ${esc(x.tier||'')}</small></span>
-      <span class="m ${x.still?'pos':'neg'}">${x.still?'Sigue con valor':'Ya no tiene valor'} · mejor ${pzAm(x.now_best.price)} ${esc(x.now_best.book)}${x.against?' · mercado en contra':''}</span></a>`).join('');
-  el.innerHTML=`<section class="pz-stats"><div><b class="m pos">${b.counts.valor}</b><small class="m">CON VALOR</small></div><div><b class="m">${b.counts.cerca}</b><small class="m">CERCA</small></div><div><b class="m">${b.counts.total}</b><small class="m">APUESTAS COMPARADAS</small></div></section>
-    ${pk?`<div class="pz-sec"><span>📌 Picks registrados pendientes</span></div>${pk}`:''}
-    <div class="pz-sec"><span>💲 Mejores oportunidades</span><span class="m">${b.n_games} PARTIDOS</span></div>${(b.top||[]).filter(o=>o.status!=='sin_valor').slice(0,15).map(card).join('')||'<div class="pz-empty">Ninguna casa paga más que el precio justo ahora mismo.</div>'}
-    <p class="pz-foot">${esc(b.note||'')}</p>`;
+
+// =================== Liquid glass: Mejores precios y Confianza ===================
+const GX_COMP={pinnacle:['#5ac8fa','Pinnacle'],precio_real:['#64d2ff','Precio real'],valor:['#30d158','Valor'],mercado:['#ffd60a','Mercado'],
+  alineaciones:['#bf5af2','Alineaciones'],historial:['#ff9f0a','Historial'],datos:['#ff6482','Datos']};
+const gxSign=(x,d=1)=>x==null?'—':(x>0?'+':'')+Number(x).toFixed(d);
+const gxTime=ts=>{ try{ const d=new Date(ts*1000), t=new Date(); const same=d.toDateString()===t.toDateString();
+  return (same?'Hoy':d.toLocaleDateString('es-MX',{weekday:'short',day:'numeric'}))+' · '+d.toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'}); }catch(e){ return ''; } };
+const gxSeg=(id,opts,on)=>`<div class="gx-seg" data-seg="${id}">${opts.map(([k,l])=>`<button type="button" data-k="${k}" class="${k===on?'on':''}">${l}</button>`).join('')}</div>`;
+function gxWire(root,id,fn){ const s=root.querySelector(`[data-seg="${id}"]`); if(!s) return;
+  s.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); fn(b.dataset.k); }); }
+
+function gxConfMini(c){
+  const col=c.bucket==='alta'?'#30d158':c.bucket==='baja'?'#ff453a':'#ffd60a';
+  return `<details class="gx-cm"><summary><span class="gx-ring sm" style="--v:${c.score};--c:${col}"><b>${c.score}</b></span>
+     <span><b>Confianza ${esc(c.bucket)}</b><small>Calidad de la evidencia · no es probabilidad de ganar</small></span><i class="gx-chev">›</i></summary>
+    <div class="gx-bars">${c.comps.map(x=>{ const g=GX_COMP[x.key]||['#8e8e93',x.label]; return `<div class="gx-bar"><span>${esc(x.label||g[1])}</span>
+      <div class="gx-track"><i style="width:${x.max?100*x.points/x.max:0}%;background:${g[0]}"></i></div><b class="m">${x.points}/${x.max}</b>
+      ${x.detail?`<small>${esc(String(x.detail))}</small>`:''}</div>`; }).join('')}</div>
+    <a class="gx-link" href="#/confianza">En validación: todavía no filtra picks · ver resultados ›</a></details>`;
 }
-// ---------- Confianza v2: validación por grupos (no filtra hasta demostrar que distingue)
+
+async function viewPrecios(){
+  $app.innerHTML=`<div class="pz gx"><div class="gx-aura"></div>
+    <div class="gx-hero"><span class="gx-kicker">Price shopping</span><h1 class="gx-title">Mejores <em>precios</em></h1>
+      <p class="gx-sub">El precio justo de Pinnacle contra lo que paga cada casa. La ventaja está en el precio, no en el pronóstico.</p></header>
+    <div id="gxb"><div class="gx-card gx-skel">Cargando precios…</div></div></div>`;
+  const b=await v4get('/api/precios',120000).catch(()=>null); if(!location.hash.startsWith('#/precios')) return;
+  const el=document.getElementById('gxb');
+  if(!b){ el.innerHTML='<div class="gx-card gx-empty"><b>Sin precios todavía</b><span>Se publican en la próxima actualización.</span></div>'; return; }
+  const ST={valor:['CON VALOR','v'],cerca:['CERCA','c'],sin_valor:['SIN VALOR','n']};
+  const card=o=>{ const st=ST[o.status]||ST.sin_valor, fill=Math.max(0,Math.min(100,50+o.best.ev*5)), need=Math.min(100,50+o.need*5);
+    const mv=o.pin_move_pp; const mvc=mv==null?'':o.against?'dn':mv>=2?'up':'';
+    const tm=o.side==='home'?o.g.home:o.side==='away'?o.g.away:null;
+    const lbl=o.market==='ml'?tm:o.market==='spread'?`${tm} ${o.line>0?'+':''}${o.line}`:o.label;
+    return `<a class="gx-card gx-op st-${st[1]}" data-st="${o.status}" href="#/juego/${encodeURIComponent(o.g.league)}/${encodeURIComponent(o.g.eid)}">
+      <div class="gx-op-top"><span class="gx-chip">${esc(o.g.league.toUpperCase())}</span><span class="gx-when">${gxTime(o.g.start_ts)}</span><span class="gx-st">${st[0]}</span></div>
+      <div class="gx-match">${esc(o.g.away)} <i>@</i> ${esc(o.g.home)}</div>
+      <div class="gx-bet"><span>${esc(o.market_es)}</span><b>${esc(lbl||o.label)}</b></div>
+      <div class="gx-prices">
+        <div class="gx-p"><small>Precio justo</small><b class="m">${pzAm(o.fair)}</b><span>${Math.round(o.p_fair*100)}% Pinnacle</span></div>
+        <div class="gx-to">→</div>
+        <div class="gx-p best"><small>Mejor · ${esc(o.best.book)}</small><b class="m">${pzAm(o.best.price)}</b><span class="ev ${o.best.ev>0?'pos':'neg'}">EV ${gxSign(o.best.ev)}%</span></div>
+      </div>
+      <div class="gx-meter" title="Valor contra lo exigido"><div class="gx-mt"><i style="width:${fill}%"></i><u style="left:${need}%"></u><s style="left:50%"></s></div>
+        <div class="gx-ml"><span>Valor del mejor precio</span><span>▏ exigido ${o.need}%</span></div></div>
+      <div class="gx-facts">
+        <div><small>Sin valor por debajo de</small><b class="m">${pzAm(o.min_price)}</b></div>
+        <div class="${mvc}"><small>Pinnacle desde que abrió</small><b class="m">${mv==null?'—':(mv>0?'▲ ':mv<0?'▼ ':'')+gxSign(mv)+' pp'}</b>${o.against?'<em>en contra</em>':''}</div>
+      </div>
+      <div class="gx-books">${o.books.map(x=>`<span class="gx-bk ${x.ev>=o.need?'v':x.ev>0?'c':'n'}"><b>${esc(x.book)}</b><span class="m">${pzAm(x.price)}</span><em class="m">${gxSign(x.ev)}%</em></span>`).join('')}</div></a>`; };
+  const pkc=x=>`<a class="gx-card gx-pk ${x.still?'ok':'bad'}" href="#/juego/${encodeURIComponent(x.league)}/${encodeURIComponent(x.eid)}">
+      <div class="gx-pkh"><span class="gx-dot"></span><b>${esc(x.label||'')}</b><span class="gx-tag">${x.still?'Sigue con valor':'Ya sin valor'}</span></div>
+      <div class="gx-pkg"><div><small>Tomado</small><b class="m">${pzAm(x.odds)}</b><span>${esc(x.book||'—')}</span></div>
+        <div><small>Mejor ahora</small><b class="m">${pzAm(x.now_best.price)}</b><span>${esc(x.now_best.book)}</span></div>
+        <div><small>Mínimo</small><b class="m">${pzAm(x.min_price)}</b><span>${gxTime(x.start_ts)}</span></div></div>
+      ${x.against?'<p class="gx-warn">⚠︎ Pinnacle se movió en contra</p>':''}</a>`;
+  const PK=b.picks||[], ok=PK.filter(x=>x.still).length;
+  const pk=PK.length?`<div class="gx-pksum"><span class="ok">${ok} ${ok===1?'sigue':'siguen'} con valor</span><span class="bad">${PK.length-ok} ya no</span></div>
+    ${PK.slice(0,3).map(pkc).join('')}${PK.length>3?`<details class="gx-more"><summary>Ver los ${PK.length-3} restantes</summary>${PK.slice(3).map(pkc).join('')}</details>`:''}`:'';
+  const ops=(b.top||[]);
+  el.innerHTML=`<section class="gx-kpis">
+      <div class="gx-card gx-kpi g"><small>Con valor</small><b>${b.counts.valor}</b><span>pagan más que el mínimo</span></div>
+      <div class="gx-card gx-kpi a"><small>Cerca</small><b>${b.counts.cerca}</b><span>valor positivo, sin llegar</span></div>
+      <div class="gx-card gx-kpi b"><small>Comparadas</small><b>${b.counts.total}</b><span>${b.n_games} partidos</span></div></section>
+    ${pk?`<section class="gx-sec"><h2><span class="gx-ic b">📌</span>Tus picks pendientes</h2><p>¿Todavía hay una casa que pague lo mínimo?</p>${pk}</section>`:''}
+    <section class="gx-sec"><h2><span class="gx-ic g">💲</span>Oportunidades</h2><p>Ordenadas por valor. Toca una para ver el partido.</p>
+      ${gxSeg('st',[['valor','Con valor'],['cerca','Cerca'],['todas','Todas']],'valor')}<div id="gxops"></div></section>
+    <section class="gx-sec"><h2><span class="gx-ic v">📖</span>Cómo leerlo</h2><div class="gx-card gx-help">
+      <div><b style="color:#5ac8fa">Precio justo</b><span>Pinnacle sin su margen. En fútbol se incluye el empate.</span></div>
+      <div><b style="color:#30d158">EV</b><span>Cuánto rinde por cada 100 a largo plazo a la cuota de esa casa.</span></div>
+      <div><b style="color:#ffd60a">Mínimo</b><span>Si la cuota baja de ahí, ya no conviene.</span></div>
+      <div><b style="color:#ff453a">En contra</b><span>Pinnacle movió 2 pp o más contra esa selección.</span></div>
+      <p>Casas a más de 12 pp del justo se ignoran: casi siempre es un dato cruzado.</p></div></section>`;
+  const draw=(k,lim=6)=>{ const A=ops.filter(o=>k==='todas'||o.status===k), L=A.slice(0,lim), box=document.getElementById('gxops');
+    box.innerHTML=L.map(card).join('')+(A.length>lim?`<button type="button" class="gx-btn" id="gxmore">Ver ${Math.min(6,A.length-lim)} más · quedan ${A.length-lim}</button>`:'');
+    const mb=document.getElementById('gxmore'); if(mb) mb.onclick=()=>draw(k,lim+6);
+    if(!L.length) box.innerHTML='<div class="gx-card gx-empty"><b>Nada por aquí</b><span>Ninguna casa paga más que el precio justo en este grupo.</span></div>'; };
+  draw(b.counts.valor?'valor':'cerca'); if(!b.counts.valor) el.querySelector('[data-k="cerca"]').click();
+  gxWire(el,'st',draw);
+}
+
 async function viewConfianza(){
-  $app.innerHTML=`<div class="pz"><header class="pz-ph pz-row0"><h1>Confianza</h1><a class="m" href="#/rendimiento">RÉCORD ›</a></header>
-    <p class="pz-lead">El puntaje mide qué tan sólida es la evidencia de una apuesta (precio de Pinnacle, valor, mercado, alineaciones, historial y datos). <b>No es la probabilidad de ganar.</b> Se registra antes de cada partido y se valida aquí antes de usarlo.</p>
-    <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
+  $app.innerHTML=`<div class="pz gx"><div class="gx-aura v"></div>
+    <div class="gx-hero"><span class="gx-kicker">Validación</span><h1 class="gx-title">Confianza <em>v2</em></h1>
+      <p class="gx-sub">Qué tan sólida es la evidencia detrás de una apuesta. <b>No es la probabilidad de ganar.</b></p></div>
+    <div id="gxb"><div class="gx-card gx-skel">Cargando validación…</div></div></div>`;
   const b=await v4get('/api/confianza',300000).catch(()=>null); if(!location.hash.startsWith('#/confianza')) return;
-  const el=document.getElementById('pzl'); if(!b){ el.innerHTML='<div class="pz-empty">Todavía no hay validación publicada.</div>'; return; }
-  const ci=v=>v?` <small class="mut">[${v[0]}, ${v[1]}]</small>`:'';
-  const row=(lbl,x)=>!x||!x.n?`<div class="pz-tr"><span>${esc(lbl)}</span><span class="m mut">sin muestra</span></div>`:
-    `<div class="pz-tr"><span><b>${esc(lbl)}</b> <small class="m mut">n=${x.n}</small></span><span class="m">acierto ${x.acierto}% vs esperado ${x.esperado}% (<b class="${x.ic95_vs_esperado&&x.ic95_vs_esperado[0]>0?'pos':x.ic95_vs_esperado&&x.ic95_vs_esperado[1]<0?'neg':''}">${x.acierto_vs_esperado>0?'+':''}${x.acierto_vs_esperado}</b>${ci(x.ic95_vs_esperado)})</span></div>
-     <div class="pz-tr"><span></span><span class="m">ROI ${x.roi>0?'+':''}${x.roi}%${ci(x.ic95_roi)} · CLV ${x.clv_pp==null?'—':(x.clv_pp>0?'+':'')+x.clv_pp+' pp'} · Brier ${x.brier} · log loss ${x.logloss}</span></div>`;
-  const blk=(t,d,extra)=>`<div class="pz-sec"><span>${t}</span><span class="m">${d.n||0} APUESTAS</span></div>${row('Confianza alta',d.por_grupo.alta)}${row('Confianza media',d.por_grupo.media)}${row('Confianza baja',d.por_grupo.baja)}${row('Con valor (EV > 0)',d.con_valor)}${row('Sin valor',d.sin_valor)}${extra||''}`;
-  const r=b.retro||{por_grupo:{}}, v=b.en_vivo||{por_grupo:{}};
-  el.innerHTML=`<section class="pz-info"><p class="pz-foot"><b>Regla:</b> ${esc(b.regla)}</p>
-    <div class="pz-tr"><span>Pesos (fijados antes de ver resultados)</span><span class="m">${Object.entries(b.pesos).map(([k,x])=>`${esc(k)} ${x}`).join(' · ')}</span></div></section>
-    ${blk('🟢 En vivo (registrado antes de cada partido)', v.por_grupo?v:{por_grupo:{}})}
-    ${blk('🕰️ Reconstrucción histórica parcial', r, r.por_movimiento?`${row('Pinnacle se movió a favor',r.por_movimiento.a_favor)}${row('Sin movimiento',r.por_movimiento.neutral)}${row('Pinnacle se movió en contra',r.por_movimiento.en_contra)}`:'')}
-    <p class="pz-foot">${esc(r.nota||'')} Entre corchetes: intervalo de confianza del 95 %. Si cruza el 0, la diferencia no está comprobada.</p>`;
+  const el=document.getElementById('gxb');
+  if(!b){ el.innerHTML='<div class="gx-card gx-empty"><b>Sin validación todavía</b><span>Se publica en la próxima actualización.</span></div>'; return; }
+  const r=b.retro||{por_grupo:{}}, v=b.en_vivo||{}, tot=Object.values(b.pesos).reduce((a,x)=>a+x,0);
+  const ga=(r.por_grupo||{}).alta||{}, gm=(r.por_grupo||{}).media||{};
+  const sep=ga.ic95_vs_esperado&&gm.ic95_vs_esperado&&(ga.ic95_vs_esperado[0]>gm.ic95_vs_esperado[1]);
+  const ciBar=(c,x)=>{ if(!c) return ''; const R=15, P=t=>Math.max(0,Math.min(100,50+50*t/R)); const k=c[0]>0?'up':c[1]<0?'dn':'';
+    return `<div class="gx-ci ${k}"><s></s><i style="left:${P(c[0])}%;width:${P(c[1])-P(c[0])}%"></i><u style="left:${P(x)}%"></u></div>
+      <div class="gx-cil"><span>−15 pp</span><span>0</span><span>+15 pp</span></div>`; };
+  const grp=(name,col,x)=>{ if(!x||!x.n) return `<div class="gx-card gx-g off"><div class="gx-gh"><span class="gx-dot" style="background:${col}"></span><b>${name}</b><span class="gx-chip">sin muestra</span></div></div>`;
+    const c=x.ic95_vs_esperado, ok=c&&c[0]>0, bad=c&&c[1]<0;
+    return `<div class="gx-card gx-g"><div class="gx-gh"><span class="gx-dot" style="background:${col}"></span><b>${name}</b><span class="gx-chip">n = ${x.n.toLocaleString('es-MX')}</span></div>
+      <div class="gx-gv"><div><small>Acierto</small><b>${x.acierto}%</b></div><div><small>Esperado</small><b class="mut">${x.esperado}%</b></div>
+        <div><small>Diferencia</small><b class="${ok?'pos':bad?'neg':''}">${gxSign(x.acierto_vs_esperado)} pp</b></div></div>
+      ${ciBar(c,x.acierto_vs_esperado)}
+      <p class="gx-verd ${ok?'pos':bad?'neg':''}">${ok?'Mejor de lo esperado · comprobado':bad?'Peor de lo esperado · comprobado':'Sin diferencia comprobada'}</p>
+      <div class="gx-mini"><div><small>ROI</small><b class="m ${x.roi>0?'pos':x.roi<0?'neg':''}">${gxSign(x.roi)}%</b>${x.ic95_roi?`<span class="m">${x.ic95_roi[0]} a ${x.ic95_roi[1]}</span>`:''}</div>
+        <div><small>CLV</small><b class="m">${x.clv_pp==null?'—':gxSign(x.clv_pp,2)+' pp'}</b></div><div><small>Brier</small><b class="m">${x.brier}</b></div><div><small>Log loss</small><b class="m">${x.logloss}</b></div></div></div>`; };
+  const sets={conf:()=>grp('Confianza alta','#30d158',r.por_grupo.alta)+grp('Confianza media','#ffd60a',r.por_grupo.media)+grp('Confianza baja','#ff453a',r.por_grupo.baja),
+    valor:()=>grp('Con valor (EV > 0)','#30d158',r.con_valor)+grp('Sin valor','#8e8e93',r.sin_valor),
+    mov:()=>r.por_movimiento?grp('Pinnacle se movió a favor','#30d158',r.por_movimiento.a_favor)+grp('Sin movimiento','#8e8e93',r.por_movimiento.neutral)+grp('Pinnacle se movió en contra','#ff453a',r.por_movimiento.en_contra):''};
+  el.innerHTML=`<section class="gx-card gx-verdict ${sep?'ok':'wait'}"><span class="gx-ring" style="--v:${sep?100:40};--c:${sep?'#30d158':'#ffd60a'}"><b>${sep?'✓':'…'}</b></span>
+      <div><small>Estado</small><b>${sep?'Los grupos se distinguen':'En validación · todavía no filtra picks'}</b>
+      <span>${sep?'La confianza alta rinde mejor que la media fuera de muestra.':`Confianza alta ${gxSign(ga.acierto_vs_esperado)} pp vs esperado; media ${gxSign(gm.acierto_vs_esperado)} pp. Los intervalos se cruzan: aún no hay evidencia de que el puntaje ayude.`}</span></div></section>
+    <section class="gx-sec"><h2><span class="gx-ic b">🧮</span>Cómo se calcula</h2><p>Siete componentes con pesos fijados antes de ver resultados.</p>
+      <div class="gx-card"><div class="gx-stack">${Object.entries(b.pesos).map(([k,x])=>`<i style="flex:${x};background:${(GX_COMP[k]||['#888'])[0]}"></i>`).join('')}</div>
+      <div class="gx-legend">${Object.entries(b.pesos).map(([k,x])=>`<div><span class="gx-dot" style="background:${(GX_COMP[k]||['#888'])[0]}"></span>${esc((GX_COMP[k]||[0,k])[1])}<b class="m">${Math.round(100*x/tot)}</b></div>`).join('')}</div>
+      <div class="gx-buckets"><span class="g">Alta ≥ 70</span><span class="a">Media 45–69</span><span class="r">Baja &lt; 45</span></div></div></section>
+    <section class="gx-sec"><h2><span class="gx-ic g">🟢</span>En vivo</h2><p>Puntajes guardados antes de que empiece cada partido.</p>
+      ${v.n?`<div class="gx-grid">${grp('Confianza alta','#30d158',(v.por_grupo||{}).alta)}${grp('Confianza media','#ffd60a',(v.por_grupo||{}).media)}${grp('Confianza baja','#ff453a',(v.por_grupo||{}).baja)}</div>`
+        :`<div class="gx-card gx-empty"><b>Recién empieza</b><span>Cada partido calificado se suma aquí. Con unas semanas habrá muestra para comparar.</span></div>`}</section>
+    <section class="gx-sec"><h2><span class="gx-ic v">🕰️</span>Histórico</h2><p>${(r.n||0).toLocaleString('es-MX')} apuestas reconstruidas · decisión 3 h antes del inicio.</p>
+      ${gxSeg('h',[['conf','Por confianza'],['valor','Por valor'],['mov','Por movimiento']],'conf')}<div id="gxh" class="gx-grid"></div></section>
+    <section class="gx-sec"><h2><span class="gx-ic a">📖</span>Glosario</h2><div class="gx-card gx-help">
+      <div><b style="color:#5ac8fa">Intervalo 95 %</b><span>La barra de color. Si cruza el 0, la diferencia no está comprobada.</span></div>
+      <div><b style="color:#30d158">CLV</b><span>Cuánto mejor fue nuestro precio que el cierre de Pinnacle.</span></div>
+      <div><b style="color:#bf5af2">Brier · Log loss</b><span>Error de las probabilidades. Más bajo es mejor.</span></div>
+      <div><b style="color:#ffd60a">Regla</b><span>${esc(b.regla||'')}</span></div>
+      <p>${esc(r.nota||'Reconstrucción parcial: alineaciones e historial en valor neutral.')}</p></div></section>`;
+  const draw=k=>{ document.getElementById('gxh').innerHTML=sets[k](); }; draw('conf'); gxWire(el,'h',draw);
 }
