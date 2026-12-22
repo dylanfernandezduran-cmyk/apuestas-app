@@ -1724,3 +1724,12 @@ body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:'Geist Mono',ui-monosp
 .gx-tbl th,.gx-tbl td{padding:5px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap}
 .gx-tbl th:first-child,.gx-tbl td:first-child{text-align:left;white-space:normal}
 .gx-tbl th{font-weight:600;opacity:.7;font-size:11px}
+/* escáner: filtros en rejilla y filas */
+.esc-fs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.esc-f{display:flex;flex-direction:column;gap:3px}
+.esc-f select,.esc-f input:not([type=checkbox]){background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;color:inherit;padding:7px 8px;font:inherit}
+.esc-h{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.esc-r.experimental{opacity:.85}
+.esc-r .gx-rt{grid-template-columns:repeat(4,minmax(0,1fr))}
+.esc-r .gx-rt b{font-size:14px;overflow-wrap:anywhere;line-height:1.15}
+.esc-r .gx-rt small,.esc-r .gx-rt em{font-size:10px}
