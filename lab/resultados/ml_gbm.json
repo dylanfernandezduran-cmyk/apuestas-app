@@ -1,0 +1,160 @@
+{
+ "n_partidos": 11240,
+ "variables": [
+  "h_gf",
+  "a_gf",
+  "h_ga",
+  "a_ga",
+  "h_sf",
+  "a_sf",
+  "h_sa",
+  "a_sa",
+  "h_tf",
+  "a_tf",
+  "h_ta",
+  "a_ta",
+  "h_cf",
+  "a_cf",
+  "h_ca",
+  "a_ca",
+  "p_open_home",
+  "p_open_away",
+  "p_open_over"
+ ],
+ "resultados": {
+  "home · XGBoost": {
+   "n": 7886,
+   "logloss_modelo": 0.60677,
+   "logloss_cierre": 0.601,
+   "logloss_apertura": 0.60242,
+   "vs_cierre": {
+    "mejora_pct": -0.961,
+    "ic95": [
+     0.003037,
+     0.008518
+    ],
+    "p": 0.99998,
+    "bh_pasa": false,
+    "supera": false
+   },
+   "vs_apertura": {
+    "mejora_pct": -0.722,
+    "ic95": [
+     0.00192,
+     0.00675
+    ],
+    "p": 0.99979,
+    "bh_pasa": false,
+    "supera": false
+   }
+  },
+  "home · LightGBM": {
+   "n": 7886,
+   "logloss_modelo": 0.61083,
+   "logloss_cierre": 0.601,
+   "logloss_apertura": 0.60242,
+   "vs_cierre": {
+    "mejora_pct": -1.637,
+    "ic95": [
+     0.006325,
+     0.013374
+    ],
+    "p": 1.0,
+    "bh_pasa": false,
+    "supera": false
+   },
+   "vs_apertura": {
+    "mejora_pct": -1.396,
+    "ic95": [
+     0.005034,
+     0.011713
+    ],
+    "p": 1.0,
+    "bh_pasa": false,
+    "supera": false
+   }
+  },
+  "over · XGBoost": {
+   "n": 7886,
+   "logloss_modelo": 0.67571,
+   "logloss_cierre": NaN,
+   "logloss_apertura": NaN,
+   "vs_cierre": {
+    "mejora_pct": NaN,
+    "ic95": [
+     NaN,
+     NaN
+    ],
+    "p": NaN,
+    "bh_pasa": false,
+    "supera": false
+   },
+   "vs_apertura": {
+    "mejora_pct": NaN,
+    "ic95": [
+     NaN,
+     NaN
+    ],
+    "p": NaN,
+    "bh_pasa": false,
+    "supera": false
+   }
+  },
+  "over · LightGBM": {
+   "n": 7886,
+   "logloss_modelo": 0.68189,
+   "logloss_cierre": NaN,
+   "logloss_apertura": NaN,
+   "vs_cierre": {
+    "mejora_pct": NaN,
+    "ic95": [
+     NaN,
+     NaN
+    ],
+    "p": NaN,
+    "bh_pasa": false,
+    "supera": false
+   },
+   "vs_apertura": {
+    "mejora_pct": NaN,
+    "ic95": [
+     NaN,
+     NaN
+    ],
+    "p": NaN,
+    "bh_pasa": false,
+    "supera": false
+   }
+  }
+ },
+ "shap": {
+  "home": {
+   "p_open_home": 0.38181,
+   "p_open_away": 0.26616,
+   "a_ga": 0.03251,
+   "h_sf": 0.03189,
+   "h_gf": 0.03136,
+   "h_cf": 0.02984,
+   "a_gf": 0.02834,
+   "a_ca": 0.02606,
+   "h_tf": 0.02302,
+   "h_ga": 0.02262,
+   "a_sf": 0.0226,
+   "a_cf": 0.02234
+  },
+  "over": {
+   "p_open_over": 0.3014,
+   "a_ca": 0.0572,
+   "h_ca": 0.05466,
+   "a_sa": 0.05139,
+   "p_open_home": 0.04023,
+   "a_tf": 0.03505,
+   "a_ga": 0.0332,
+   "h_cf": 0.03266,
+   "h_tf": 0.02903,
+   "a_cf": 0.02864,
+   "h_gf": 0.02627,
+   "a_gf": 0.02534
+  }
+ }
+}

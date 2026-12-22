@@ -107,6 +107,8 @@ def main():
                 m = mk(); m.fit(X[tr], Y[tgt][tr]); p = m.predict_proba(X[te])[:, 1]
                 P.append(p); Yt.append(Y[tgt][te]); Rc.append(REF[tgt][te]); Ro.append(REF[f"{tgt}_open"][te]); last_model, last_X = m, X[te]
             P, Yt, Rc, Ro = map(np.concatenate, (P, Yt, Rc, Ro))
+            fin = np.isfinite(Rc) & np.isfinite(Ro) & (Rc > 0) & (Rc < 1) & (Ro > 0) & (Ro < 1)      # cuotas vacías o rotas fuera
+            P, Yt, Rc, Ro = P[fin], Yt[fin], Rc[fin], Ro[fin]
             out = dict(n=int(len(P)), logloss_modelo=round(float(ll(P, Yt).mean()), 5), logloss_cierre=round(float(ll(Rc, Yt).mean()), 5),
                        logloss_apertura=round(float(ll(Ro, Yt).mean()), 5))
             for refn, R in (("cierre", Rc), ("apertura", Ro)):
