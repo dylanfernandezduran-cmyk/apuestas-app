@@ -63,3 +63,14 @@ def test_evaluation_reviews_once_per_threshold(tmp_path, monkeypatch):
     assert m["comparaciones"]["Consenso de casas"]["nota"].startswith("no se guarda")
     assert [x["umbral"] for x in r["nuevas"]] == [150] and json.load(open(tmp_path / "rev.json"))[0]["umbral"] == 150
     assert EV.run(now=200)["nuevas"] == []                                     # no se repite
+
+
+def test_nba_minutes_history_only_changes_and_before_start(tmp_path, monkeypatch):
+    _db(tmp_path, monkeypatch)
+    from server import minutos as MN
+    p = [dict(name="Ana", proj=32, lo=28, hi=36)]
+    assert MN.track("nba", "1", "Jazz", 2000, p, now=1000)
+    assert not MN.track("nba", "1", "Jazz", 2000, p, now=1100)                 # igual: no se repite
+    assert MN.track("nba", "1", "Jazz", 2000, [dict(p[0], proj=20)], now=1200)
+    assert not MN.track("nba", "1", "Jazz", 2000, p, now=2500)                 # ya empezó
+    assert MN.last_before_start("nba", "1", "Jazz")[0]["proj"] == 20

@@ -171,7 +171,22 @@ def live_detail(summ, family, league, game):
     ls = {c.get("homeAway"): [str((x or {}).get("displayValue", "")) for x in (c.get("linescores") or [])] for c in comp["competitors"]}
     return dict(state=game.get("state"), text=status_es(family, league, st), linescores=ls,
                 situation=situation(family, summ.get("situation") or ((summ.get("drives") or {}).get("current") or {}).get("situation"), tid),
-                stats=team_stats(summ, family), top=box_top(summ, family), plays=recent_plays(summ, family))
+                stats=team_stats(summ, family), top=box_top(summ, family), plays=recent_plays(summ, family),
+                win_prob=espn_win_prob(summ))
+
+
+def espn_win_prob(summ):
+    """Probabilidad de victoria EN VIVO que publica ESPN (sólo algunos partidos de NFL/NBA). Es de ESPN, no de NRNM:
+    se muestra con esa etiqueta y nunca genera picks (no hay precios en vivo gratis para comparar)."""
+    wp = (summ or {}).get("winprobability") or []
+    if not wp: return None
+    last = wp[-1]
+    try:
+        h = float(last.get("homeWinPercentage"))
+    except (TypeError, ValueError):
+        return None
+    return dict(local=round(h * 100, 1), visitante=round((1 - h - float(last.get("tiePercentage") or 0)) * 100, 1), fuente="ESPN",
+                nota="Probabilidad de ESPN en vivo. No es de NRNM y no hay precios en vivo con qué compararla: no es un pick.")
 
 # ------------------------------------------------------------------ calificación provisional
 def provisional(rows, game, family):

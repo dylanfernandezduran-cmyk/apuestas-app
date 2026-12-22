@@ -44,8 +44,8 @@ def _dec(a):
     a = float(a); return 1 + a / 100 if a > 0 else 1 + 100 / -a
 
 
-def pin_history(league, eid, market, side, line):
-    """(apertura, actual, ts_actual) del precio de Pinnacle en esa línea."""
+def pin_history(league, eid, market, side, line, start_ts=None):
+    """(apertura, actual, ts_actual) del precio de Pinnacle; si el partido ya empezó, también el CIERRE real (última foto antes del inicio)."""
     try:
         with history._lock:
             c = history._open()
@@ -56,7 +56,11 @@ def pin_history(league, eid, market, side, line):
         return None
     if not rows: return None
     first, last = rows[0], rows[-1]
-    return dict(apertura=dict(linea=first[1], momio=first[2]), actual=dict(linea=last[1], momio=last[2]), ts=last[0], cambios=len(rows))
+    out = dict(apertura=dict(linea=first[1], momio=first[2]), actual=dict(linea=last[1], momio=last[2]), ts=last[0], cambios=len(rows))
+    if start_ts and time.time() >= start_ts:
+        pre = [r for r in rows if r[0] < start_ts]
+        if pre: out["cierre"] = dict(linea=pre[-1][1], momio=pre[-1][2])
+    return out
 
 
 def enrich(out, o, now=None):
@@ -74,7 +78,12 @@ def enrich(out, o, now=None):
             res["ev_robusto"] = bool(lo * d - 1 > 0)
     mk = (MK.get(o.get("market")) or (None,))[0]
     if mk and o.get("side"):
-        h = pin_history(lg, eid, mk, o["side"], o.get("line"))
+        try:
+            from .data import parse_dt
+            st = parse_dt(g.get("date")); st = int(st.timestamp()) if st else None
+        except Exception:
+            st = None
+        h = pin_history(lg, eid, mk, o["side"], o.get("line"), st)
         if h:
             h["antiguedad_min"] = max(0, round((now - h.pop("ts")) / 60)); res["pinnacle"] = h
     # a favor / en contra (de los filtros del reporte, todos con historia real)

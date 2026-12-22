@@ -173,6 +173,13 @@ async def game_intel(league, game, espn_inj, leaders):
         mins = await RW.nba_minutes(rw_a["abbr"])
         if mins:
             out["minutes"] = dict(team=A.get("name"), players=[m for m in mins if (m.get("proj") or 0) > 0][:10])
+            try:   # historia de minutos proyectados (antes se perdía)
+                from . import minutos
+                from .data import parse_dt
+                st = parse_dt(game.get("date"))
+                minutos.track(league, game.get("id"), A.get("name"), int(st.timestamp()) if st else None, mins)
+            except Exception:
+                pass
     if league in COV.LEAGUES:
         cg = _covers_game(cov, H, A, game.get("date"))
         srcs.append(dict(name="Covers expertos", ok=bool(cg), what="consenso de los mejores concursantes" if cg else "sin este juego"))

@@ -541,7 +541,7 @@ function courtLive(d){
   const plays=L.plays||[], lp=plays[0], lastTxt=lp?((lp.clock?lp.clock+' · ':'')+lp.text):(sit&&sit.last_play)||'';
   const last=lastTxt?`<div class="cvl"><small>Última jugada</small><span>${esc(lastTxt.length>170?lastTxt.slice(0,167)+'…':lastTxt)}</span></div>`:'';
   const who=(g.sport==='mlb'&&sit&&(sit.batter||sit.pitcher))?`<div class="fine" style="margin:6px 2px 0">${sit.batter?'Al bat <b>'+esc(sit.batter)+'</b>':''}${sit.batter&&sit.pitcher?' · ':''}${sit.pitcher?'Lanza <b>'+esc(sit.pitcher)+'</b>':''}</div>`:'';
-  return `<div class="card cvw" data-sport="${esc(g.sport)}">${head}<div class="cvf ${tennis?'tn':''}"><svg viewBox="${f.vb}" role="img" aria-label="Cancha en vivo">${f.svg}${over}</svg>${scoreBar}${tennis?tbl:''}${chips?`<div class="cvc">${chips}</div>`:''}</div>${tblRows}${last}${who}</div>`;
+  return `<div class="card cvw" data-sport="${esc(g.sport)}">${head}<div class="cvf ${tennis?'tn':''}"><svg viewBox="${f.vb}" role="img" aria-label="Cancha en vivo">${f.svg}${over}</svg>${scoreBar}${tennis?tbl:''}${chips?`<div class="cvc">${chips}</div>`:''}</div>${tblRows}${last}${who}${L.win_prob?`<div class="sub" style="margin-top:6px">📈 Probabilidad en vivo de <b>ESPN</b> (no de NRNM): local ${L.win_prob.local}% · visitante ${L.win_prob.visitante}%. Sin precios en vivo para comparar: no es un pick.</div>`:''}</div>`;
 }
 
 // ================= PREDICCIÓN NRNM (pt75u): marcador proyectado + ganador + total + hándicap, derivados del modelo; bloqueada al inicio
