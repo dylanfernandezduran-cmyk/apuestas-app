@@ -77,7 +77,7 @@ def _items():
         item(game("concacaf.nations.league","futbol","Mexico","Jamaica","m1",1,20), "REVISAR", -5.0, 0.2, reason="muestra pequeña"),
         item(game("fifa.friendly","futbol","Argentina","Costa Rica","f1",1,17), "PASS", -3.0, 0.1),
         item(game("fifa.friendly","futbol","Brazil","Singapore","f2",1,4), "PICK", 2.2, 1.1, conf="Baja"),
-        item(game("eng.1","futbol","Arsenal","Chelsea","e1",0,11), "PICK", 3.3, 2.2, conf="Media"),
+        item(game("eng.1","futbol","Arsenal","Chelsea","e1",0,23), "PICK", 3.3, 2.2, conf="Media"),
         item(game("mex.1","futbol","América","Pumas","x1",0,20), "PICK", 1.8, 1.4, conf="Media"),
         item(game("ger.1","futbol","Bayern","Dortmund","g1",0,14), "PICK", 5.0, 2.5, conf="Alta"),
         item(game("esp.1","futbol","Barcelona","Valencia","s1",0,15), "REVISAR", -2.0, 0.4),
