@@ -13,18 +13,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="/static/brand/icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="/static/brand/icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="/static/brand/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/brand/icons/apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/brand/icons/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/brand/icons/icon-192.png?v=2">
 <title>__NAME__ · picks deportivos</title>
 <script>/* tema antes de pintar (sin parpadeo): auto/claro/oscuro guardado en nrnm_theme */(function(){try{var p=localStorage.getItem("nrnm_theme")||"auto",t=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;document.documentElement.dataset.theme=t;document.documentElement.dataset.themePref=p}catch(e){document.documentElement.dataset.theme="dark"}})();</script>
 <link rel="stylesheet" href="/static/style.css?v=88">
 <style id="brand-theme">__THEME__</style>
-<link rel="stylesheet" href="/static/ds.css?v=3">
+<link rel="stylesheet" href="/static/ds.css?v=4">
 </head><body data-brand="__BRAND_ID__" class="pzui">
 <div id="splash" role="presentation"><div class="sp-in"><div class="sp-card"><div class="sp-logo">__GLYPH__</div></div><div class="sp-name">No Risk No Money</div></div></div>
 <header class="v4hd"><div class="bar">
-  <a href="#/" class="v4logo pzl" aria-label="Inicio NRNM"><svg class="pz-logo" viewBox="0 0 512 512" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(0 8)"><path d="M256 62 L450 434 H62 Z" stroke="currentColor" stroke-width="28"/><path d="M146 318 Q256 206 366 318 Q256 430 146 318 Z" stroke="currentColor" stroke-width="22"/><circle cx="256" cy="318" r="50" fill="currentColor"/><circle cx="256" cy="318" r="21" fill="var(--bg)"/><circle cx="264" cy="310" r="6.5" fill="currentColor"/></g></svg><span class="pz-wm">NRNM</span></a><span class="pz-date mono" id="pzdate"></span>
+  <a href="#/" class="v4logo pzl" aria-label="Inicio NRNM"><svg class="pz-logo" viewBox="0 0 512 512" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><radialGradient id="nrnmIrisH" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#64D2FF"/><stop offset=".55" stop-color="#0A84FF"/><stop offset="1" stop-color="#0040A8"/></radialGradient></defs><g transform="translate(0 6)"><path d="M256 58 L452 436 H60 Z" stroke="currentColor" stroke-width="30"/><path d="M128 318 Q256 192 384 318 Q256 444 128 318 Z" fill="#FFFFFF" stroke="currentColor" stroke-width="14"/><circle cx="256" cy="318" r="62" fill="url(#nrnmIrisH)"/><circle cx="256" cy="318" r="62" stroke="#002A70" stroke-width="5"/><circle cx="256" cy="318" r="27" fill="#000"/><circle cx="276" cy="298" r="11" fill="#FFFFFF"/></g></svg><span class="pz-wm">NRNM</span></a><span class="pz-date mono" id="pzdate"></span>
   <span id="clock" class="mono" hidden></span>
   <a href="#/avisos" class="v4hb" data-bell aria-label="Avisos" title="Avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></a>
   <a href="#/cuenta" class="v4hb v4av" aria-label="Mi banca" title="Mi banca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/></svg></a>
@@ -57,7 +57,8 @@
     svg.querySelectorAll('[data-sp="lace"]').forEach(function(el){ el.style.opacity='1'; });
     svg.querySelectorAll('[data-sp="fill"]').forEach(function(el){
       el.style.strokeDashoffset='0';
-      if(el.getAttribute('data-sp-fill')==='1') el.style.fill='currentColor';
+      if(el.getAttribute('data-sp-fill')==='1') el.style.fill=el.getAttribute('data-sp-of')||'currentColor';   // color original del logo (iris azul, esclerótica blanca)
+      var os=el.getAttribute('data-sp-os'); if(os&&os!=='#ffffff'&&os!=='#fff') el.style.stroke=os;
     });
   }
   function prep(){
@@ -69,7 +70,8 @@
       if(lace){ el.setAttribute('data-sp','lace'); el.style.opacity='0'; return; }
       var isFilled = fill && fill!=='none' && fill!=='transparent';
       el.setAttribute('data-sp','fill');
-      if(isFilled) el.setAttribute('data-sp-fill','1');
+      if(isFilled){ el.setAttribute('data-sp-fill','1'); el.setAttribute('data-sp-of',el.getAttribute('fill')); }
+      if(st) el.setAttribute('data-sp-os',st);
       el.style.fill='none';
       el.style.stroke='currentColor';
       if(!el.getAttribute('stroke-width')) el.setAttribute('stroke-width','22');
@@ -108,7 +110,7 @@
 <script src="/static/v4.js?v=7"></script>
 <script src="/static/pizarra.js?v=57"></script>
 <script src="/static/chat.js?v=22"></script>
-<script src="/static/ui.js?v=3"></script>
+<script src="/static/ui.js?v=4"></script>
 <script>
 /* Boot seguro (iOS / PWA / Pages): si hay SW viejo o caché rota, se limpia. En modo estático NUNCA se registra SW. */
 (function(){
