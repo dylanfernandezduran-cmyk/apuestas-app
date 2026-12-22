@@ -144,6 +144,13 @@ def _converge(sampler, probs_of, seed, batch=10000, cap=100000, tol=0.0025):
         if se < tol or n >= cap: return m, n, se
 
 
+def _td_rate():
+    try:
+        return json.load(open(os.path.join(os.path.dirname(PARAMS), "nfl_extra.json")))["td_equipo"]["a_td_por_punto"]
+    except Exception:
+        return None
+
+
 def us(d, league):
     P = params().get(league)
     if not P: return None
@@ -168,8 +175,31 @@ def us(d, league):
     m, n, se = _converge(sampler, probs_of, seed)
     names = [("Puntos local", f"más de {lines['tt_home']}"), ("Puntos visitante", f"más de {lines['tt_away']}"), ("1.ª mitad · total", f"más de {lines['h1']}"),
              ("1.er cuarto · total", f"más de {lines['q1']}"), ("1.ª mitad · margen del local", "más de 0"), ("Total del partido (chequeo)", f"más de {lines['total']}")]
+    mk = [dict(nombre=a, linea=b, p=round(float(p) * 100, 1), justa=_fair(float(p))) for (a, b), p in zip(names, m)]
+    # riesgo de partido desequilibrado (los titulares juegan menos minutos): P(|margen| ≥ 15 en NBA / ≥ 17 en NFL)
+    big = 15 if league == "nba" else 17
+    p_big = 0.5 * math.erfc((big - mu_m) / (sd_m * math.sqrt(2))) + 0.5 * math.erfc((big + mu_m) / (sd_m * math.sqrt(2)))
+    mk.append(dict(nombre="Partido desequilibrado", linea=f"diferencia final de {big}+ puntos", p=round(p_big * 100, 1), justa=None))
+    # NFL: touchdowns por equipo ~ Poisson(a × puntos implícitos), a medido en 2024 (exp. 18, mejora +3.8 % vs la media de la liga)
+    if league == "nfl":
+        a = _td_rate()
+        if a:
+            for nm, pts in (("local", (tot + mu_m) / 2), ("visitante", (tot - mu_m) / 2)):
+                lam = a * pts
+                for k in (2, 3, 4):
+                    p_k = 1 - sum(math.exp(-lam) * lam ** i / math.factorial(i) for i in range(k))
+                    mk.append(dict(nombre=f"TD del {nm}", linea=f"{k} o más", p=round(p_k * 100, 1), justa=_fair(p_k)))
+    # 2.º, 3.º y 4.º cuarto: total y margen ~ normales con su parte del total y su desviación MEDIDAS (lab/montecarlo_params.py)
+    for k, nm in ((1, "2.º cuarto"), (2, "3.er cuarto"), (3, "4.º cuarto")):
+        sdt, sdm = per.get(f"sd_q{k + 1}_total"), per.get(f"sd_q{k + 1}_margen")
+        if sdt is None or sdm is None: continue
+        mt, mm = tot * sh[k], mu_m * sh[k]; ln = half(mt)
+        p_over = 0.5 * math.erfc((ln - mt) / (sdt * math.sqrt(2)))
+        p_home = 0.5 * math.erfc((0 - mm) / (sdm * math.sqrt(2)))
+        mk.append(dict(nombre=f"{nm} · total", linea=f"más de {ln}", p=round(p_over * 100, 1), justa=_fair(p_over)))
+        mk.append(dict(nombre=f"{nm} · gana el local", linea="sin empate", p=round(p_home * 100, 1), justa=_fair(p_home)))
     out = dict(tipo=league, metodo="Monte Carlo", simulaciones=n, error_estandar_max_pp=round(se * 100, 2),
-               mercados=[dict(nombre=a, linea=b, p=round(float(p) * 100, 1), justa=_fair(float(p))) for (a, b), p in zip(names, m)],
+               mercados=mk,
                parametros=dict(sd_total=sd_t, sd_margen=sd_m, muestra=P.get("n")))
     out["congelar"] = [("tt_home", lines["tt_home"], "over", float(m[0])), ("tt_away", lines["tt_away"], "over", float(m[1]))]
     return out

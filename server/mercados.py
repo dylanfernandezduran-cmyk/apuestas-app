@@ -22,8 +22,10 @@ AN_URL = "https://api.actionnetwork.com/web/v2/scoreboard/{slug}"
 BOOKS = {bid: nm for bid, (nm, kind) in AN_BOOKS.items() if kind == "book"}
 # periodo de Action Network -> (periodo de Pinnacle, nombre, código para calificar)
 PERIODS = {
-    "basketball": {"firsthalf": (1, "1ª mitad", "h1"), "secondhalf": (2, "2ª mitad", "h2"), "firstquarter": (3, "1er cuarto", "q1")},
-    "football": {"firsthalf": (1, "1ª mitad", "h1"), "secondhalf": (2, "2ª mitad", "h2"), "firstquarter": (3, "1er cuarto", "q1")},
+    "basketball": {"firsthalf": (1, "1ª mitad", "h1"), "secondhalf": (2, "2ª mitad", "h2"), "firstquarter": (3, "1er cuarto", "q1"),
+                   "secondquarter": (4, "2º cuarto", "q2"), "thirdquarter": (5, "3er cuarto", "q3"), "fourthquarter": (6, "4º cuarto", "q4")},
+    "football": {"firsthalf": (1, "1ª mitad", "h1"), "secondhalf": (2, "2ª mitad", "h2"), "firstquarter": (3, "1er cuarto", "q1"),
+                 "secondquarter": (4, "2º cuarto", "q2"), "thirdquarter": (5, "3er cuarto", "q3"), "fourthquarter": (6, "4º cuarto", "q4")},
     "hockey": {"firstperiod": (1, "1er periodo", "p1")},
     "baseball": {"firstfiveinnings": (1, "Primeras 5 entradas", "f5")},
     "soccer": {"firsthalf": (1, "1ª mitad", "h1")},
@@ -268,7 +270,7 @@ def _ensure():
         # picks con valor imposible (dato roto: p. ej. ganador del 1er periodo de 3 opciones contra uno de 2) quedan anulados
         c.execute("UPDATE extra_picks SET status='ANULADO', score='dato roto: mercados distintos' WHERE status='PENDIENTE' AND ev>?", (EV_SANE,))
         c.execute("""UPDATE extra_picks SET status='ANULADO', score='ganador de periodo no comparable (con/sin empate)'
-                     WHERE status='PENDIENTE' AND mkt='ml' AND code IN ('p1','h1','h2','q1','f5') AND league NOT IN ('nba','wnba')""")
+                     WHERE status='PENDIENTE' AND mkt='ml' AND code IN ('p1','h1','h2','q1','q2','q3','q4','f5') AND league NOT IN ('nba','wnba')""")
         c.commit()
 
 
@@ -292,11 +294,13 @@ def record(league, game, best, now=None):
 def period_score(fam, code, lh, la, final=None):
     """Marcador del periodo desde los parciales de ESPN. None si falta."""
     if code == "ft": return final
-    need = {"h1": 2, "q1": 1, "p1": 1, "f5": 5, "h2": 4}.get(code, 1)
+    need = {"h1": 2, "q1": 1, "q2": 2, "q3": 3, "q4": 4, "p1": 1, "f5": 5, "h2": 4}.get(code, 1)
     if fam == "soccer" and code == "h1": need = 1
     if len(lh) < need or len(la) < need or None in lh[:need] + la[:need]: return None
     if code == "h1": n = 1 if fam == "soccer" else 2; return sum(lh[:n]), sum(la[:n])
     if code in ("q1", "p1"): return lh[0], la[0]
+    if code in ("q2", "q3"): i = int(code[1]) - 1; return lh[i], la[i]
+    if code == "q4": return sum(x for x in lh[3:] if x is not None), sum(x for x in la[3:] if x is not None)   # como Pinnacle: incluye tiempo extra
     if code == "f5": return sum(lh[:5]), sum(la[:5])
     if code == "h2": return sum(x for x in lh[2:] if x is not None), sum(x for x in la[2:] if x is not None)     # 2ª mitad incluye tiempo extra
     return None

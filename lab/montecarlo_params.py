@@ -21,7 +21,7 @@ def periods(df, tot_line, margin_line):
     T = df[[f"hq{i}" for i in range(1, 5)]].values + df[[f"aq{i}" for i in range(1, 5)]].values
     tot = T.sum(1); share = T.sum(0) / T.sum()
     out = dict(reparto=[round(float(x), 4) for x in share])
-    for name, idx in (("q1", [0]), ("h1", [0, 1]), ("h2", [2, 3])):
+    for name, idx in (("q1", [0]), ("q2", [1]), ("q3", [2]), ("q4", [3]), ("h1", [0, 1]), ("h2", [2, 3])):
         s = share[idx].sum(); y = T[:, idx].sum(1)
         out[f"sd_{name}_total"] = round(float(np.std(y - s * tot_line)), 3)
         M = df[[f"hq{i+1}" for i in idx]].values.sum(1) - df[[f"aq{i+1}" for i in idx]].values.sum(1)
@@ -64,7 +64,8 @@ def nba():
 
 if __name__ == "__main__":
     fm = json.load(open(os.path.join(os.path.dirname(__file__), "resultados", "futbol_mercados.json")))
-    R = dict(nfl=nfl(), nba=nba(), futbol=dict(rho=fm["hiperparametros"]["rho"]),
+    prev = json.load(open(OUT)) if os.path.isfile(OUT) else {}
+    R = dict(nfl=(nfl() if os.path.isfile("/tmp/nfl/games.csv") else prev.get("nfl")), nba=nba(), futbol=dict(rho=fm["hiperparametros"]["rho"]),
              nota="Hándicap: margen local − visitante; línea en convención «local −x» = favorito local por x.")
     json.dump(R, open(OUT, "w"), ensure_ascii=False, indent=1)
     print(json.dumps(R, ensure_ascii=False, indent=1))
