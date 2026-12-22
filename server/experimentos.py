@@ -9,6 +9,8 @@ NFL (experimento 18, datos de server/nflverse.py):
   nfl-rec-larga-v1  recepción más larga: 1 − exp(−λ·p₁), λ = recepciones esperadas, p₁ = prob. de una recepción > línea
                     (del jugador, encogida 30 jugadas hacia la liga)                                         (+8.6 a +13.6 % Brier)
   nfl-car-larga-v1  carrera más larga: igual con acarreos                                                    (+3.6 a +14.2 %)
+  nfl-pase-largo-v1 pase completo más largo: igual con pases completos del QB                               (sin prueba propia aún:
+                    se registra para medirlo contra Pinnacle directamente)
 Todo queda en simulación: sólo el registro contra Pinnacle dirá si alguna sirve.
 """
 from __future__ import annotations
@@ -22,6 +24,7 @@ from . import history
 MODELS = {
     "rush_att": ("Acarreos NFL", "nfl-acarreos-v2"), "tackles": ("Tackles NFL", "nfl-tackles-v1"),
     "long_rec": ("Recepción más larga NFL", "nfl-rec-larga-v1"), "long_rush": ("Carrera más larga NFL", "nfl-car-larga-v1"),
+    "long_pass": ("Pase completo más largo NFL", "nfl-pase-largo-v1"),
 }
 R_DISP = {"rush_att": 3, "tackles": 12}
 
@@ -62,7 +65,7 @@ def player_rows(c, name):
     ids = _NAMES.get(k)
     if not ids: return []
     q = ",".join("?" * len(ids))
-    return c.execute(f"SELECT season, week, position, carries, tackles, receptions, rec_list, rush_list FROM nfl_jp WHERE player_id IN ({q}) ORDER BY season, week",
+    return c.execute(f"SELECT season, week, position, carries, tackles, receptions, rec_list, rush_list, pass_list, completions FROM nfl_jp WHERE player_id IN ({q}) ORDER BY season, week",
                      tuple(ids)).fetchall()
 
 
@@ -80,10 +83,10 @@ def predict(c, key, name, line):
         n = len(vals); w = n / (n + 4)
         mu = max(0.05, w * _ewm(vals, 4) + (1 - w) * pm)
         return dict(p=round(_nb_sf(line, mu, R_DISP[key]), 4), mu=round(mu, 2), version=MODELS[key][1])
-    lst_col, cnt_col = (6, 5) if key == "long_rec" else (7, 3)
+    lst_col, cnt_col, lcol = {"long_rec": (6, 5, "rec_list"), "long_rush": (7, 3, "rush_list"), "long_pass": (8, 9, "pass_list")}[key]
     plays = [y for h in H for y in json.loads(h[lst_col] or "[]")]
     if len(plays) < 10: return None
-    league = c.execute(f"SELECT {'rec_list' if key == 'long_rec' else 'rush_list'} FROM nfl_jp").fetchall()
+    league = c.execute(f"SELECT {lcol} FROM nfl_jp").fetchall()
     lg = [y for (s,) in league for y in json.loads(s or "[]")]
     if not lg: return None
     p_pl = sum(1 for y in plays if y > line) / len(plays); p_lg = sum(1 for y in lg if y > line) / len(lg)

@@ -21,7 +21,7 @@ from . import history
 STATS = "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_{y}.csv"
 PBP = "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{y}.csv.gz"
 COLS = ("season", "week", "game_id", "player_id", "name", "team", "opp", "position", "carries", "targets", "receptions", "rec_yds", "rush_yds",
-        "tackles", "td", "long_rec", "long_rush", "long_pass", "rec_list", "rush_list", "loaded_at")
+        "tackles", "td", "long_rec", "long_rush", "long_pass", "rec_list", "rush_list", "pass_list", "completions", "loaded_at")
 
 
 def _c():
@@ -62,7 +62,7 @@ def parse(stats_csv, pbp_gz, season):
                 if rid and rid != "NA":
                     d = longs.setdefault((g, rid), {}); d["long_rec"] = max(d.get("long_rec", -99), y); d.setdefault("rec_list", []).append(y)
                 if pid and pid != "NA":
-                    d = longs.setdefault((g, pid), {}); d["long_pass"] = max(d.get("long_pass", -99), y)
+                    d = longs.setdefault((g, pid), {}); d["long_pass"] = max(d.get("long_pass", -99), y); d.setdefault("pass_list", []).append(y)
             if r.get("rush_attempt") == "1":
                 rid = r.get("rusher_player_id")
                 if rid and rid != "NA":
@@ -79,7 +79,8 @@ def parse(stats_csv, pbp_gz, season):
                         tackles=_f(r.get("def_tackles_solo")) + _f(r.get("def_tackle_assists")),
                         td=_f(r.get("rushing_tds")) + _f(r.get("receiving_tds")),
                         long_rec=L.get("long_rec"), long_rush=L.get("long_rush"), long_pass=L.get("long_pass"),
-                        rec_list=json.dumps(L.get("rec_list") or []), rush_list=json.dumps(L.get("rush_list") or []), loaded_at=now))
+                        rec_list=json.dumps(L.get("rec_list") or []), rush_list=json.dumps(L.get("rush_list") or []),
+                        pass_list=json.dumps(L.get("pass_list") or []), completions=_f(r.get("completions")), loaded_at=now))
     return out
 
 

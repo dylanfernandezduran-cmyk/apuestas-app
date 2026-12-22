@@ -15,22 +15,22 @@
   "sec": 1,
   "tarea": "Doble oportunidad",
   "estado": "✅",
-  "pct": 80,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Validar rentabilidad por mercado",
-  "excepcion": "ejecutable"
+  "pct": 85,
+  "pr": "#77",
+  "evidencia": "Rendimiento por mercado extra en Métricas (doble oportunidad, DNB…)",
+  "falta": "Significancia: datos futuros",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T003",
   "sec": 1,
   "tarea": "Empate no apuesta (DNB)",
   "estado": "✅",
-  "pct": 80,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Validar rentabilidad por mercado",
-  "excepcion": "ejecutable"
+  "pct": 85,
+  "pr": "#77",
+  "evidencia": "Igual",
+  "falta": "Significancia: datos futuros",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T004",
@@ -59,11 +59,11 @@
   "sec": 1,
   "tarea": "Ambos anotan",
   "estado": "✅",
-  "pct": 75,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Validar picks de ambos anotan por separado",
-  "excepcion": "ejecutable"
+  "pct": 80,
+  "pr": "#77",
+  "evidencia": "Ambos anotan con su récord propio en Métricas (extras por mercado)",
+  "falta": "Significancia: datos futuros",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T007",
@@ -81,11 +81,11 @@
   "sec": 1,
   "tarea": "Goles por equipo",
   "estado": "✅",
-  "pct": 70,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Validar picks de este mercado",
-  "excepcion": "ejecutable"
+  "pct": 75,
+  "pr": "#77",
+  "evidencia": "Goles/puntos por equipo con récord propio en Métricas",
+  "falta": "Significancia: datos futuros",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T009",
@@ -173,7 +173,7 @@
   "pr": "sin cambio",
   "evidencia": "",
   "falta": "Probarlo y acumular datos",
-  "excepcion": "ejecutable"
+  "excepcion": "datos futuros"
  },
  {
   "id": "T017",
@@ -202,55 +202,55 @@
   "sec": 1,
   "tarea": "Remates por jugador",
   "estado": "🧪",
-  "pct": 80,
-  "pr": "#72",
-  "evidencia": "",
-  "falta": "fj_preds contra DraftKings",
-  "excepcion": "ejecutable"
+  "pct": 85,
+  "pr": "#77",
+  "evidencia": "El precio de DraftKings del mismo momento se guarda en fj_preds y la evaluación automática lo compara",
+  "falta": "Calificados (datos futuros)",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T020",
   "sec": 1,
   "tarea": "Remates a puerta por jugador",
   "estado": "🧪",
-  "pct": 80,
-  "pr": "#72",
-  "evidencia": "",
-  "falta": "fj_preds contra precio",
-  "excepcion": "externa (sin fuente gratis)"
+  "pct": 85,
+  "pr": "#77",
+  "evidencia": "Igual",
+  "falta": "Calificados (datos futuros)",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T021",
   "sec": 1,
   "tarea": "Remates por equipo",
   "estado": "🧪",
-  "pct": 50,
-  "pr": "#72",
-  "evidencia": "",
-  "falta": "Validar la suma vs el modelo de equipo del lab",
-  "excepcion": "ejecutable"
+  "pct": 70,
+  "pr": "#77",
+  "evidencia": "Exp. 24: la suma de jugadores es peor que la media del equipo; la app ahora muestra la media del equipo",
+  "falta": "Precio de remates por equipo: sin fuente gratis (externa)",
+  "excepcion": "externa (sin fuente gratis)"
  },
  {
   "id": "T022",
   "sec": 1,
   "tarea": "Remates a puerta por equipo",
   "estado": "🧪",
-  "pct": 50,
-  "pr": "#72",
-  "evidencia": "",
-  "falta": "Validar la suma vs el modelo de equipo del lab",
-  "excepcion": "ejecutable"
+  "pct": 70,
+  "pr": "#77",
+  "evidencia": "Igual",
+  "falta": "Igual",
+  "excepcion": "externa (sin fuente gratis)"
  },
  {
   "id": "T023",
   "sec": 1,
   "tarea": "Goleadores",
   "estado": "🧪",
-  "pct": 80,
-  "pr": "#72",
-  "evidencia": "",
-  "falta": "fj_preds contra precio",
-  "excepcion": "externa (sin fuente gratis)"
+  "pct": 85,
+  "pr": "#77",
+  "evidencia": "Igual",
+  "falta": "Calificados (datos futuros)",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T024",
@@ -261,7 +261,7 @@
   "pr": "#72",
   "evidencia": "",
   "falta": "Datos de creación de ocasiones",
-  "excepcion": "ejecutable"
+  "excepcion": "externa (sin fuente gratis)"
  },
  {
   "id": "T025",
@@ -272,7 +272,7 @@
   "pr": "#72",
   "evidencia": "",
   "falta": "Modelo de asistencias",
-  "excepcion": "ejecutable"
+  "excepcion": "externa (sin fuente gratis)"
  },
  {
   "id": "T026",
@@ -345,11 +345,11 @@
   "sec": 2,
   "tarea": "Puntos + rebotes + asistencias",
   "estado": "✅",
-  "pct": 80,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Usar la correlación en la app",
-  "excepcion": "ejecutable"
+  "pct": 85,
+  "pr": "#77",
+  "evidencia": "La correlación ya entra: el modelo proyecta la suma juego por juego (varianza real del combinado)",
+  "falta": "—",
+  "excepcion": "ninguna"
  },
  {
   "id": "T033",
@@ -415,7 +415,7 @@
   "pr": "#73",
   "evidencia": "",
   "falta": "Igual",
-  "excepcion": "ejecutable"
+  "excepcion": "externa (sin fuente gratis)"
  },
  {
   "id": "T039",
@@ -488,33 +488,33 @@
   "sec": 2,
   "tarea": "Moneyline por mitades y cuartos",
   "estado": "🧪",
-  "pct": 80,
-  "pr": "#73",
-  "evidencia": "",
-  "falta": "Récord por cuarto",
-  "excepcion": "ejecutable"
+  "pct": 85,
+  "pr": "#77",
+  "evidencia": "Récord por periodo (mitades, cuartos) en Métricas",
+  "falta": "Significancia: datos futuros",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T046",
   "sec": 2,
   "tarea": "Hándicaps por mitades y cuartos",
   "estado": "🧪",
-  "pct": 80,
-  "pr": "#73",
-  "evidencia": "",
-  "falta": "Récord por cuarto",
-  "excepcion": "ejecutable"
+  "pct": 85,
+  "pr": "#77",
+  "evidencia": "Igual",
+  "falta": "Significancia: datos futuros",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T047",
   "sec": 2,
   "tarea": "Over/Under por mitades y cuartos",
   "estado": "🧪",
-  "pct": 80,
-  "pr": "#73",
-  "evidencia": "",
-  "falta": "Récord por cuarto",
-  "excepcion": "ejecutable"
+  "pct": 85,
+  "pr": "#77",
+  "evidencia": "Igual",
+  "falta": "Significancia: datos futuros",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T048",
@@ -598,11 +598,11 @@
   "sec": 3,
   "tarea": "Yardas terrestres + recepción",
   "estado": "🟡",
-  "pct": 50,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Registrar contra Pinnacle",
-  "excepcion": "ejecutable"
+  "pct": 60,
+  "pr": "#77",
+  "evidencia": "Nombres de Pinnacle mapeados: si la publica, entra en pm_preds",
+  "falta": "Que Pinnacle la publique (externa)",
+  "excepcion": "externa (sin fuente gratis)"
  },
  {
   "id": "T056",
@@ -674,12 +674,12 @@
   "id": "T062",
   "sec": 3,
   "tarea": "Pase completo más largo",
-  "estado": "🟡",
-  "pct": 30,
-  "pr": "#73",
-  "evidencia": "",
-  "falta": "Probarlo",
-  "excepcion": "ejecutable"
+  "estado": "🧪",
+  "pct": 70,
+  "pr": "#77",
+  "evidencia": "nfl-pase-largo-v1 en la app (jugada por jugada), registrado contra Pinnacle",
+  "falta": "Calificados (datos futuros)",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T063",
@@ -785,11 +785,11 @@
   "sec": 4,
   "tarea": "NRNM Shots",
   "estado": "🧪",
-  "pct": 70,
-  "pr": "#72",
-  "evidencia": "",
-  "falta": "fj_preds",
-  "excepcion": "ejecutable"
+  "pct": 80,
+  "pr": "#77",
+  "evidencia": "Igual",
+  "falta": "Calificados (datos futuros)",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T073",
@@ -800,7 +800,7 @@
   "pr": "sin cambio",
   "evidencia": "",
   "falta": "Minutos/alineación históricos",
-  "excepcion": "ejecutable"
+  "excepcion": "datos futuros"
  },
  {
   "id": "T074",
@@ -884,11 +884,11 @@
   "sec": 5,
   "tarea": "Últimos 5, 10, 20 y 30 partidos",
   "estado": "✅",
-  "pct": 80,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Usar 20–30 en la app",
-  "excepcion": "ejecutable"
+  "pct": 85,
+  "pr": "#77",
+  "evidencia": "Modelos nuevos usan EWMA (vida media 20 en fútbol, 4 en NFL); el genérico de NBA/NFL no se cambia porque pm-v1 está congelado en evaluación",
+  "falta": "—",
+  "excepcion": "ninguna"
  },
  {
   "id": "T082",
@@ -943,7 +943,7 @@
   "pr": "sin cambio",
   "evidencia": "",
   "falta": "Suspensiones de fútbol",
-  "excepcion": "ejecutable"
+  "excepcion": "externa (sin fuente gratis)"
  },
  {
   "id": "T087",
@@ -1147,12 +1147,12 @@
   "id": "T105",
   "sec": 6,
   "tarea": "Regresión logística",
-  "estado": "🧪",
+  "estado": "✅",
   "pct": 100,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Integrar",
-  "excepcion": "ejecutable"
+  "pr": "#77",
+  "evidencia": "Logística M5 integrada en la app (#72)",
+  "falta": "—",
+  "excepcion": "ninguna"
  },
  {
   "id": "T106",
@@ -1400,12 +1400,12 @@
   "id": "T128",
   "sec": 7,
   "tarea": "Incertidumbre de parámetros",
-  "estado": "🟡",
-  "pct": 40,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Simularla",
-  "excepcion": "ejecutable"
+  "estado": "✅",
+  "pct": 90,
+  "pr": "#77",
+  "evidencia": "Monte Carlo re-muestrea las desviaciones según su n (χ²)",
+  "falta": "—",
+  "excepcion": "ninguna"
  },
  {
   "id": "T129",
@@ -1566,11 +1566,11 @@
   "sec": 8,
   "tarea": "Momio de cierre real",
   "estado": "✅",
-  "pct": 80,
-  "pr": "#71",
-  "evidencia": "",
-  "falta": "Mostrar el momio de cierre en el detalle",
-  "excepcion": "ejecutable"
+  "pct": 90,
+  "pr": "#77",
+  "evidencia": "Cierre de Pinnacle (línea y momio) en el detalle",
+  "falta": "—",
+  "excepcion": "ninguna"
  },
  {
   "id": "T144",
@@ -2076,7 +2076,7 @@
   "pr": "#72",
   "evidencia": "",
   "falta": "Confirmar en el sitio tras el merge",
-  "excepcion": "ejecutable"
+  "excepcion": "merge pendiente (usuario)"
  },
  {
   "id": "T190",
@@ -2208,7 +2208,7 @@
   "pr": "sin cambio",
   "evidencia": "",
   "falta": "Prueba directa con alineaciones",
-  "excepcion": "ejecutable"
+  "excepcion": "datos futuros"
  },
  {
   "id": "T202",
