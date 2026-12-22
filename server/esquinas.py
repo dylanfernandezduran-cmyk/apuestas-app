@@ -77,6 +77,10 @@ def _db():
                  home TEXT, away TEXT, kind TEXT, mkt TEXT, line REAL, p_model REAL, mu REAL, p_pin REAL, over_price INTEGER, under_price INTEGER,
                  close_p REAL, n_home INTEGER, n_away INTEGER, created_at INTEGER, status TEXT DEFAULT 'PENDIENTE', actual REAL, result TEXT,
                  graded_at INTEGER, note TEXT, UNIQUE(league, eid, kind, mkt))""")
+    # versión del modelo en cada registro (Fase 10): lo anterior al 22-dic es cc-v1; el hándicap empezó con el PR #70
+    try: c.execute("ALTER TABLE cc_preds ADD COLUMN version TEXT")
+    except Exception: pass
+    c.execute("UPDATE cc_preds SET version=CASE WHEN mkt='hcp' THEN 'cc-hcp-#70' ELSE 'cc-v1' END WHERE version IS NULL")
     return c
 
 

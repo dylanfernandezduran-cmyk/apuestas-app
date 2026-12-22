@@ -199,6 +199,7 @@ async function route(){
     if(h[0]==='prop'){ setNav('sports'); return await viewProp(h[1], h[2], h[3], h[4]); }
     if(h[0]==='record'){ setNav('record');
       if(h[1]==='total') return await viewRecord();
+      if(h[1]==='metricas') return await viewMetricas();
       if(h[1]==='cal') return await viewRecordCal(h[2]);
       return await viewRecordDay(h[1]==='dia'?h[2]:null); }
     if(h[0]==='tickets'){ location.hash='#/rendimiento'; return; }   // parlays/tickets se quitaron

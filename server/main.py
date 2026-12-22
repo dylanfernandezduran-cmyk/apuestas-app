@@ -563,6 +563,12 @@ def _safe(fn, *a, **k):
     try: return fn(*a, **k)
     except Exception as e: return dict(error=f"{type(e).__name__}: {e}")
 
+@app.get("/api/metricas")
+async def metricas():
+    """Métricas completas: rendimiento por tipo de decisión, desgloses con IC, calibración, ventanas móviles, prospectivo y auditoría."""
+    from . import metricas as MT
+    return MT.build()
+
 @app.post("/api/grade")
 async def grade_now():
     """Califica ahora lo pendiente (también corre solo cada GRADE_MIN min)."""
