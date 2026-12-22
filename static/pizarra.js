@@ -1255,13 +1255,61 @@ function gxSim(s){
       ${s.porteria_cero?`<section class="gx-card gx-rs"><h4><span>🧤</span>Portería a cero</h4><div class="gx-rt"><div><small>Local sin recibir gol</small><b class="m">${s.porteria_cero.local}%</b></div><div><small>Visitante sin recibir gol</small><b class="m">${s.porteria_cero.visitante}%</b></div></div></section>`:''}
       ${s.mitades?gxHalves(s.mitades):''}
       ${s.chequeo&&s.chequeo.mas_2_5_pinnacle!=null?`<div class="gx-dq"><span>Chequeo: Más 2.5</span><b>${s.chequeo.mas_2_5_modelo}% simulación vs ${s.chequeo.mas_2_5_pinnacle}% Pinnacle</b></div>`:''}
+      ${gxSgp(s)}
       <p class="gx-hint">Todo lo de esta pestaña sale del precio de Pinnacle: no es una predicción propia de NRNM ni evidencia de capacidad predictiva.</p></div>`;
   }
   return `<div class="gx gx-res">${head}<section class="gx-card gx-rs"><h4><span>🏀</span>Mercados derivados</h4><div class="gx-ol">
     ${s.mercados.map(m=>`<div class="gx-or"><i></i><div><b>${esc(m.nombre)}</b><small>${esc(m.linea)}</small></div><span class="m">${m.p}%</span><em class="gx-ev">${am(m.justa)}</em></div>`).join('')}</div></section>
-    <div class="gx-dq"><span>Parámetros medidos</span><b>desv. total ${s.parametros.sd_total} · margen ${s.parametros.sd_margen} · n=${s.parametros.muestra}</b></div></div>`;
+    <div class="gx-dq"><span>Parámetros medidos</span><b>desv. total ${s.parametros.sd_total} · margen ${s.parametros.sd_margen} · n=${s.parametros.muestra}</b></div>${gxSgp(s)}</div>`;
 }
 
+// ---------- NRNM SGP Lab: probabilidad conjunta de patas del mismo partido (experimental; sin precio SGP real no hay EV)
+function sgpLegs(s){
+  if(s.tipo==='futbol') return [['ml','home','Gana el local'],['ml','draw','Empate'],['ml','away','Gana el visitante'],['dc','1X','Local o empate'],['dc','X2','Visitante o empate'],
+    ['total','over','Más de 2.5 goles',2.5],['total','under','Menos de 2.5 goles',2.5],['total','over','Más de 1.5 goles',1.5],['total','under','Menos de 3.5 goles',3.5],
+    ['btts','si','Ambos anotan: sí'],['btts','no','Ambos anotan: no'],['tt_home','over','Local más de 1.5',1.5],['tt_away','over','Visitante más de 0.5',0.5],
+    ['cs_home','si','Local sin recibir gol'],['cs_away','si','Visitante sin recibir gol'],['spread','home','Local −1.5',-1.5],['spread','away','Visitante +1.5',1.5]];
+  const g=s.sgp||{}; const sp=g.spread, t=g.tot;
+  return [['ml','home','Gana el local'],['ml','away','Gana el visitante'],['spread','home',`Local ${sp>0?'+':''}${sp}`,sp],['spread','away',`Visitante ${-sp>0?'+':''}${-sp}`,-sp],
+    ['total','over',`Más de ${t}`,t],['total','under',`Menos de ${t}`,t],['tt_home','over',`Local más de ${g.tt_home}`,g.tt_home],['tt_away','over',`Visitante más de ${g.tt_away}`,g.tt_away]];
+}
+function sgpMatrix(lh,la,rho){ const G=11, f=[1]; for(let i=1;i<G;i++) f[i]=f[i-1]*i;
+  const P=(l,k)=>Math.exp(-l)*Math.pow(l,k)/f[k]; const M=[]; let tot=0;
+  for(let i=0;i<G;i++){ M[i]=[]; for(let j=0;j<G;j++){ let v=P(lh,i)*P(la,j);
+    if(i===0&&j===0) v*=1-lh*la*rho; else if(i===0&&j===1) v*=1+lh*rho; else if(i===1&&j===0) v*=1+la*rho; else if(i===1&&j===1) v*=1-rho;
+    v=Math.max(v,0); M[i][j]=v; tot+=v; } }
+  for(let i=0;i<G;i++) for(let j=0;j<G;j++) M[i][j]/=tot; return M; }
+function sgpTest(mk,sel,ln,h,a){ const D=h-a,T=h+a;
+  if(mk==='ml') return sel==='home'?D>0:sel==='draw'?D===0:D<0; if(mk==='dc') return sel==='1X'?D>=0:D<=0;
+  if(mk==='btts') return sel==='si'?(h>0&&a>0):(h===0||a===0); if(mk==='cs_home') return a===0; if(mk==='cs_away') return h===0;
+  if(mk==='total') return sel==='over'?T>ln:T<ln; if(mk==='tt_home') return sel==='over'?h>ln:h<ln; if(mk==='tt_away') return sel==='over'?a>ln:a<ln;
+  if(mk==='spread') return sel==='home'?D+ln>0:-D+ln>0; return false; }
+function sgpCalc(s,legs){
+  const g=s.sgp; if(!g||!legs.length) return null;
+  if(s.tipo==='futbol'){ const M=sgpMatrix(g.lh,g.la,g.rho); let pj=0; const mg=legs.map(()=>0);
+    for(let i=0;i<11;i++) for(let j=0;j<11;j++){ const p=M[i][j]; let all=true; legs.forEach((l,k)=>{ const ok=sgpTest(l[0],l[1],l[3],i,j); if(ok) mg[k]+=p; else all=false; }); if(all) pj+=p; }
+    return {pj, mg, metodo:'matriz de marcadores (exacta)'}; }
+  // NBA/NFL: normal bivariada (total, margen) con la desviación y correlación medidas; 40,000 simulaciones con semilla fija
+  let seed=12345; const rnd=()=>{ seed=(seed*1664525+1013904223)%4294967296; return (seed+0.5)/4294967296; };
+  const N=40000, mg=legs.map(()=>0); let pj=0;
+  for(let n=0;n<N;n++){ const u1=rnd(),u2=rnd(),u3=rnd(),u4=rnd(); const z1=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2), z3=Math.sqrt(-2*Math.log(u3))*Math.cos(2*Math.PI*u4);
+    const z2=g.corr*z1+Math.sqrt(1-g.corr*g.corr)*z3; const T=g.tot+g.sd_t*z1, Mg=g.mu_m+g.sd_m*z2, H=(T+Mg)/2, A=(T-Mg)/2; let all=true;
+    legs.forEach((l,k)=>{ const [mk,sel,,ln]=l; const ok= mk==='ml'?(sel==='home'?Mg>0:Mg<0): mk==='spread'?(sel==='home'?Mg+ln>0:-Mg+ln>0): mk==='total'?(sel==='over'?T>ln:T<ln):
+      mk==='tt_home'?H>ln: A>ln; if(ok) mg[k]++; else all=false; }); if(all) pj++; }
+  return {pj:pj/N, mg:mg.map(x=>x/N), metodo:'normal bivariada · 40,000 simulaciones'}; }
+function sgpRender(id){ const s=window.__sgpS; if(!s) return; const box=document.getElementById(id); if(!box) return;
+  const L=sgpLegs(s), sel=[...box.querySelectorAll('input:checked')].map(x=>L[+x.value]); const out=box.querySelector('.sgp-out');
+  if(sel.length<2){ out.innerHTML='<p class="gx-hint">Elige 2 o más patas del mismo partido.</p>'; return; }
+  const r=sgpCalc(s,sel); const prod=r.mg.reduce((a,b)=>a*b,1), pc=v=>(v*100).toFixed(1)+'%';
+  let tag=''; if(r.pj<1e-9) tag='<b class="neg">Incompatibles: no pueden ganar juntas.</b>'; else if(Math.abs(r.pj-Math.min(...r.mg))<1e-6) tag='<b>Redundante: una pata ya implica a la otra.</b>';
+  else tag=`Correlación <b>${r.pj>prod*1.02?'positiva':r.pj<prod*0.98?'negativa':'casi nula'}</b> (×${(r.pj/prod).toFixed(2)} contra multiplicar)`;
+  out.innerHTML=`<div class="gx-rt"><div><small>Conjunta</small><b class="m">${pc(r.pj)}</b><em>justa ${pzAm(pzFairPct(r.pj*100))}</em></div><div><small>Si se multiplicaran</small><b class="m">${pc(prod)}</b></div></div>
+    <p class="gx-hint">${tag} · ${esc(r.metodo)}. Sin precio SGP verificable de una casa: no se calcula valor esperado. Derivado del precio de Pinnacle.</p>`; }
+function gxSgp(s){ if(!s||!s.sgp) return ''; window.__sgpS=s; const L=sgpLegs(s), id='sgp'+Math.floor(Math.random()*1e6);
+  return `<section class="gx-card gx-rs" id="${id}"><h4><span>🧩</span>SGP Lab · mismo partido</h4>
+    <div class="gx-pls">${L.map((l,i)=>`<label class="gx-pl" style="cursor:pointer"><input type="checkbox" value="${i}" onchange="sgpRender('${id}')"> ${esc(l[2])}</label>`).join('')}</div>
+    <div class="sgp-out"><p class="gx-hint">Elige 2 o más patas del mismo partido.</p></div>
+    <p class="gx-hint">No se multiplican probabilidades de patas correlacionadas (en fútbol, multiplicar daba 26% para «ambos anotan y más de 2.5» cuando pasó 42% de las veces; la matriz da 37%).</p></section>`; }
 function pzFairPct(p){ if(p==null||p<=0||p>=100) return null; const d=100/p; return d>=2?Math.round((d-1)*100):Math.round(-100/(d-1)); }
 function gxHalves(m){
   const half=(t,h)=>`<div class="gx-rt"><div><small>${t}</small><b class="m" style="font-size:12px">L ${h.local}% · E ${h.empate}% · V ${h.visitante}%</b></div>${Object.entries(h.total).map(([k,v])=>`<div><small>${esc(k)}</small><b class="m">${v}%</b></div>`).join('')}</div>`;

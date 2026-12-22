@@ -53,41 +53,38 @@ def check(legs):
         seen.setdefault(g, []).append(i)
     return dict(errors=list(dict.fromkeys(err)), warnings=list(dict.fromkeys(warn)))
 
-# Descuento por correlación / error de modelo: las piernas no son independientes.
-# Se aplica (1-h)^(n-1) a la prob. conjunta. Mismo juego usa un recorte mayor.
-CORR_HAIRCUT = 0.12
-SAME_GAME_HAIRCUT = 0.25
-
+# Antes se aplicaba un descuento fijo (12 % por pata; 25 % si eran del mismo juego) a la prob. conjunta: era un ajuste arbitrario.
+# Ahora: patas de partidos distintos se multiplican (eventos independientes); patas del MISMO partido se calculan con el
+# SGP Lab (server/sgp.py) o no se calculan. Sin precio SGP real no se declara EV para un mismo partido.
 def combine(legs):
-    d = 1.0; p = 1.0; p_ok = True
-    keys = []
-    for l in legs:
-        d *= am_to_dec(l["odds"])
-        if l.get("p") is None: p_ok = False
-        else: p *= l["p"]
-        keys.append((l.get("league"), str(l.get("eid") or "")))
-    imp = 1 / d if d else None
-    pm = p if p_ok else None
-    n = len(legs)
-    same = False
-    seen = set()
-    for k in keys:
-        if k in seen and k[1] and k[1] != "None":
-            same = True; break
-        seen.add(k)
-    h = SAME_GAME_HAIRCUT if same else CORR_HAIRCUT
-    ev_indep = (pm * d - 1 if pm is not None else None)
-    if pm is not None and n >= 2:
-        p_est = pm * ((1 - h) ** (n - 1))
-        ev_est = p_est * d - 1
-        estimated = True
-    else:
-        p_est, ev_est, estimated, h = pm, ev_indep, False, 0.0
-    return dict(dec=round(d, 4), american=dec_to_am(d), p_implied=imp,
-                p_model=p_est, ev=ev_est,
-                p_model_indep=pm, ev_indep=ev_indep,
-                ev_estimated=estimated, ev_haircut=h,
-                ev_label=("estimado (descuento por correlación)" if estimated else None))
+    from .config import LEAGUES
+    from . import sgp
+    d = 1.0
+    for l in legs: d *= am_to_dec(l["odds"])
+    groups = {}
+    for l in legs: groups.setdefault((l.get("league"), str(l.get("eid") or "")), []).append(l)
+    p, notes, same_game, ok = 1.0, [], False, True
+    for (lg, eid), gl in groups.items():
+        if len(gl) == 1:
+            if gl[0].get("p") is None: ok = False
+            else: p *= gl[0]["p"]
+            continue
+        same_game = True
+        try:
+            j = sgp.joint_for_game(lg, LEAGUES.get(lg, {}).get("family"), eid, gl)
+        except Exception as e:
+            j = dict(ok=False, motivo=f"error: {type(e).__name__}")
+        if j.get("ok"):
+            p *= j["p_conjunta"]
+            notes.append(f"{gl[0].get('home') or lg}: conjunta {round(j['p_conjunta'] * 100, 1)} % vs {round((j['p_producto'] or 0) * 100, 1)} % si se multiplicaran ({j['metodo']})")
+        else:
+            ok = False; notes.append(j.get("motivo") or "mismo partido: no calculable")
+    pm = p if ok else None
+    ev = (pm * d - 1) if (pm is not None and not same_game) else None
+    return dict(dec=round(d, 4), american=dec_to_am(d), p_implied=(1 / d if d else None),
+                p_model=pm, ev=ev, p_model_indep=pm if not same_game else None, ev_indep=ev,
+                ev_estimated=False, ev_haircut=0.0, same_game=same_game, sgp_notes=notes,
+                ev_label=("sin EV: mismo partido sin precio SGP verificable" if same_game else "partidos distintos: independientes"))
 
 # ------------------------------------------------------------------ CRUD
 FIELDS = ("kind", "league", "eid", "sport", "start_ts", "home", "away", "home_id", "away_id", "market", "selection", "line", "odds", "label", "p", "book", "aid", "key", "player")
