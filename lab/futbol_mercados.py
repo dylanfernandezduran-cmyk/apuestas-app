@@ -146,6 +146,7 @@ def walk(rows, window_days=730):
         Hh = np.array([ti[r["home"]] for r in rs]); Aa = np.array([ti[r["away"]] for r in rs])
         hg = np.array([r["hg"] for r in rs], float); ag = np.array([r["ag"] for r in rs], float)
         dt = np.array([r["date"].toordinal() for r in rs])
+        sth = np.array([r["hst"] if r["hst"] is not None else np.nan for r in rs], float); sta = np.array([r["ast"] if r["ast"] is not None else np.nan for r in rs], float)
         weeks = {}
         for i, r in enumerate(rs): weeks.setdefault((r["date"] - timedelta(days=r["date"].weekday())).toordinal(), []).append(i)
         for wk in sorted(weeks):
@@ -158,6 +159,10 @@ def walk(rows, window_days=730):
                 fits[(xi, 1.0)] = fit(h, a, x, y, np.exp(-xi * age), len(teams), 1.0)
             for k in KS[1:]:
                 fits[(0.002, k)] = fit(h, a, x, y, np.exp(-0.002 * age), len(teams), k)
+            # M5: remates a puerta × conversión de la liga (proxy de xG; experimento 13)
+            sh_, sa_ = sth[m], sta[m]; ok = ~(np.isnan(sh_) | np.isnan(sa_))
+            conv = (x[ok].sum() + y[ok].sum()) / max(sh_[ok].sum() + sa_[ok].sum(), 1)
+            fits["SOT"] = fit(h[ok], a[ok], sh_[ok] * conv, sa_[ok] * conv, np.exp(-0.005 * age[ok]), len(teams), 12.0)
             bh, ba = x.mean(), y.mean()
             for i in weeks[wk]:
                 r = rs[i]
@@ -222,7 +227,7 @@ def evaluate(P):
     res["hiperparametros"] = dict(xi=xi, vida_media_dias=(round(math.log(2) / xi) if xi else None), rejilla_xi=grid_xi,
                                   k_jerarquico=kbest, rejilla_k=grid_k, rho=rho, rejilla_rho=grid_rho, lambda3=l3, rejilla_l3=grid_l3)
 
-    models = {"M0": ("M0", "ind", 0), "M1": (key1, "ind", 0), "M2": (key1, "dc", rho), "M3": (key1, "biv", l3), "M4": (key4, "ind", 0)}
+    models = {"M0": ("M0", "ind", 0), "M1": (key1, "ind", 0), "M2": (key1, "dc", rho), "M3": (key1, "biv", l3), "M4": (key4, "ind", 0), "M5": ("SOT", "ind", 0)}
 
     def preds(S):
         out = []
@@ -250,7 +255,7 @@ def evaluate(P):
     pvals = []
     for mkt in ("1x2", "ou", "btts"):
         base = metric(PE, "M0", mkt)
-        for name in ("M1", "M2", "M3", "M4"):
+        for name in ("M1", "M2", "M3", "M4", "M5"):
             v = metric(PE, name, mkt); d = v - base; lo, hi = boot(d)
             imp = -d.mean() / base.mean() * 100
             vs_m0[f"{mkt}:{name}"] = dict(n=len(v), logloss=round(float(v.mean()), 4), m0=round(float(base.mean()), 4), mejora_pct=round(imp, 2), ic95=[round(lo, 5), round(hi, 5)])
@@ -295,7 +300,7 @@ def evaluate(P):
         return np.array(pk), np.array(pm), np.array(y)
 
     vs_mkt = {}
-    for mkt, name in (("ou", best["ou"]), ("home", best["1x2"]), ("away", best["1x2"]), ("ah", "M2"), ("ah", "M3")):
+    for mkt, name in (("ou", best["ou"]), ("ou", "M5"), ("home", best["1x2"]), ("away", best["1x2"]), ("ah", "M2"), ("ah", "M3")):
         for when in ("open", "close"):
             ktr = binary_sets(PT, mkt, when, name); kte = binary_sets(PE, mkt, when, name)
             if len(kte[2]) < 100: continue

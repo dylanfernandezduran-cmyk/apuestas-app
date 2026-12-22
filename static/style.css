@@ -1705,7 +1705,7 @@ body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:'Geist Mono',ui-monosp
 .gx-mh span small{font:600 11px "Geist",sans-serif;color:rgba(235,235,245,.5);margin-right:2px}
 /* Laboratorio */
 .gx-lab{padding:13px 14px}.gx-lab.g{border-left:3px solid #30d158}.gx-lab.a{border-left:3px solid #ffd60a}.gx-lab.r{border-left:3px solid rgba(255,69,58,.7)}
-.gx-lh{display:flex;align-items:center;gap:8px}.gx-lh b{flex:1;font-size:14.5px;text-transform:capitalize}
+.gx-lh{display:flex;align-items:center;gap:8px}.gx-lh b{flex:1;font-size:14.5px}
 .gx-ls{font:700 10.5px 'Space Grotesk',sans-serif;padding:4px 9px;border-radius:99px;white-space:nowrap}
 .gx-ls.g{background:rgba(48,209,88,.18);color:#5cf08a}.gx-ls.a{background:rgba(255,214,10,.15);color:#ffe14d}.gx-ls.r{background:rgba(255,69,58,.15);color:#ff7a72}
 .gx-lg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -1713,3 +1713,9 @@ body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:'Geist Mono',ui-monosp
 .gx-lg small{display:block;font-size:10px;color:rgba(235,235,245,.5)}.gx-lg b{display:block;font-size:15px}
 .gx-lg span{display:block;font-size:9.5px;color:rgba(235,235,245,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gx-lab.b{border-left:3px solid #5ac8fa}.gx-ls.b{background:rgba(90,200,250,.15);color:#8fdcff}
+/* campos por apuesta */
+.gx-det{margin-top:14px;display:grid;gap:8px}
+.gx-dr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 11px;border-radius:14px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.07)}
+.gx-dr span{font-size:12px;color:rgba(235,235,245,.6)}.gx-dr b{font-size:14px;text-align:right}.gx-dr small{grid-column:1/-1;font-size:10.5px;color:rgba(235,235,245,.45)}
+.gx-fc{display:flex;flex-wrap:wrap;gap:6px}.gx-pl.ok{background:rgba(48,209,88,.12);border-color:rgba(48,209,88,.3);color:#a6f4bd}
+.gx-how{margin:6px 0 8px;padding-left:20px;font-size:12.5px;line-height:1.5;color:rgba(235,235,245,.75)}.gx-how li{margin:3px 0}

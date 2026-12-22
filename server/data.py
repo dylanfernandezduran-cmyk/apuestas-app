@@ -577,6 +577,12 @@ async def _analyze(league, eid):
             out["reporte"] = rep
         except Exception:
             out["reporte"] = None
+        try:   # Monte Carlo experimental: mercados derivados del precio de Pinnacle; se congela antes del inicio (no es pick)
+            from . import montecarlo as MC
+            out["sim"] = MC.for_game(out)
+            MC.log(out, out["sim"])
+        except Exception:
+            out["sim"] = None
     else:
         out["picks"] = None
         gaps.append("Picks no disponibles: el juego ya empezó o terminó (las cuotas ya no son pre-juego)")

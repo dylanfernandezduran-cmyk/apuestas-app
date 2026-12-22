@@ -274,6 +274,11 @@ def build(out):
         CF.log(out, main)
     except Exception:
         pass
+    try:   # campos por apuesta: intervalo con error de calibración real, apertura → actual, a favor / en contra, fuentes, cómo
+        from . import detalle_apuesta as DA
+        for o in main: o["det"] = DA.enrich(out, o)
+    except Exception:
+        pass
     rec = _recorded_options(lg, eid)
     allo = main + rec
     if not allo:
@@ -330,7 +335,7 @@ def build(out):
     alt = next((o for o in (ok[1:] + clean) if best is None or o["label"] != best["label"]), None)
     def slim(o):
         return {k: o.get(k) for k in ("kind", "label", "market", "price", "book", "p_nv", "p_model", "ev_pin", "need", "fair", "min_price",
-                                       "min_dec", "probable", "market_against", "fails", "segment", "ok", "side", "line", "mx", "ext", "conf")} if o else None
+                                       "min_dec", "probable", "market_against", "fails", "segment", "ok", "side", "line", "mx", "ext", "conf", "det")} if o else None
     return dict(verdict=verdict, title=title, summary=summary, best=slim(best), alternative=slim(alt),
                 best_prop=slim(props[0]) if props else None,
                 options=[slim(o) for o in sorted(allo, key=lambda o: -((o.get("ev_pin") or -99) - o["need"]))][:8],

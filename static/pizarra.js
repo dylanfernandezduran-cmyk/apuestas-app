@@ -461,6 +461,7 @@ if(typeof detailSections==='function' && !window.__pzDS){
       ['sis','📐 Sistemas', '<div id="pzsis"></div><div id="pzrac"></div><div id="pzcc"></div><div id="pzpm"></div>'+none],
       nh?['nh',d.game.league==='nba'?'🏀 NBA':'🏒 NHL','<div id="pznh"></div>'+none]:null,
       ['clave','🔑 Claves', info||none],
+      d.sim?['sim','🎲 Simulación', gxSim(d.sim)]:null,
       ['mas','📚 Más análisis', window.__pzDS(d)]],'res'); };
 }
 // ---------- Reporte NRNM: motor de decisión (precio vs Pinnacle + filtros probados + historial real) -> APOSTAR / ESPERAR / PASS
@@ -1164,7 +1165,7 @@ function gxResumen(d){
   const conf=b&&b.conf?`<span class="gx-ring sm" style="--v:${b.conf.score};--c:${b.conf.bucket==='alta'?'#30d158':b.conf.bucket==='baja'?'#ff453a':'#ffd60a'}"><b>${b.conf.score}</b></span>`:'';
   const ver=`<section class="gx-card gx-ver ${V[0]}"><div class="gx-vh"><span class="gx-vb">${V[1]}</span>${conf}</div>
     ${b?`<div class="gx-vl">${esc(b.label)}</div><div class="gx-vp"><b class="m">${pzAm(b.price)}</b><span>en ${esc(b.book||'—')}</span>${b.kind==='prop'?'<i>PROP</i>':''}</div>${tiles}`
-       :`<div class="gx-vl">Sin apuesta con valor</div><div class="gx-vp"><span>Ningún precio supera al justo de Pinnacle</span></div>`}</section>`;
+       :`<div class="gx-vl">Sin apuesta con valor</div><div class="gx-vp"><span>Ningún precio supera al justo de Pinnacle</span></div>`}${b&&b.det?gxDet(b.det):''}</section>`;
   // 2. opciones
   const ops=(r.options||[]).filter(o=>o.price!=null).sort((x,y)=>(y.ev_pin??-99)-(x.ev_pin??-99)).slice(0,7);
   const opl=ops.length?`<div class="gx-ol">${ops.map(o=>`<div class="gx-or ${o.ok?'ok':''}"><i>${o.ok?'✓':'·'}</i><div><b>${esc(o.label)}</b><small>${esc(o.market)} · ${esc(o.book||'')}</small></div>
@@ -1212,11 +1213,11 @@ async function viewLaboratorio(){
   const el=document.getElementById('gxb'); if(!b||!(b.filas||[]).length){ el.innerHTML='<div class="gx-card gx-empty"><b>Sin resultados publicados</b></div>'; return; }
   const ST={valida:['g','✓ Le gana al mercado'],simulacion:['a','🧪 En simulación'],contexto:['b','ⓘ Solo contexto'],no:['r','✕ No pasa']};
   const row=r=>{ const s=ST[r.estado]||ST.no;
-    return `<div class="gx-card gx-lab ${s[0]}"><div class="gx-lh"><b>${esc(r.market.replace(/^[^·]+· /,''))}</b><span class="gx-ls ${s[0]}">${s[1]}</span></div>
+    return `<div class="gx-card gx-lab ${s[0]}"><div class="gx-lh"><b>${esc((x=>x.charAt(0).toUpperCase()+x.slice(1))(r.market.replace(/^[^·]+· /,'')))}</b><span class="gx-ls ${s[0]}">${s[1]}</span></div>
       <div class="gx-lg">
         <div><small>Vs. modelo simple</small><b class="m ${r.ok_m0?'pos':r.ok_m0===false?'neg':''}">${r.mejora==null?'—':(r.mejora>0?'+':'')+r.mejora+'%'}</b><span>${r.ic?`IC ${r.ic[0]} a ${r.ic[1]}`:''}</span></div>
         <div><small>Vs. mercado</small><b class="m ${r.con_precio?(r.ok_mkt?'pos':'neg'):'mut'}">${r.con_precio?(r.ok_mkt?'gana':'pierde'):'sin precio'}</b><span>${r.mercado!=null?`log loss ${r.modelo} vs ${r.mercado}`:''}</span></div>
-        <div><small>Muestra</small><b class="m">${(r.n||0).toLocaleString('es-MX')}</b><span>${esc(r.model||'—')}</span></div></div></div>`; };
+        <div><small>Muestra</small><b class="m">${(r.n||0).toLocaleString('es-MX')}</b><span>${esc(r.model||'—')}</span></div></div>${r.nota?`<p class="gx-hint" style="margin:8px 2px 0">${esc(r.nota)}</p>`:''}</div>`; };
   const by=k=>b.filas.filter(r=>r.sport===k).map(row).join('');
   const cnt=k=>b.filas.filter(r=>r.estado===k).length;
   const nm=(b.nba_mercado||[]).map(x=>`<div class="gx-card gx-lab r"><div class="gx-lh"><b>NBA props vs ${esc(x.casa)}</b><span class="gx-ls r">✕ Pierde</span></div>
@@ -1227,6 +1228,43 @@ async function viewLaboratorio(){
       <div class="gx-card gx-kpi b"><small>Solo contexto</small><b>${cnt('contexto')}</b><span>pierden vs mercado</span></div></section>
     <section class="gx-card gx-verdict wait"><span class="gx-ring" style="--v:${Math.round(100*cnt('valida')/b.filas.length)||4};--c:#ffd60a"><b>${cnt('valida')}</b></span>
       <div><small>Conclusión</small><b>El valor está en el precio</b><span>${esc(b.conclusion)}</span></div></section>
-    ${gxTopics('lab',[['fut','⚽ Fútbol',by('futbol')],['nba','🏀 NBA',by('nba')+nm],['crit','📏 Criterios',`<div class="gx-card gx-help"><div><b style="color:#5ac8fa">Regla</b><span>${esc(b.criterios)}</span></div>
+    ${gxTopics('lab',[['fut','⚽ Fútbol',by('futbol')],['nba','🏀 NBA',by('nba')+nm],['nfl','🏈 NFL',by('nfl')],['mkt','📈 Mercado',by('mercado')],
+      ['sim','🎲 Simulación',Object.keys(b.simulacion_prospectiva||{}).length?Object.entries(b.simulacion_prospectiva).map(([k,v])=>`<div class="gx-card gx-lab a"><div class="gx-lh"><b>${esc({btts:'Ambos anotan',tt_home:'Puntos/goles local',tt_away:'Puntos/goles visitante'}[k]||k)}</b><span class="gx-ls a">🧪 En medición</span></div><div class="gx-lg"><div><small>Predicciones</small><b class="m">${v.n}</b></div><div><small>Brier</small><b class="m">${v.brier}</b></div><div><small>Predicho / real</small><b class="m">${v.pred}% / ${v.real}%</b></div></div></div>`).join(''):'<div class="gx-card gx-empty"><b>Recién empieza</b><span>Las simulaciones se congelan antes de cada partido y se califican al terminar.</span></div>'],
+      ['crit','📏 Criterios',`<div class="gx-card gx-help"><div><b style="color:#5ac8fa">Regla</b><span>${esc(b.criterios)}</span></div>
       <div><b style="color:#30d158">Fuente</b><span>${esc(b.fuente)}</span></div></div>`]],'fut')}`;
+}
+
+// =================== Simulación (experimental): mercados derivados del precio de Pinnacle ===================
+function gxSim(s){
+  const am=v=>v==null?'—':pzAm(v);
+  const head=`<section class="gx-card gx-rs"><div class="gx-vh"><span class="gx-vb" style="color:#e0b3ff">🧪 EXPERIMENTAL</span>
+      <span class="gx-chip">${s.simulaciones?`${s.simulaciones.toLocaleString('es-MX')} simulaciones · ±${s.error_estandar_max_pp} pp`:esc(s.metodo)}</span></div>
+    <p class="gx-hint" style="margin:10px 0 0">${esc(s.aviso)}</p></section>`;
+  if(s.tipo==='futbol'){
+    const pct=o=>Object.entries(o).map(([k,v])=>`<div><small>${esc(k)}</small><b class="m">${v}%</b></div>`).join('');
+    return `<div class="gx gx-res">${head}
+      <section class="gx-card gx-rs"><h4><span>🎯</span>Marcadores más probables</h4><div class="gx-pls">${s.marcadores.map(m=>`<span class="gx-pl" style="font-size:14px"><b class="m">${esc(m.m)}</b> · ${m.p}%</span>`).join('')}</div></section>
+      <section class="gx-card gx-rs"><h4><span>⚽</span>Goles</h4>
+        <div class="gx-rt"><div><small>Ambos anotan</small><b class="m">${s.ambos_anotan.si}%</b><em>justa ${am(s.ambos_anotan.justa)}</em></div>${pct(s.total)}</div>
+        <div class="gx-rt"><div><small>Local</small><b class="m" style="font-size:12px">${s.lambdas.local} esp.</b></div>${pct(s.goles_local)}</div>
+        <div class="gx-rt"><div><small>Visitante</small><b class="m" style="font-size:12px">${s.lambdas.visitante} esp.</b></div>${pct(s.goles_visitante)}</div></section>
+      <section class="gx-card gx-rs"><h4><span>⚖️</span>Hándicap asiático del local</h4><div class="gx-ol">${s.handicap.map(h=>`<div class="gx-or"><i></i><div><b class="m">${h.linea>0?'+':''}${h.linea}</b><small>gana ${h.gana}% · devuelve ${h.devuelve}% · pierde ${h.pierde}%</small></div><span></span><em class="gx-ev">${am(h.justa)}</em></div>`).join('')}</div></section>
+      ${s.chequeo&&s.chequeo.mas_2_5_pinnacle!=null?`<div class="gx-dq"><span>Chequeo: Más 2.5</span><b>${s.chequeo.mas_2_5_modelo}% simulación vs ${s.chequeo.mas_2_5_pinnacle}% Pinnacle</b></div>`:''}</div>`;
+  }
+  return `<div class="gx gx-res">${head}<section class="gx-card gx-rs"><h4><span>🏀</span>Mercados derivados</h4><div class="gx-ol">
+    ${s.mercados.map(m=>`<div class="gx-or"><i></i><div><b>${esc(m.nombre)}</b><small>${esc(m.linea)}</small></div><span class="m">${m.p}%</span><em class="gx-ev">${am(m.justa)}</em></div>`).join('')}</div></section>
+    <div class="gx-dq"><span>Parámetros medidos</span><b>desv. total ${s.parametros.sd_total} · margen ${s.parametros.sd_margen} · n=${s.parametros.muestra}</b></div></div>`;
+}
+
+// campos por apuesta (secciones 8 y 14): intervalo, EV en los extremos, apertura → actual, a favor / en contra, fuentes, cómo
+function gxDet(t){
+  const iv=t.intervalo, ev=t.ev_rango, pn=t.pinnacle;
+  const lin=x=>x?`${x.linea!=null?(x.linea>0?'+':'')+x.linea+' ':''}${pzAm(x.momio)}`:'—';
+  return `<div class="gx-det">
+    ${iv?`<div class="gx-dr"><span>Rango de probabilidad</span><b class="m">${iv.bajo}% – ${iv.alto}%</b><small>± ${iv.error_calibracion_pp} pp: error real de calibración (${esc(iv.medido_en.grupo)}, n=${iv.medido_en.n})</small></div>`:''}
+    ${ev?`<div class="gx-dr"><span>EV en ese rango</span><b class="m ${t.ev_robusto?'pos':ev.alto<0?'neg':'amb'}">${ev.bajo>0?'+':''}${ev.bajo}% a ${ev.alto>0?'+':''}${ev.alto}%</b><small>${t.ev_robusto?'Valor robusto: positivo aun en el peor caso':'No es robusto: en el peor caso el EV es negativo'}</small></div>`:''}
+    ${pn?`<div class="gx-dr"><span>Pinnacle</span><b class="m">${lin(pn.apertura)} → ${lin(pn.actual)}</b><small>apertura → actual · ${pn.cambios} cambios · dato de hace ${pn.antiguedad_min} min</small></div>`:''}
+    ${(t.a_favor||[]).length||(t.en_contra||[]).length?`<div class="gx-fc">${(t.a_favor||[]).map(x=>`<span class="gx-pl ok">✓ ${esc(x)}</span>`).join('')}${(t.en_contra||[]).map(x=>`<span class="gx-pl out">✕ ${esc(x)}</span>`).join('')}</div>`:''}
+    <details class="gx-read"><summary>¿Cómo se obtuvo?</summary><ol class="gx-how">${(t.como||[]).map(x=>`<li>${esc(x.replace(/^\d+\.\s*/,''))}</li>`).join('')}</ol>
+      <p class="gx-hint"><b>Validación:</b> ${esc(t.validacion||'')}</p><p class="gx-hint"><b>Fuentes:</b> ${(t.fuentes||[]).map(esc).join(' · ')}</p></details></div>`;
 }

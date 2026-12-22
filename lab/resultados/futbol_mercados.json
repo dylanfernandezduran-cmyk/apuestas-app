@@ -87,6 +87,18 @@
    "bh_pasa": true,
    "acepta_vs_M0": true
   },
+  "1x2:M5": {
+   "n": 4179,
+   "logloss": 1.0102,
+   "m0": 1.0741,
+   "mejora_pct": 5.94,
+   "ic95": [
+    -0.07038,
+    -0.05734
+   ],
+   "bh_pasa": true,
+   "acepta_vs_M0": true
+  },
   "ou:M1": {
    "n": 4179,
    "logloss": 0.6857,
@@ -131,6 +143,18 @@
    "ic95": [
     -0.01297,
     -0.00094
+   ],
+   "bh_pasa": true,
+   "acepta_vs_M0": true
+  },
+  "ou:M5": {
+   "n": 4179,
+   "logloss": 0.6794,
+   "m0": 0.6867,
+   "mejora_pct": 1.05,
+   "ic95": [
+    -0.01162,
+    -0.00302
    ],
    "bh_pasa": true,
    "acepta_vs_M0": true
@@ -182,6 +206,18 @@
    ],
    "bh_pasa": false,
    "acepta_vs_M0": false
+  },
+  "btts:M5": {
+   "n": 4179,
+   "logloss": 0.6856,
+   "m0": 0.6883,
+   "mejora_pct": 0.39,
+   "ic95": [
+    -0.00635,
+    0.00095
+   ],
+   "bh_pasa": false,
+   "acepta_vs_M0": false
   }
  },
  "mejor_modelo": {
@@ -227,6 +263,46 @@
     0.00023
    ],
    "p_una_cola": 0.2279006032677634,
+   "bh_pasa": false,
+   "aporta_info": false
+  },
+  "ou:M5:open": {
+   "n": 2606,
+   "logloss_mercado": 0.6736,
+   "logloss_modelo": 0.6834,
+   "logloss_mercado_recal": 0.6744,
+   "logloss_mezcla": 0.6743,
+   "peso_mercado": 1.294,
+   "peso_modelo": -0.107,
+   "ic95_mezcla_menos_mercado": [
+    -0.00108,
+    0.00236
+   ],
+   "ic95_mezcla_menos_recal": [
+    -0.00054,
+    0.00014
+   ],
+   "p_una_cola": 0.1388844739085495,
+   "bh_pasa": false,
+   "aporta_info": false
+  },
+  "ou:M5:close": {
+   "n": 2605,
+   "logloss_mercado": 0.6699,
+   "logloss_modelo": 0.6833,
+   "logloss_mercado_recal": 0.6702,
+   "logloss_mezcla": 0.6699,
+   "peso_mercado": 1.245,
+   "peso_modelo": -0.126,
+   "ic95_mezcla_menos_mercado": [
+    -0.00162,
+    0.00146
+   ],
+   "ic95_mezcla_menos_recal": [
+    -0.00081,
+    5e-05
+   ],
+   "p_una_cola": 0.043055715478897534,
    "bh_pasa": false,
    "aporta_info": false
   },

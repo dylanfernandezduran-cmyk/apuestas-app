@@ -946,6 +946,20 @@
    "acepta": true
   }
  },
+ "triple_doble": {
+  "n": 1500,
+  "casos": 10,
+  "tasa_real": 0.667,
+  "pred_corr": 0.549,
+  "pred_ind": 0.276,
+  "logloss_corr": 0.02335,
+  "logloss_ind": 0.02497,
+  "ic95_corr_menos_ind": [
+   -0.00489,
+   0.00104
+  ],
+  "nota": "evento muy raro: muestra insuficiente para validar"
+ },
  "doble_doble": {
   "n": 1500,
   "tasa_real": 0.0707,

@@ -1,0 +1,183 @@
+{
+ "xg_emparejados": 1517,
+ "n_ajuste": 560,
+ "n_prueba": 800,
+ "conversion_nota": "S = remates a puerta × conversión de la liga",
+ "seleccion": {
+  "G": {
+   "xi": 0.0,
+   "peso_xg": null
+  },
+  "S": {
+   "xi": 0.006,
+   "peso_xg": null
+  },
+  "GX": {
+   "xi": 0.003,
+   "peso_xg": 1.0
+  }
+ },
+ "rejilla_peso_xg": {
+  "0.0": 1.7071,
+  "0.25": 1.698,
+  "0.5": 1.6912,
+  "0.75": 1.687,
+  "1.0": 1.6851
+ },
+ "vs_goles": {
+  "S:1x2": {
+   "n": 800,
+   "logloss": 0.9932,
+   "goles": 0.9868,
+   "mejora_pct": -0.65,
+   "ic95": [
+    -0.00794,
+    0.01981
+   ],
+   "acepta": false
+  },
+  "S:ou": {
+   "n": 800,
+   "logloss": 0.6841,
+   "goles": 0.696,
+   "mejora_pct": 1.71,
+   "ic95": [
+    -0.02156,
+    -0.0023
+   ],
+   "acepta": true
+  },
+  "GX:1x2": {
+   "n": 800,
+   "logloss": 0.9835,
+   "goles": 0.9868,
+   "mejora_pct": 0.34,
+   "ic95": [
+    -0.01309,
+    0.00695
+   ],
+   "acepta": false
+  },
+  "GX:ou": {
+   "n": 800,
+   "logloss": 0.6918,
+   "goles": 0.696,
+   "mejora_pct": 0.6,
+   "ic95": [
+    -0.01285,
+    0.00435
+   ],
+   "acepta": false
+  }
+ },
+ "vs_mercado": {
+  "G:home": {
+   "n": 799,
+   "mercado": 0.6068,
+   "modelo": 0.6275,
+   "mezcla": 0.6074,
+   "peso_modelo": 0.013,
+   "ic95_mezcla_menos_recal": [
+    -0.00011,
+    0.00021
+   ],
+   "aporta_info": false
+  },
+  "G:away": {
+   "n": 799,
+   "mercado": 0.5218,
+   "modelo": 0.5348,
+   "mezcla": 0.5244,
+   "peso_modelo": 0.03,
+   "ic95_mezcla_menos_recal": [
+    -0.00037,
+    0.0003
+   ],
+   "aporta_info": false
+  },
+  "G:over": {
+   "n": 800,
+   "mercado": 0.6762,
+   "modelo": 0.696,
+   "mezcla": 0.6795,
+   "peso_modelo": -0.127,
+   "ic95_mezcla_menos_recal": [
+    -0.00174,
+    0.00094
+   ],
+   "aporta_info": false
+  },
+  "GX:home": {
+   "n": 799,
+   "mercado": 0.6068,
+   "modelo": 0.6212,
+   "mezcla": 0.6073,
+   "peso_modelo": 0.044,
+   "ic95_mezcla_menos_recal": [
+    -0.00038,
+    0.00035
+   ],
+   "aporta_info": false
+  },
+  "GX:away": {
+   "n": 799,
+   "mercado": 0.5218,
+   "modelo": 0.5369,
+   "mezcla": 0.5245,
+   "peso_modelo": 0.007,
+   "ic95_mezcla_menos_recal": [
+    -3e-05,
+    8e-05
+   ],
+   "aporta_info": false
+  },
+  "GX:over": {
+   "n": 800,
+   "mercado": 0.6762,
+   "modelo": 0.6918,
+   "mezcla": 0.6803,
+   "peso_modelo": 0.151,
+   "ic95_mezcla_menos_recal": [
+    -0.00089,
+    0.00163
+   ],
+   "aporta_info": false
+  },
+  "S:home": {
+   "n": 799,
+   "mercado": 0.6068,
+   "modelo": 0.6305,
+   "mezcla": 0.6108,
+   "peso_modelo": 0.554,
+   "ic95_mezcla_menos_recal": [
+    -0.0011,
+    0.00796
+   ],
+   "aporta_info": false
+  },
+  "S:away": {
+   "n": 799,
+   "mercado": 0.5218,
+   "modelo": 0.5413,
+   "mezcla": 0.5281,
+   "peso_modelo": 0.56,
+   "ic95_mezcla_menos_recal": [
+    -0.00054,
+    0.00767
+   ],
+   "aporta_info": false
+  },
+  "S:over": {
+   "n": 800,
+   "mercado": 0.6762,
+   "modelo": 0.6841,
+   "mezcla": 0.6802,
+   "peso_modelo": 0.146,
+   "ic95_mezcla_menos_recal": [
+    -0.00104,
+    0.00158
+   ],
+   "aporta_info": false
+  }
+ }
+}

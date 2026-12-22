@@ -317,3 +317,160 @@ Se usó en el doble-doble: 10,000 simulaciones con cópula gaussiana y control d
 | NFL props (experimentos 3 y 6) | ❌ | ❌ | no se usa |
 
 Conclusión: con datos públicos y gratis, **el valor de NRNM sigue estando en el precio** (casa contra Pinnacle sin margen), no en pronosticar mejor que el mercado.
+
+### 13. Fútbol · xG — `lab/futbol_xg.py`, `lab/statsbomb_xg.py` — ❌ no mejora de forma comprobada
+
+- **Fuente.** Understat (xG actual) hoy responde desde la nube con una página vacía. Se usó **StatsBomb Open Data**: xG por remate de la temporada 2015-16 completa de Premier, LaLiga, Serie A y Ligue 1 (1,517 partidos, emparejados con los momios de Pinnacle de football-data). La Bundesliga abierta sólo trae 34 partidos y quedó fuera.
+- **Ajuste en ago-dic 2015:** el peso de xG que mejor funcionó fue 1.0 (xG puro en lugar de goles).
+- **Prueba en ene-may 2016** (800 partidos):
+
+| Modelo vs goles | Mercado | Mejora | IC 95 % | ¿Acepta? |
+|---|---|---|---|---|
+| S | 1X2 | -0.65% | -0.00794 a 0.01981 | ❌ |
+| S | Más/Menos 2.5 | +1.71% | -0.02156 a -0.0023 | ✅ |
+| GX | 1X2 | +0.34% | -0.01309 a 0.00695 | ❌ |
+| GX | Más/Menos 2.5 | +0.6% | -0.01285 a 0.00435 | ❌ |
+
+- GX = ratings con xG; S = remates a puerta × conversión de la liga (aproxima el xG y existe en todas las temporadas).
+- **Contra Pinnacle:** ninguna variante aporta información (9 pruebas; IC de mezcla − mercado recalibrado siempre cruzan 0).
+- En la muestra grande (2021→2026), el modelo de remates a puerta (M5 del experimento 9) es el mejor en Más/Menos contra el simple (+1.05 %, IC −0.012 a −0.003), pero contra Pinnacle recibe peso negativo.
+
+**Decisión:** xG y remates a puerta ayudan algo contra el modelo simple en Más/Menos, pero no le agregan nada al precio de Pinnacle.
+
+### 14. Fútbol · jugadores, mitades y hándicap de córners — `lab/futbol_espn.py`, `lab/futbol_jugadores.py` — 🧪 jugadores en simulación; mitades ❌
+
+- **Datos:** ESPN, 5 ligas.
+  - Entrenamiento: 2025-26.
+  - Prueba: 2026-27 a la fecha.
+  - En total, 2,495 partidos y 77,625 jugador-partido.
+  - Minutos calculados con los cambios y su minuto.
+  - Córners y tarjetas por tiempo desde los eventos del partido.
+- **Ventana elegida:** vida media de 20 apariciones, encogimiento 450 min.
+
+| Mercado (jugador) | n | Elegido | Mejora sobre M0 | IC 95 % | Con alineación confirmada |
+|---|---|---|---|---|---|
+| remates | 19,909 | M2 | +7.33% | -0.10811 a -0.09385 | +10.48% |
+| remates a puerta | 19,909 | M2 | +4.23% | -0.03542 a -0.02647 | +6.35% |
+| faltas cometidas | 19,909 | M1 | +2.76% | -0.03819 a -0.02951 | +5.47% |
+| atajadas (porteros) | 1,382 | M1 | +1.05% | -0.04097 a -0.00421 | +1.31% |
+| anota (goleador) | 19,909 | M3 | +2.15% | -0.00914 a -0.00333 | +3.68% |
+| asistencia | 19,909 | — | — | — | +1.23% |
+| tarjeta | 19,909 | M5 | +1.5% | -0.00745 a -0.00437 | -0.59% |
+
+Hallazgos:
+- **Saber la alineación confirmada es lo que más mejora:**
+  - Remates: +7.3 % → +10.5 %.
+  - Remates a puerta: +4.2 % → +6.4 %.
+  - Faltas: +2.8 % → +5.5 %.
+  - Goleador: +2.0 % → +3.7 %.
+- **Goleador:** volumen → precisión (M3) es el mejor modelo sin alineación, +2.2 %.
+- **Asistencias:** ningún modelo supera al simple.
+- **Tarjetas por jugador:**
+  - La tasa propia **empeora** (−0.7 %).
+  - Sólo la regresión logística (tasa de tarjetas, faltas, posición, localía) mejora: +1.5 %.
+  - El rival casi no pesa (coeficiente −0.04).
+
+| Mitad | n | Mejora vs promedio de la liga | IC 95 % |
+|---|---|---|---|
+| córners 1.er tiempo | 744 | -2.85% | 0.03225 a 0.10169 |
+| córners 2.º tiempo | 744 | -2.9% | 0.03353 a 0.1046 |
+| tarjetas 1.er tiempo | 744 | +0.05% | -0.0157 a 0.01447 |
+| tarjetas 2.º tiempo | 744 | +0.22% | -0.02543 a 0.01841 |
+
+Los córners y tarjetas **por mitad** no se predicen mejor que con el promedio de la liga. Esto confirma el experimento 10 (el total tampoco).
+
+**Hándicap de córners** (local − visitante, dos binomiales negativas por equipo) contra el promedio de la liga:
+
+| Línea del local | Mejora | IC 95 % |
+|---|---|---|
+| -2.5 | +11.09% | -0.11046 a -0.04546 |
+| -1.5 | +8.6% | -0.09146 a -0.03201 |
+| -0.5 | +6.52% | -0.07441 a -0.01715 |
+| +0.5 | +5.38% | -0.06221 a -0.00873 |
+| +1.5 | +7.32% | -0.06908 a -0.01754 |
+
+El hándicap de córners **sí es predecible**: depende de qué equipo genera más. Queda en simulación hasta tener precios de Pinnacle para compararlo.
+
+**Reglas de liquidación de tarjetas:** varían según la casa.
+- **Booking points:** amarilla 10, roja 25. La doble amarilla vale 35 (la 2.ª amarilla no cuenta aparte).
+- **Conteo de tarjetas:** en algunas casas la roja vale 2 (máximo 3 por jugador); en otras, como bet365 según guías públicas, amarilla y roja valen 1 cada una y la doble amarilla 2.
+- Hay que revisar las reglas de la casa antes de comparar. El modelo predice tarjetas (amarillas + rojas).
+
+### 15. NBA · equipo, mitades, cuartos y triple-doble — `lab/nba_equipos.py` — ❌ contra Pinnacle
+
+- **Puntos por equipo** (prueba 2026-27: 720 equipo-partido):
+  - M1, promedios propios: +1.13%.
+  - M2, ritmo × eficiencia: +1.0%.
+  - M3, + localía y descanso: +1.07%.
+  - **El modelo de ritmo × eficiencia no supera a los promedios simples.**
+  - Ajustes medidos: localía 1.61 puntos; 2 días seguidos -0.83 propio / +0.86 rival.
+- 1.er cuarto: +0.43% (IC -0.02776 a 0.00155) ❌
+- 1.ª mitad: +1.1% (IC -0.05815 a -0.02004) ✅
+- 2.ª mitad: +0.76% (IC -0.04555 a -0.00714) ✅
+- 4.º cuarto: +0.44% (IC -0.02654 a -0.00043) ❌
+- **Contra Pinnacle:**
+  - Total: log loss 0.7179 contra 0.6913 (291 partidos; peor, IC [0.00068, 0.05129]).
+  - Hándicap: 0.7018 contra 0.6934. La mezcla no mejora.
+- **Triple-doble** (Monte Carlo correlacionado):
+  - Predice 0.549%; tasa real 0.667%.
+  - Asumiendo independencia: 0.276%.
+  - Sólo 10 casos: no se puede validar, pero la independencia lo subestima a la mitad.
+
+### 16. NFL · QB, anotar TD, puntos por equipo y periodos — `lab/nfl_mercados.py` — ❌ contra el cierre
+
+- **Datos:** nflverse stats_player_week 2023-2026 y games.csv, con líneas y momios de cierre reales. Entrenamiento 2023-24; prueba 2025-26.
+
+| Mercado | n | Mejor | Mejora sobre M0 | IC 95 % | ¿Acepta? |
+|---|---|---|---|---|---|
+| QB · intentos de pase | 974 | M2 | +0.26% | -0.07053 a 0.05102 | ❌ |
+| QB · pases completos | 974 | M2 | +0.41% | -0.06096 a 0.03483 | ❌ |
+| QB · yardas de pase | 974 | M1 | -0.29% | -0.00473 a 0.03804 | ❌ |
+| QB · TD de pase | 974 | M2 | +2.11% | -0.05095 a -0.015 | ✅ |
+| QB · intercepciones | 974 | M2 | +4.31% | -0.07292 a -0.02545 | ✅ |
+| Anota TD (RB/WR/TE) | 9,502 | M2 | +11.49% | -0.06281 a -0.04948 | ✅ |
+| Puntos por equipo | 1018 | M3 | +1.29% | -0.06826 a -0.02909 | ✅ |
+
+- **Intentos, completos y yardas de pase:** las etapas y el guion del partido **no superan** al promedio del QB.
+- **TD e intercepciones:** las tasas encogidas sí lo superan.
+- **Anotar TD:** oportunidades × TD esperados del equipo (según el cierre) es el mejor resultado del bloque contra el modelo simple (+11.5 %).
+- **Contra el cierre real** (total, n=509): modelo 0.7263 contra cierre 0.6936. Peor. El hándicap tampoco aporta.
+- **Coeficientes:** EPA del ataque 35.09, localía 2.55, frío -1.31 puntos.
+- **Props en vivo contra Pinnacle** (`pm_preds`, 532 calificadas): Brier 0.2603 del modelo contra 0.2449 de Pinnacle.
+
+### 17. Señales de mercado — `lab/mercado_senales.py` — ❌ no aportan
+
+- **Pregunta:** a 3 h del inicio, ¿el movimiento de Pinnacle desde la apertura, el cambio de línea, el % de boletos, dinero − boletos o el RLM mejoran la predicción sobre el precio de Pinnacle de ese momento?
+
+| Grupo | n | Pinnacle recalibrado | Con señales | IC 95 % | ¿Aporta? |
+|---|---|---|---|---|---|
+| Todos | 1988 | 0.6708 | 0.6731 | -0.00153 a 0.00625 | ❌ |
+| Ganador | 688 | 0.6447 | 0.6435 | -0.00767 a 0.0045 | ❌ |
+| Hándicap | 635 | 0.6783 | 0.6871 | -0.0014 a 0.01954 | ❌ |
+| Total | 665 | 0.6878 | 0.6916 | -0.00725 a 0.01512 | ❌ |
+
+- **¿Predicen el movimiento hasta el cierre?** Sólo una de 20 correlaciones sale distinta de 0: en hándicap, el % de boletos va en contra del lado público (r = −0.11). Con 20 pruebas puede ser azar.
+- **Eficiencia del cierre en fútbol:** con 8,052 partidos, el movimiento apertura → cierre no agrega nada sobre el cierre (IC [-0.00053, 0.00022]).
+- **Nota sobre Confianza v2:** su reconstrucción histórica mostraba «movimiento a favor» con +5.2 pp. Medido bien, contra el precio de ese momento, no se sostiene.
+
+### Motor Monte Carlo y campos por apuesta (en la app)
+
+- **`server/montecarlo.py`:**
+  - Fútbol: matriz exacta de marcadores ajustada al 1X2 de Pinnacle (Dixon-Coles, ρ = -0.05) → marcadores, ambos anotan, goles por equipo, hándicap asiático con push y cuartos de línea.
+  - NBA/NFL: Monte Carlo por lotes de 10,000 hasta un error estándar < 0.25 pp (tope 100,000), centrado en el cierre de Pinnacle.
+  - Desviaciones medidas con datos reales (`lab/montecarlo_params.py`):
+    - NBA: total 17.675, margen 13.654, n=291.
+    - NFL: total 12.98, margen 12.55, n=1079.
+  - Se marca como EXPERIMENTAL. Se congela antes del partido en `sim_preds` y se califica después.
+- **`server/detalle_apuesta.py`**, por apuesta:
+  - Rango de probabilidad ± el error de calibración real de Pinnacle (ECE de la auditoría).
+  - EV en los dos extremos: «robusto» si sigue positivo en el peor caso.
+  - Apertura → actual de Pinnacle y antigüedad del dato.
+  - A favor / en contra, fuentes, estado de validación y «¿Cómo se obtuvo?».
+- **SHAP:** no está instalado y no se pueden instalar paquetes. La importancia de variables se midió con permutación, ablación y regularización.
+
+### Resumen final (experimentos 1-17)
+
+Con todos los datos públicos y gratis disponibles hoy:
+- **Ningún modelo propio le gana al precio sin margen de Pinnacle** en ningún mercado con precio histórico: 1X2, Más/Menos, hándicap asiático, totales y hándicaps de NBA y NFL, props de NBA y NFL.
+- Sí hay modelos mejores que lo simple para mercados sin precio histórico: jugadores de fútbol, hándicap de córners, anotar TD en NFL. Quedan en simulación prospectiva.
+- **El valor de NRNM está en el precio:** comparar cada casa contra Pinnacle sin margen. Es lo único con ganancia en el récord real.
