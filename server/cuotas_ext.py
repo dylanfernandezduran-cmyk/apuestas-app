@@ -39,7 +39,10 @@ PL_PROPS = {
     "nba": {"player_points": ("pts", "ou"), "player_rebounds": ("reb", "ou"), "player_assists": ("ast", "ou"), "player_threes": ("fg3", "ou"),
             "player_steals": ("stl", "ou"), "player_blocks": ("blk", "ou"), "player_turnovers": ("tov", "ou"),
             "player_points_rebounds": ("pr", "ou"), "player_points_assists": ("pa", "ou"), "player_rebounds_assists": ("ar", "ou"),
-            "player_points_rebounds_assists": ("pra", "ou")},
+            "player_points_rebounds_assists": ("pra", "ou"),
+            # intentos: se guardan si PropLine los publica con estos nombres (formato The Odds API); si no, no llega nada
+            "player_threes_attempts": ("fg3a", "ou"), "player_field_goals_attempts": ("fga", "ou"),
+            "player_double_double": ("dd", "yes"), "player_triple_double": ("td3", "yes")},
     "nhl": {"player_goals": ("goals", "yes"), "player_goals_2plus": ("goals2", "yes"), "player_goals_3plus": ("goals3", "yes"),
             "player_shots_on_goal": ("shots", "ou"), "player_points_1plus": ("pts", "yes"), "player_points_2plus": ("pts", "yes2"),
             "player_points_3plus": ("pts", "yes3"), "player_assists": ("ast", "ou"), "player_power_play_points": ("ppp", "ou"),

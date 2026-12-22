@@ -17,7 +17,8 @@ UNITS = {
     "basketball": {"Points": "pts", "Rebounds": "reb", "Assists": "ast", "Threes Made": "fg3", "Pts & Rebs & Asts": "pra"},
     "hockey": {"Shots On Goal": "shots", "Points": "pts", "Goals": "goals", "Assists": "ast"},
     "football": {"Receiving Yards": "rec_yds", "Receptions": "rec", "Touchdowns": "td", "Rushing Yards": "rush_yds", "Rush Attempts": "rush_att",
-                 "Passing Yards": "pass_yds", "Pass Attempts": "pass_att", "Touchdown Passes": "pass_td", "Pass Completions": "pass_cmp", "Interceptions": "int"},
+                 "Passing Yards": "pass_yds", "Pass Attempts": "pass_att", "Touchdown Passes": "pass_td", "Pass Completions": "pass_cmp", "Interceptions": "int",
+                 "Longest Reception": "long_rec", "Longest Rush": "long_rush", "Longest Pass Completion": "long_pass", "Tackles + Assists": "tackles"},
 }
 EV_MIN = 0.03            # props: más ruido que los mercados principales -> umbral más alto
 PRICE_MIN, PRICE_MAX = -200, 150

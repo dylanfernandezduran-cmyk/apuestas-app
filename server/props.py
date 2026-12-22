@@ -29,6 +29,10 @@ STATS = {
         "pr": ("Pts + Reb", ["points", "totalRebounds"]), "pa": ("Pts + Ast", ["points", "assists"]), "ar": ("Ast + Reb", ["assists", "totalRebounds"]),
         "pra": ("Pts + Reb + Ast", ["points", "totalRebounds", "assists"]), "sb": ("Robos + Bloqueos", ["steals", "blocks"]),
         "tov": ("Pérdidas", ["turnovers"]),
+        # intentos (la columna de ESPN es «hechos-intentos»: se toma el segundo número)
+        "fg3a": ("Triples intentados", lambda g: _att(g, "threePointFieldGoalsMade-threePointFieldGoalsAttempted")),
+        "fga": ("Tiros de campo intentados", lambda g: _att(g, "fieldGoalsMade-fieldGoalsAttempted")),
+        "dd": ("Doble-doble", lambda g: _dd(g, 2)), "td3": ("Triple-doble", lambda g: _dd(g, 3)),
     },
     "football": {
         "pass_yds": ("Yardas de pase", ["passingYards"]), "pass_cmp": ("Pases completos", ["completions"]), "pass_att": ("Pases intentados", ["passingAttempts"]),
@@ -37,6 +41,9 @@ STATS = {
         "rec_yds": ("Yardas por recepción", ["receivingYards"]), "rec": ("Recepciones", ["receptions"]),
         "rush_rec_yds": ("Yardas tierra + recepción", ["rushingYards", "receivingYards"]), "pass_rush_yds": ("Yardas pase + tierra", ["passingYards", "rushingYards"]),
         "td": ("TD (cualquier momento)", ["rushingTouchdowns", "receivingTouchdowns"]), "td2": ("2+ TD", ["rushingTouchdowns", "receivingTouchdowns"]),
+        # experimental (exp. 18): en la app sólo el modelo genérico; el del laboratorio necesita jugada por jugada
+        "tackles": ("Tackles (solos + asistidos)", ["totalTackles"]), "long_rec": ("Recepción más larga", ["longReception"]),
+        "long_rush": ("Carrera más larga", ["longRushing"]), "long_pass": ("Pase completo más largo", ["longPassing"]),
     },
     "hockey": {
         "goals": ("Gol (cualquier momento)", ["goals"]), "goals2": ("2+ goles", ["goals"]), "goals3": ("3+ goles", ["goals"]), "ast": ("Asistencias", ["assists"]),
@@ -60,7 +67,7 @@ STATS = {
 }
 
 # nombre de tipo de prop de ESPN/DraftKings (normalizado) -> (clave, clase, línea fija)   clase: ou = más/menos con 2 precios · ms = «N+» (sólo Más) · yes = sí/no (sólo Sí)
-_BB = {"points": "pts", "rebounds": "reb", "assists": "ast", "3-point field goals": "fg3", "steals": "stl", "blocks": "blk", "points and rebounds": "pr", "points and assists": "pa",
+_BB = {"three point field goals attempted": "fg3a", "field goals attempted": "fga", "points": "pts", "rebounds": "reb", "assists": "ast", "3-point field goals": "fg3", "steals": "stl", "blocks": "blk", "points and rebounds": "pr", "points and assists": "pa",
        "assists and rebounds": "ar", "points, rebounds, and assists": "pra", "steals and blocks": "sb", "turnovers": "tov"}
 _BBM = {"points": "pts", "rebounds": "reb", "assists": "ast", "3-point field goals": "fg3", "steals": "stl", "blocks": "blk", "points + rebounds": "pr", "points + assists": "pa",
         "assists + rebounds": "ar", "points + assists + rebounds": "pra", "points + rebounds + assists": "pra", "steals + blocks": "sb",
@@ -73,7 +80,8 @@ TYPES = {
         "total carries": ("rush_att", "ou", None), "total receiving yards": ("rec_yds", "ou", None), "total receptions": ("rec", "ou", None),
         "total rushing plus receiving yards": ("rush_rec_yds", "ou", None), "total passing plus rushing yards": ("pass_rush_yds", "ou", None),
         "passing yards milestones": ("pass_yds", "ms", None), "rushing yards milestones": ("rush_yds", "ms", None), "receiving yards milestones": ("rec_yds", "ms", None),
-        "receptions milestones": ("rec", "ms", None), "anytime touchdown scorer": ("td", "yes", .5), "player to score 2 or more touchdowns": ("td2", "yes", 1.5),
+        "receptions milestones": ("rec", "ms", None), "total tackles and assists": ("tackles", "ou", None), "longest reception": ("long_rec", "ou", None),
+        "longest rush": ("long_rush", "ou", None), "longest pass completion": ("long_pass", "ou", None), "anytime touchdown scorer": ("td", "yes", .5), "player to score 2 or more touchdowns": ("td2", "yes", 1.5),
     },
     "hockey": {
         "anytime goalscorer": ("goals", "yes", .5), "to score 2+ goals": ("goals2", "yes", 1.5), "to score 3+ goals": ("goals3", "yes", 2.5),
@@ -286,6 +294,18 @@ async def gamelog(league, aid, need=20):
         cur.sort(key=lambda g: g["date"] or "", reverse=True)
     return cur
 
+def _dd(g, n):
+    """1 si tuvo ≥ 10 en al menos `n` de puntos, rebotes, asistencias, robos y bloqueos; None si falta alguna columna."""
+    v = [g(c) for c in ("points", "totalRebounds", "assists", "steals", "blocks")]
+    if any(x is None for x in v): return None
+    return 1.0 if sum(1 for x in v if x >= 10) >= n else 0.0
+
+
+def _att(g, col):
+    """Intentos desde la columna «hechos-intentos» de ESPN (g = lector de columnas de stat_value)."""
+    return getattr(g, "_raw_att", lambda c: None)(col)
+
+
 def stat_value(family, key, s):
     """Valor de la estadística `key` en un juego (dict de columnas de ESPN) o None si no hay datos reales de esa columna."""
     spec = STATS[family].get(key)
@@ -295,6 +315,11 @@ def stat_value(family, key, s):
         if v is None or v in ("-", ""): return None
         if isinstance(v, str) and re.fullmatch(r"\d+-\d+", v): return float(v.split("-")[0])        # «7-14» (hechos-intentos): se toma los hechos
         return _f(v)
+    def att(name):
+        v = s.get(name)
+        if isinstance(v, str) and re.fullmatch(r"\d+-\d+", v): return float(v.split("-")[1])
+        return None
+    g._raw_att = att
     cols = spec[1]
     if callable(cols): return cols(g)
     vals = [g(c) for c in cols]
