@@ -161,7 +161,7 @@ async function viewInicio(){
   const fm=agoMin(built), srcs=(esc&&esc.fuentes)||[], stale=srcs.filter(f=>f.hace_min!=null&&f.hace_min>180).length;
   const unread=document.querySelector('.v4hb[data-bell] .pz-badge');
   app.innerHTML=`<div class="ds-page ds-fade">
-    <div class="hx-top"><div><div class="hx-brand"><svg class="hx-logo" viewBox="0 0 512 512" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M256 58 L452 436 H60 Z" stroke="currentColor" stroke-width="32"/><text x="256" y="322" fill="#FFFFFF" stroke="none" text-anchor="middle" dominant-baseline="central" font-size="185" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">👁️</text></svg><span>NRNM<i>.</i></span></div><div class="hx-tag">Inteligencia deportiva</div></div>
+    <div class="hx-top"><div><div class="hx-brand"><img class="hx-logo" src="/static/brand/nrnm_ojo/logo-256.png?v=1" alt="" width="40" height="40"><span>NRNM<i>.</i></span></div><div class="hx-tag">Inteligencia deportiva</div></div>
       <div class="hx-btns"><a class="hx-btn" href="#/deportes" aria-label="Buscar">${ic('search')}</a><a class="hx-btn" href="#/avisos" aria-label="Avisos">${ic('bell')}${unread?'<i class="dot"></i>':''}</a></div></div>
     <p class="hx-date">${E(fecha)}</p><h1 class="hx-title">Resumen del día</h1>
     ${perf}${stats}
