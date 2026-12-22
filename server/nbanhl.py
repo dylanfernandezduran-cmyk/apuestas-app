@@ -50,6 +50,24 @@ def dec_am(d):
 
 # ------------------------------------------------------------------ almacenamiento (sólo cambios)
 _last = {}
+_seeded = set()
+
+
+def _seed(league, eid, src):
+    """Carga la última cuota guardada de cada clave de este partido. Cada corrida de GitHub Actions es un proceso nuevo:
+    sin esto, el «sólo lo que cambió» se olvidaba y se volvía a guardar todo cada 15 min (la base pasó de 100 MB, 21-dic)."""
+    k0 = (league, str(eid), src)
+    if k0 in _seeded: return
+    _seeded.add(k0)
+    try:
+        with history._lock:
+            c = _c()
+            if c is None: return
+            rows = c.execute("SELECT book, pkey, key, side, line, price FROM prop_odds WHERE league=? AND eid=? AND src=? ORDER BY ts", k0).fetchall()
+    except Exception:
+        return
+    for book, pk, key, side, line, price in rows:
+        if line is not None and price is not None: _last[(league, str(eid), src, book, pk, key, side, float(line))] = int(price)
 
 
 def _c():
@@ -64,6 +82,7 @@ def _c():
 def store(league, eid, src, rows, ts=None):
     """rows: [dict(book, player, aid, key, side, line, price)] (price americano). Inserta sólo lo que cambió. -> nº de filas nuevas."""
     ts = int(ts or time.time())
+    _seed(league, eid, src)
     ins = []
     for r in rows:
         if r.get("price") is None or r.get("line") is None: continue

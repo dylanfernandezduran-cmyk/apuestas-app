@@ -1201,3 +1201,32 @@ function gxResumen(d){
     ${card('🚫','Evitar',av,'neg')}
     ${dql}</div>`;
 }
+
+// =================== Laboratorio: estado de validación por mercado ===================
+async function viewLaboratorio(){
+  $app.innerHTML=`<div class="pz gx"><div class="gx-aura"></div>
+    <div class="gx-hero"><span class="gx-kicker">Modelos por mercado</span><h1 class="gx-title">Labora<em>torio</em></h1>
+      <p class="gx-sub">Qué se probó, con qué datos y si pasó. Sin datos inventados.</p></div>
+    <div id="gxb"><div class="gx-card gx-skel">Cargando…</div></div></div>`;
+  const b=await v4get('/api/laboratorio',600000).catch(()=>null); if(!location.hash.startsWith('#/laboratorio')) return;
+  const el=document.getElementById('gxb'); if(!b||!(b.filas||[]).length){ el.innerHTML='<div class="gx-card gx-empty"><b>Sin resultados publicados</b></div>'; return; }
+  const ST={valida:['g','✓ Le gana al mercado'],simulacion:['a','🧪 En simulación'],contexto:['b','ⓘ Solo contexto'],no:['r','✕ No pasa']};
+  const row=r=>{ const s=ST[r.estado]||ST.no;
+    return `<div class="gx-card gx-lab ${s[0]}"><div class="gx-lh"><b>${esc(r.market.replace(/^[^·]+· /,''))}</b><span class="gx-ls ${s[0]}">${s[1]}</span></div>
+      <div class="gx-lg">
+        <div><small>Vs. modelo simple</small><b class="m ${r.ok_m0?'pos':r.ok_m0===false?'neg':''}">${r.mejora==null?'—':(r.mejora>0?'+':'')+r.mejora+'%'}</b><span>${r.ic?`IC ${r.ic[0]} a ${r.ic[1]}`:''}</span></div>
+        <div><small>Vs. mercado</small><b class="m ${r.con_precio?(r.ok_mkt?'pos':'neg'):'mut'}">${r.con_precio?(r.ok_mkt?'gana':'pierde'):'sin precio'}</b><span>${r.mercado!=null?`log loss ${r.modelo} vs ${r.mercado}`:''}</span></div>
+        <div><small>Muestra</small><b class="m">${(r.n||0).toLocaleString('es-MX')}</b><span>${esc(r.model||'—')}</span></div></div></div>`; };
+  const by=k=>b.filas.filter(r=>r.sport===k).map(row).join('');
+  const cnt=k=>b.filas.filter(r=>r.estado===k).length;
+  const nm=(b.nba_mercado||[]).map(x=>`<div class="gx-card gx-lab r"><div class="gx-lh"><b>NBA props vs ${esc(x.casa)}</b><span class="gx-ls r">✕ Pierde</span></div>
+      <div class="gx-lg"><div><small>Props</small><b class="m">${x.n}</b></div><div><small>Log loss</small><b class="m neg">${x.logloss_modelo}</b><span>casa ${x.logloss_mercado}</span></div>
+      <div><small>ROI simulado</small><b class="m neg">${x.roi_pct}%</b><span>${x.ic95_roi?`IC ${x.ic95_roi[0]} a ${x.ic95_roi[1]}`:''}</span></div></div></div>`).join('');
+  el.innerHTML=`<section class="gx-kpis"><div class="gx-card gx-kpi g"><small>Le gana al mercado</small><b>${cnt('valida')}</b><span>mercados</span></div>
+      <div class="gx-card gx-kpi a"><small>En simulación</small><b>${cnt('simulacion')}</b><span>sin precio: se mide en vivo</span></div>
+      <div class="gx-card gx-kpi b"><small>Solo contexto</small><b>${cnt('contexto')}</b><span>pierden vs mercado</span></div></section>
+    <section class="gx-card gx-verdict wait"><span class="gx-ring" style="--v:${Math.round(100*cnt('valida')/b.filas.length)||4};--c:#ffd60a"><b>${cnt('valida')}</b></span>
+      <div><small>Conclusión</small><b>El valor está en el precio</b><span>${esc(b.conclusion)}</span></div></section>
+    ${gxTopics('lab',[['fut','⚽ Fútbol',by('futbol')],['nba','🏀 NBA',by('nba')+nm],['crit','📏 Criterios',`<div class="gx-card gx-help"><div><b style="color:#5ac8fa">Regla</b><span>${esc(b.criterios)}</span></div>
+      <div><b style="color:#30d158">Fuente</b><span>${esc(b.fuente)}</span></div></div>`]],'fut')}`;
+}

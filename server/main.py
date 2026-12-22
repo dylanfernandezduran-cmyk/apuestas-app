@@ -494,6 +494,12 @@ async def nbanhl_view(league: str, eid: str):
     if league not in NH.LEAGUES: raise HTTPException(404, "Sólo NBA y NHL")
     return await NH.view(league, eid)
 
+@app.get("/api/laboratorio")
+async def laboratorio():
+    """Estado de validación de los modelos por mercado (resumen de lab/resultados)."""
+    from . import laboratorio as LB
+    return LB.summary()
+
 @app.get("/api/precios")
 async def precios():
     """Price shopping: precio justo de Pinnacle, cuota y EV por casa, mejor cuota, mínimo con valor y movimiento en contra; estado de picks pendientes."""
