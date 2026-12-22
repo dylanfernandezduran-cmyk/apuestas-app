@@ -13,7 +13,7 @@
 | #76 | Escáner, NRNM Live (doc) | Abierto (después de #75) |
 | #77 | Esta ronda (abajo) | Abierto (después de #76) |
 
-Pruebas: `.github/workflows/pruebas.yml` corre la suite completa con dependencias reales en cada push. Rama `fase14-ejecucion`: 436 pasan en GitHub Actions; localmente 382 + 2 saltadas (httpx sin MockTransport en este entorno, corren en Actions).
+Pruebas: `.github/workflows/pruebas.yml` corre la suite completa con dependencias reales en cada push. Rama `fase14-ejecucion`: 439 pasan en GitHub Actions (4 saltadas); localmente 382 + 2 saltadas (httpx sin MockTransport en este entorno, corren en Actions).
 
 ## Hecho en esta ronda (#77)
 - Pruebas automáticas en Actions; prueba vieja del detalle (fallaba en main desde #65) al día; las de `httpx.MockTransport` corren con el httpx real.
