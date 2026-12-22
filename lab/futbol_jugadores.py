@@ -30,7 +30,7 @@ from futbol_mercados import boot, fit  # noqa: E402
 DIR = os.environ.get("FUT_DIR", "/tmp/fut")
 OUT = os.path.join(os.path.dirname(__file__), "resultados", "futbol_jugadores.json")
 TEST_FROM = "2026-07-01"
-STATS = {"shots": "remates", "sot": "remates a puerta", "fc": "faltas cometidas", "saves": "atajadas (porteros)"}
+STATS = {"shots": "remates", "sot": "remates a puerta", "fc": "faltas cometidas", "fs": "faltas recibidas", "saves": "atajadas (porteros)"}
 EVENTS = {"goal": "anota (goleador)", "assist": "asistencia", "card": "tarjeta"}
 
 
@@ -87,7 +87,7 @@ def players():
     # tasa de la posición en la liga a la fecha (sin el futuro): acumulado por (liga, grupo de posición) hasta el día anterior
     day = p.groupby(["lg", "pg", "date"])[["mins", "shots", "sot", "goals", "ast", "fc", "fs", "yc", "rc", "saves", "faced", "goal", "assist", "card"]].sum().reset_index()
     day = day.sort_values("date")
-    for c in ["shots", "sot", "goals", "ast", "fc", "saves", "goal", "assist", "card"]:
+    for c in ["shots", "sot", "goals", "ast", "fc", "fs", "saves", "goal", "assist", "card"]:
         num = day.groupby(["lg", "pg"])[c].transform(lambda s: s.shift(1).cumsum()); den = day.groupby(["lg", "pg"])["mins"].transform(lambda s: s.shift(1).cumsum())
         day[f"pos90_{c}"] = num / den * 90
     p = p.merge(day[["lg", "pg", "date"] + [c for c in day.columns if c.startswith("pos90_")]], on=["lg", "pg", "date"], how="left")
@@ -106,14 +106,14 @@ def players():
 def player_rates(p, hl, k):
     out = {}
     w = p["cm"] / (p["cm"] + k)
-    for c in ["shots", "sot", "goals", "ast", "fc", "saves", "goal", "assist", "card"]:
+    for c in ["shots", "sot", "goals", "ast", "fc", "fs", "saves", "goal", "assist", "card"]:
         num = gewm(p, c, hl); den = gewm(p, "mins", hl).clip(lower=1)
         r90 = num / den * 90; pos = p[f"pos90_{c}"].fillna(p[f"pos90_{c}"].mean())
         out[c] = (w * r90.fillna(pos) + (1 - w) * pos)
     return out
 
 
-OPPF = {"shots": "shots", "sot": "sot", "fc": "fs", "goal": "sot", "assist": "sot", "card": "fs", "saves": "sot"}
+OPPF = {"shots": "shots", "sot": "sot", "fc": "fs", "fs": "fc", "goal": "sot", "assist": "sot", "card": "fs", "saves": "sot"}
 
 
 def run_players():
@@ -173,7 +173,8 @@ def run_players():
                                           d=(p.pg == "DEF").astype(int), m=(p.pg == "MED").astype(int))).fillna(0)
                 lr = LogisticRegression(C=1.0, max_iter=500).fit(feats[trr], p.loc[trr, "card"])
                 pr["M5"] = lr.predict_proba(feats[rows])[:, 1]
-                o["logistica_coef"] = {f: round(float(v), 3) for f, v in zip(feats.columns, lr.coef_[0])}
+                o["logistica_coef"] = {f: round(float(v), 5) for f, v in zip(feats.columns, lr.coef_[0])}
+                o["logistica_intercepto"] = round(float(lr.intercept_[0]), 5)
             base = bll(pr["M0"], y)
             for nm, q in pr.items():
                 v = bll(q, y); d = v - base; lo, hi = boot(d)

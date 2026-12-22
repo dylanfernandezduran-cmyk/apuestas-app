@@ -577,6 +577,15 @@ async def _analyze(league, eid):
             out["reporte"] = rep
         except Exception:
             out["reporte"] = None
+        try:   # fútbol: modelos especializados por jugador (lab exp. 14), sólo partidos de las próximas 48 h
+            g0 = out.get("game") or {}
+            if LEAGUES[league]["family"] == "soccer":
+                st0 = parse_dt(g0.get("date"))
+                if st0 and 0 < st0.timestamp() - time.time() < 48 * 3600:
+                    from . import futbol_jugadores as FJ
+                    out["fut_jugadores"] = FJ.match(league, eid, g0["home"]["id"], g0["away"]["id"], int(st0.timestamp()))
+        except Exception:
+            out["fut_jugadores"] = None
         try:   # Monte Carlo experimental: mercados derivados del precio de Pinnacle; se congela antes del inicio (no es pick)
             from . import montecarlo as MC
             out["sim"] = MC.for_game(out)

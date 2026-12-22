@@ -188,7 +188,7 @@ async def board(now=None):
                 d = dk.get((aid, pin["key"]))
                 if not d: continue
                 flag, why = player_flag(sidx, pin["player"])
-                model = await PM.model_for(league, aid, pin["key"], d["line"], mins.get(norm_name(pin["player"])))
+                model = await PM.model_for(league, aid, pin["key"], d["line"], mins.get(norm_name(pin["player"])), eid=g["id"])
                 best = evaluate(pin, d, model, flag)
                 if not best: continue
                 t = team_of.get(aid) or {}

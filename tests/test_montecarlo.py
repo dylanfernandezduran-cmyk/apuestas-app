@@ -45,7 +45,7 @@ def test_us_converges_and_centers_on_line():
 def test_freeze_only_before_start(tmp_path, monkeypatch):
     db = tmp_path / "m.db"
     monkeypatch.setattr(history, "_open", lambda: sqlite3.connect(db))
-    fut = _soccer(); assert MC.log(fut, MC.soccer(fut)) == 5
+    fut = _soccer(); assert MC.log(fut, MC.soccer(fut)) == 9      # btts, portería a cero ×2, 2.º tiempo ×2, goles por equipo ×4
     past = _soccer(start=time.time() - 600); past["game"]["id"] = "2"
     assert MC.log(past, MC.soccer(past)) == 0
 

@@ -462,6 +462,7 @@ if(typeof detailSections==='function' && !window.__pzDS){
       nh?['nh',d.game.league==='nba'?'🏀 NBA':'🏒 NHL','<div id="pznh"></div>'+none]:null,
       ['clave','🔑 Claves', info||none],
       d.sim?['sim','🎲 Simulación', gxSim(d.sim)]:null,
+      d.fut_jugadores?['fj','👟 Jugadores (modelo)', gxFutJug(d.fut_jugadores)]:null,
       ['mas','📚 Más análisis', window.__pzDS(d)]],'res'); };
 }
 // ---------- Reporte NRNM: motor de decisión (precio vs Pinnacle + filtros probados + historial real) -> APOSTAR / ESPERAR / PASS
@@ -1250,13 +1251,38 @@ function gxSim(s){
         <div class="gx-rt"><div><small>Local</small><b class="m" style="font-size:12px">${s.lambdas.local} esp.</b></div>${pct(s.goles_local)}</div>
         <div class="gx-rt"><div><small>Visitante</small><b class="m" style="font-size:12px">${s.lambdas.visitante} esp.</b></div>${pct(s.goles_visitante)}</div></section>
       <section class="gx-card gx-rs"><h4><span>⚖️</span>Hándicap asiático del local</h4><div class="gx-ol">${s.handicap.map(h=>`<div class="gx-or"><i></i><div><b class="m">${h.linea>0?'+':''}${h.linea}</b><small>gana ${h.gana}% · devuelve ${h.devuelve}% · pierde ${h.pierde}%</small></div><span></span><em class="gx-ev">${am(h.justa)}</em></div>`).join('')}</div></section>
-      ${s.chequeo&&s.chequeo.mas_2_5_pinnacle!=null?`<div class="gx-dq"><span>Chequeo: Más 2.5</span><b>${s.chequeo.mas_2_5_modelo}% simulación vs ${s.chequeo.mas_2_5_pinnacle}% Pinnacle</b></div>`:''}</div>`;
+      ${s.handicap_europeo?`<section class="gx-card gx-rs"><h4><span>🇪🇺</span>Hándicap europeo (3 vías)</h4><div class="gx-ol">${s.handicap_europeo.map(h=>`<div class="gx-or"><i></i><div><b class="m">Local ${h.linea>0?'+':''}${h.linea}</b><small>local ${h.local}% · empate ${h.empate}% · visitante ${h.visitante}%</small></div><span></span><em class="gx-ev">${am(pzFairPct(h.local))}</em></div>`).join('')}</div></section>`:''}
+      ${s.porteria_cero?`<section class="gx-card gx-rs"><h4><span>🧤</span>Portería a cero</h4><div class="gx-rt"><div><small>Local sin recibir gol</small><b class="m">${s.porteria_cero.local}%</b></div><div><small>Visitante sin recibir gol</small><b class="m">${s.porteria_cero.visitante}%</b></div></div></section>`:''}
+      ${s.mitades?gxHalves(s.mitades):''}
+      ${s.chequeo&&s.chequeo.mas_2_5_pinnacle!=null?`<div class="gx-dq"><span>Chequeo: Más 2.5</span><b>${s.chequeo.mas_2_5_modelo}% simulación vs ${s.chequeo.mas_2_5_pinnacle}% Pinnacle</b></div>`:''}
+      <p class="gx-hint">Todo lo de esta pestaña sale del precio de Pinnacle: no es una predicción propia de NRNM ni evidencia de capacidad predictiva.</p></div>`;
   }
   return `<div class="gx gx-res">${head}<section class="gx-card gx-rs"><h4><span>🏀</span>Mercados derivados</h4><div class="gx-ol">
     ${s.mercados.map(m=>`<div class="gx-or"><i></i><div><b>${esc(m.nombre)}</b><small>${esc(m.linea)}</small></div><span class="m">${m.p}%</span><em class="gx-ev">${am(m.justa)}</em></div>`).join('')}</div></section>
     <div class="gx-dq"><span>Parámetros medidos</span><b>desv. total ${s.parametros.sd_total} · margen ${s.parametros.sd_margen} · n=${s.parametros.muestra}</b></div></div>`;
 }
 
+function pzFairPct(p){ if(p==null||p<=0||p>=100) return null; const d=100/p; return d>=2?Math.round((d-1)*100):Math.round(-100/(d-1)); }
+function gxHalves(m){
+  const half=(t,h)=>`<div class="gx-rt"><div><small>${t}</small><b class="m" style="font-size:12px">L ${h.local}% · E ${h.empate}% · V ${h.visitante}%</b></div>${Object.entries(h.total).map(([k,v])=>`<div><small>${esc(k)}</small><b class="m">${v}%</b></div>`).join('')}</div>`;
+  return `<section class="gx-card gx-rs"><h4><span>⏱️</span>Por mitades</h4>${half('1.er tiempo',m.primer_tiempo)}${half('2.º tiempo',m.segundo_tiempo)}
+    <p class="gx-hint">${m.partidos_medidos?`Reparto de goles medido en ${m.partidos_medidos} partidos (${Math.round(m.reparto_1er_tiempo*100)}% en el 1.er tiempo).`:'Reparto de goles por defecto (45% en el 1.er tiempo) mientras se juntan 200 partidos.'} ${esc(m.nota)}</p></section>`;
+}
+// Fútbol: proyección por jugador con los modelos especializados (laboratorio, exp. 14). Experimental: no hay precios con qué validarla aún.
+function gxFutJug(f){
+  if(!f||!f.equipos) return '';
+  const pc=v=>v==null?'—':Math.round(v*100)+'%';
+  const team=(nm,t)=>{ if(!t||!(t.jugadores||[]).length) return `<section class="gx-card gx-rs"><h4>${esc(nm)}</h4><p class="gx-hint">Sin historial suficiente (se necesitan 3 partidos previos por jugador).</p></section>`;
+    const rows=t.jugadores.map(p=>{ const s=p.stats||{}; const v=k=>s[k]?s[k].mu.toFixed(2):'—';
+      return `<tr><td>${esc(p.name||'')}<small class="m"> ${esc(p.posicion)} · ${p.minutos_proyectados}'</small></td><td class="m">${v('shots')}</td><td class="m">${v('sot')}</td><td class="m">${v('fc')}</td><td class="m">${v('fs')}</td><td class="m">${p.posicion==='POR'?v('saves'):pc(p.p_gol&&p.p_gol.p)}</td><td class="m">${pc(p.p_tarjeta&&p.p_tarjeta.p)}</td></tr>`; }).join('');
+    const tt=t.totales||{};
+    return `<section class="gx-card gx-rs"><h4>${esc(nm)} <span class="gx-chip">${t.alineacion_confirmada?'alineación confirmada':'sin alineación confirmada'}</span></h4>
+      <div style="overflow-x:auto"><table class="gx-tbl"><thead><tr><th>Jugador</th><th>Rem.</th><th>A puerta</th><th>Faltas</th><th>Recibe</th><th>Gol / Ataj.</th><th>Tarjeta</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="gx-hint">Equipo (suma de jugadores, experimental): ${tt.shots??'—'} remates · ${tt.sot??'—'} a puerta · ${tt.fc??'—'} faltas.</p></section>`; };
+  return `<div class="gx gx-res"><section class="gx-card gx-rs"><div class="gx-vh"><span class="gx-vb" style="color:#e0b3ff">🧪 EN SIMULACIÓN</span><span class="gx-chip">${esc(f.version)}</span></div>
+    <p class="gx-hint" style="margin:10px 0 0">Promedios esperados por jugador con los modelos que mejoraron al modelo simple en el laboratorio (remates +7%, a puerta +4%, faltas +3%, faltas recibidas +5%, goleador +2%, tarjeta +1.5%). Asistencias no tiene modelo validado. Ninguno se ha comparado todavía contra precios: no son picks.</p></section>
+    ${team('Local',f.equipos.home)}${team('Visitante',f.equipos.away)}</div>`;
+}
 // campos por apuesta (secciones 8 y 14): intervalo, EV en los extremos, apertura → actual, a favor / en contra, fuentes, cómo
 function gxDet(t){
   const iv=t.intervalo, ev=t.ev_rango, pn=t.pinnacle;
