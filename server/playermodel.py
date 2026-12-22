@@ -80,6 +80,9 @@ def _nb_cdf(k, mu, var):
 def p_over(proj, line):
     """Probabilidad de que el valor supere `line` (líneas x.5; si es entera, el empate se reparte fuera)."""
     if not proj: return None
+    if proj.get("kind") == "especializado":       # fútbol: binomial negativa del modelo especializado (o Poisson equivalente)
+        from .futbol_jugadores import nb_sf
+        return nb_sf(line, proj["mu"], proj.get("r")) if proj.get("mu") else None
     mu, sd = proj["mu"], proj["sd"]
     if proj["kind"] == "count":
         var = max(mu * 1.05, sd * sd)
@@ -93,8 +96,11 @@ def p_over(proj, line):
     return 0.5 * math.erfc(z / math.sqrt(2))
 
 
-async def model_for(league, aid, key, line, minutes_proj=None):
+async def model_for(league, aid, key, line, minutes_proj=None, eid=None):
     fam = LEAGUES[league]["family"]
+    if fam == "soccer" and eid is not None and line is not None:
+        sp = await soccer_specialized(league, eid, aid, key, line)
+        if sp: return sp
     try:
         games = await P.gamelog(league, aid)
     except Exception:
@@ -106,3 +112,39 @@ async def model_for(league, aid, key, line, minutes_proj=None):
     vals = [P.stat_value(fam, key, g["s"]) for g in (games or [])[:10]]
     pr["hit10"] = P.hit_stats(vals, line, "over", 10)
     return pr
+
+
+async def soccer_specialized(league, eid, aid, key, line):
+    """Fútbol: modelo especializado del laboratorio (server/futbol_jugadores.py) cuando existe para esa estadística y el
+    jugador tiene historial. Sustituye al genérico (promedio de 10/20). Queda registrado antes del partido (fj_preds)."""
+    from . import futbol_jugadores as FJ
+    from . import data
+    if key not in FJ.PROP_KEY: return None
+    try:
+        games = await data.list_games(league)
+        if isinstance(games, tuple): games = games[0]
+        g = next((x for x in games or [] if str(x.get("id")) == str(eid)), None)
+        if not g: return None
+        st = data.parse_dt(g.get("date"))
+        st_ts = int(st.timestamp()) if st else None
+        H = FJ._history(aid, st_ts or 2 ** 31)
+        if not H: return None
+        tid = H[-1][11]
+        side = "home" if str(tid) == str(g["home"]["id"]) else "away" if str(tid) == str(g["away"]["id"]) else None
+        if side is None: return None
+        opp = g["away"]["id"] if side == "home" else g["home"]["id"]
+        lu = FJ._lineup(league, eid, tid)
+        starter = (str(aid) in lu) if lu is not None else None
+        pr = FJ.project_player(aid, opp, side == "home", st_ts, starter=starter)
+        r = FJ.prob(pr, key, line)
+        if not r: return None
+        try: FJ.log(league, eid, st_ts, aid, None, key, line, r)
+        except Exception: pass
+        import math as _m
+        mu = r.get("mu") if r.get("mu") is not None else (-_m.log(max(1e-9, 1 - r["p_over"])) if line < 1 else None)
+        return dict(mu=mu, r=(pr["stats"].get(FJ.PROP_KEY[key], {}).get("r") if r.get("mu") is not None else None), sd=None, p_over=r["p_over"], n=pr["apariciones"], kind="especializado", modelo=r["modelo"], validado=r["validado"],
+                    alineacion=pr["alineacion"], minutos=pr["minutos_proyectados"], version=FJ.VERSION,
+                    note=(f"Modelo especializado {r['modelo']} (laboratorio, exp. 14)" + (" con alineación confirmada" if pr["alineacion"] is not None else "")
+                          + ("" if r["validado"] else " · EXPERIMENTAL: no superó al modelo simple") + ". En simulación: aún sin validar contra precios."))
+    except Exception:
+        return None

@@ -34,6 +34,12 @@ async def main_():
         print("mantenimiento:", mantenimiento.run())
     except Exception as e:
         print("mantenimiento falló:", e)
+    try:   # historial de fútbol por jugador (ESPN) para los modelos especializados; incremental, con tope de tiempo
+        from server import futbol_datos, futbol_jugadores
+        print("fútbol (historial):", futbol_datos.ingest(max_new=400, budget_s=150))
+        print("fútbol (calificar modelos de jugador):", futbol_jugadores.grade())
+    except Exception as e:
+        print("fútbol (historial) falló:", e)
     cache_file = os.environ.get("APUESTAS_HTTP_CACHE") or os.path.join(os.path.dirname(os.environ.get("APUESTAS_DB") or ""), "http-cache.json")
     if cache_file and os.path.isfile(cache_file):
         n = HTTPCACHE.load_store(cache_file)

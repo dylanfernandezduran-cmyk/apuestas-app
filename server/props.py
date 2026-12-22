@@ -522,7 +522,7 @@ async def lectura(league, eid, aid, key, info, log, vals, line, prop):
     # modelo por jugador y mercado (DraftKings sin margen)
     try:
         from . import playermodel as PM
-        mdl = await PM.model_for(league, aid, key, line) if line is not None else None
+        mdl = await PM.model_for(league, aid, key, line, eid=eid) if line is not None else None
     except Exception:
         mdl = None
     if mdl: out["model"] = dict(mu=mdl.get("mu"), p_over=mdl.get("p_over"))

@@ -1,0 +1,8 @@
+{
+ "que_es": "Comprobación de que la versión de la app (server/futbol_jugadores.py, Python puro) reproduce el laboratorio (lab/futbol_jugadores.py) con los mismos datos (ESPN, 77,625 jugador-partido).",
+ "muestra": "2,500 jugador-partido al azar de la temporada de prueba (desde 2026-07-01), 2,159 con ≥ 3 apariciones previas; cada predicción sólo con partidos anteriores",
+ "comparacion": "log-loss del modelo especializado contra la tasa de su posición × minutos (modelo simple)",
+ "mejora_pct_app": {"remates": 6.34, "remates_a_puerta": 4.48, "faltas_cometidas": 2.87, "faltas_recibidas": 5.60, "goleador": 2.42, "tarjeta": 1.71},
+ "mejora_pct_laboratorio": {"remates": 7.33, "remates_a_puerta": 4.23, "faltas_cometidas": 2.76, "faltas_recibidas": 5.41, "goleador": 2.15, "tarjeta": 1.50},
+ "nota": "La diferencia en remates sale de que el modelo simple del laboratorio usa la tasa de la posición por liga y la app la de todas las ligas guardadas. Nada de esto es contra precios: siguen en simulación."
+}

@@ -172,6 +172,57 @@
    "nombre": "faltas cometidas",
    "elegido_sin_alineacion": "M1"
   },
+  "fs": {
+   "n": 19909,
+   "gamma_rival": 0,
+   "modelos": {
+    "M0": {
+     "nll": 1.2092,
+     "mejora_pct": -0.0,
+     "ic95": [
+      0.0,
+      0.0
+     ],
+     "mae": 0.781
+    },
+    "M1": {
+     "nll": 1.1437,
+     "mejora_pct": 5.41,
+     "ic95": [
+      -0.07102,
+      -0.0598
+     ],
+     "mae": 0.738,
+     "bh_pasa": true,
+     "acepta_vs_M0": true
+    },
+    "M2": {
+     "nll": 1.1437,
+     "mejora_pct": 5.41,
+     "ic95": [
+      -0.07102,
+      -0.0598
+     ],
+     "mae": 0.738,
+     "bh_pasa": true,
+     "acepta_vs_M0": true
+    },
+    "M4": {
+     "nll": 1.0979,
+     "mejora_pct": 9.21,
+     "ic95": [
+      -0.11935,
+      -0.10315
+     ],
+     "mae": 0.692,
+     "bh_pasa": true,
+     "acepta_vs_M0": true
+    }
+   },
+   "dispersion": 5,
+   "nombre": "faltas recibidas",
+   "elegido_sin_alineacion": "M1"
+  },
   "saves": {
    "n": 1382,
    "gamma_rival": 0,
@@ -419,14 +470,15 @@
     }
    },
    "logistica_coef": {
-    "r_card": 0.884,
-    "r_fc": 0.497,
-    "opp_fs": -0.035,
-    "mins": 0.014,
-    "home": -0.146,
-    "d": 0.559,
-    "m": 0.368
+    "r_card": 0.88436,
+    "r_fc": 0.49708,
+    "opp_fs": -0.03543,
+    "mins": 0.01351,
+    "home": -0.14573,
+    "d": 0.55926,
+    "m": 0.36831
    },
+   "logistica_intercepto": -3.79533,
    "nombre": "tarjeta",
    "elegido_sin_alineacion": "M5"
   }

@@ -102,9 +102,36 @@ def soccer(d):
                total={f"más {L}": round(float(M[I + J > L].sum()) * 100, 1) for L in (1.5, 2.5, 3.5)},
                handicap=[ah(L) for L in (-1.5, -1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 1.0, 1.5)],
                chequeo=dict(mas_2_5_modelo=round(float(M[I + J > 2.5].sum()) * 100, 1), mas_2_5_pinnacle=round(over_market * 100, 1) if over_market else None))
-    out["congelar"] = [("btts", None, "si", btts), ("tt_home", 1.5, "over", float(M[I > 1.5].sum())), ("tt_away", 1.5, "over", float(M[J > 1.5].sum())),
+    # hándicap europeo (3 vías, sin devolución): local gana / empata / pierde con la ventaja sumada
+    out["handicap_europeo"] = [dict(linea=h, local=round(float(M[D + h > 0].sum()) * 100, 1), empate=round(float(M[D + h == 0].sum()) * 100, 1),
+                                    visitante=round(float(M[D + h < 0].sum()) * 100, 1)) for h in (-2, -1, 1, 2)]
+    out["porteria_cero"] = dict(local=round(float(M[J == 0].sum()) * 100, 1), visitante=round(float(M[I == 0].sum()) * 100, 1))
+    # mitades: cada λ se reparte con la proporción de goles del 1.er tiempo MEDIDA (fut_partido); Poisson independiente por mitad
+    sh, n_sh = half_share()
+    def half(f):
+        A, B = _pois(lam[0] * f), _pois(lam[1] * f); H = np.outer(A, B); H = H / H.sum()
+        return dict(local=round(float(H[I > J].sum()) * 100, 1), empate=round(float(H[I == J].sum()) * 100, 1), visitante=round(float(H[I < J].sum()) * 100, 1),
+                    total={f"más {L}": round(float(H[I + J > L].sum()) * 100, 1) for L in (0.5, 1.5, 2.5)},
+                    handicap={f"local {h:+g}": round(float(H[I - J + h > 0].sum()) * 100, 1) for h in (-0.5, 0.5)}), H
+    h1, H1 = half(sh); h2, H2 = half(1 - sh)
+    out["mitades"] = dict(reparto_1er_tiempo=round(sh, 3), partidos_medidos=n_sh, primer_tiempo=h1, segundo_tiempo=h2,
+                          nota="Reparto por mitad medido en partidos reales de ESPN; cada mitad como Poisson independiente. Derivado de Pinnacle, sin validar.")
+    out["congelar"] = [("btts", None, "si", btts), ("cs_home", None, "si", float(M[J == 0].sum())), ("cs_away", None, "si", float(M[I == 0].sum())),
+                       ("h2_total", 1.5, "over", float(H2[I + J > 1.5].sum())), ("h2_total", 0.5, "over", float(H2[I + J > 0.5].sum())), ("tt_home", 1.5, "over", float(M[I > 1.5].sum())), ("tt_away", 1.5, "over", float(M[J > 1.5].sum())),
                        ("tt_home", 0.5, "over", float(M[I > 0.5].sum())), ("tt_away", 0.5, "over", float(M[J > 0.5].sum()))]
     return out
+
+
+def half_share(min_n=200, default=0.45):
+    """Proporción de goles del 1.er tiempo en partidos guardados (fut_partido). Con menos de `min_n` partidos se usa 0.45."""
+    try:
+        with history._lock:
+            c = history._open()
+            r = c.execute("SELECT COUNT(*), SUM(hg1+ag1), SUM(hg+ag) FROM fut_partido").fetchone()
+        if r and r[0] >= min_n and r[2]: return r[1] / r[2], int(r[0])
+    except Exception:
+        pass
+    return default, 0
 
 
 # ------------------------------------------------------------------ NBA / NFL (Monte Carlo con convergencia)
@@ -200,6 +227,8 @@ def evaluate():
     out = {}
     for mk, line, side, p, fh, fa in rows:
         if mk == "btts": y = int(fh > 0 and fa > 0)
+        elif mk == "cs_home": y = int(fa == 0)
+        elif mk == "cs_away": y = int(fh == 0)
         elif mk == "tt_home": y = int(fh > line) if fh != line else None
         elif mk == "tt_away": y = int(fa > line) if fa != line else None
         else: continue
