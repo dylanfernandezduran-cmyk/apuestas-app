@@ -160,6 +160,7 @@ async def main_():
         await get("/api/confianza")
         await get("/api/laboratorio")
         await get("/api/metricas")
+        await get("/api/escaner")
         await get("/api/sistemas/datos?sport=nfl")
         await get("/api/sistemas/datos?sport=futbol")
         await get("/api/esquinas")

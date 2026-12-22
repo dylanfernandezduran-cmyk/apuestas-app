@@ -563,6 +563,12 @@ def _safe(fn, *a, **k):
     try: return fn(*a, **k)
     except Exception as e: return dict(error=f"{type(e).__name__}: {e}")
 
+@app.get("/api/escaner")
+async def escaner():
+    """Escáner integral: todos los mercados de las próximas 36 h con su estado (operativo / experimental), datos faltantes y frescura por fuente."""
+    from . import escaner as ES
+    return ES.build()
+
 @app.get("/api/metricas")
 async def metricas():
     """Métricas completas: rendimiento por tipo de decisión, desgloses con IC, calibración, ventanas móviles, prospectivo y auditoría."""
