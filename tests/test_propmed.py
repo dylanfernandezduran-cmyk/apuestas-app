@@ -49,3 +49,11 @@ def test_futbol_faltas_desde_el_gamelog():
     assert P.stat_value("soccer", "fouls", s) == 2 and P.stat_value("soccer", "fouls_won", s) == 3
     assert P.stat_value("soccer", "fouls", {}) is None                 # sin dato real -> None (no se inventa)
     assert {"sot", "goals", "fouls", "fouls_won"} <= set(P.SOCCER_REF_EXTRA)
+
+
+def test_td_oportunidades_usa_parametros_del_laboratorio():
+    from server import propmed as PMd
+    games = [dict(s=dict(rushingAttempts=15, receivingTargets=3))] * 6
+    p_neutral = PMd.td_opportunity(games, 22.5); p_alto = PMd.td_opportunity(games, 30.0)
+    assert 0.3 < p_neutral < 0.6 and p_alto > p_neutral          # más puntos esperados del equipo → más probabilidad
+    assert PMd.td_opportunity(games, None) is None and PMd.td_opportunity([], 22.5) is None

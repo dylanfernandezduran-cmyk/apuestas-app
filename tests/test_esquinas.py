@@ -83,3 +83,16 @@ def test_registro_congelado_y_calificacion(db, monkeypatch):
     assert st == {"corners": "CALIFICADO:over", "cards": "ANULADO:"}        # con roja, tarjetas no se califican
     v = CC.validation()
     assert v["corners"]["n"] == 1 and v["corners"]["estado"] == "en medición" and v["cards"]["n"] == 0
+
+
+def test_handicap_de_corners_pinnacle_modelo_y_calificacion():
+    from server import esquinas as E
+    mm = [dict(id=10, parentId=1, type="matchup", participants=[dict(name="A (Corners)"), dict(name="B (Corners)")])]
+    mk = [dict(matchupId=10, period=0, status="open", type="spread", prices=[dict(designation="home", points=-1.5, price=-105), dict(designation="away", points=1.5, price=-115)])]
+    ch = E.pin_children(mm, mk)
+    assert ch[1]["corners"]["hcp"] == dict(line=-1.5, over=-105, under=-115)
+    mdl = {"corners": dict(mu_home=6.0, mu_away=4.0, pmf_home=E.nb_pmf(6.0, 1.3), pmf_away=E.nb_pmf(4.0, 1.3)), "cards": None}
+    r = [x for x in E._rows_for({}, ch[1], mdl, False) if x["mkt"] == "hcp"][0]
+    assert r["line"] == -1.5 and 0.4 < r["p_model"] < 0.75 and r["mu"] == 2.0
+    rf = [x for x in E._rows_for({}, ch[1], mdl, True) if x["mkt"] == "hcp"][0]
+    assert rf["line"] == 1.5 and rf["over_price"] == -115          # Pinnacle al revés: línea y precios del local de ESPN

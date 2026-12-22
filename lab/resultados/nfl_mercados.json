@@ -213,8 +213,22 @@
      -0.04948
     ],
     "acepta_vs_M0": true
+   },
+   "M3": {
+    "logloss": 0.4347,
+    "pred": 18.6,
+    "mejora_pct": 11.24,
+    "ic95": [
+     -0.06164,
+     -0.04819
+    ],
+    "acepta_vs_M0": true
    }
-  }
+  },
+  "td_por_acarreo": 0.03128,
+  "td_por_target": 0.04532,
+  "puntos_implicitos_base": 22.5,
+  "vida_media_partidos": 4
  },
  "equipo": {
   "n": 1018,

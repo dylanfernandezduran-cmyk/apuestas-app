@@ -148,10 +148,15 @@ def anytime_td(s, T):
     e_opp = gewm(p, "opp", 4, "player_id")
     lam = e_opp * p.position.map(pos_conv) * (p.implied / 22.5).fillna(1).clip(0.4, 1.8)
     m2 = 1 - np.exp(-lam)
+    # M3: igual que M2 pero sin posición (lo que la app tiene en vivo): TD por acarreo y TD por target de la liga
+    tpc = float(tr.rushing_tds.fillna(0).sum() / max(tr.carries.fillna(0).sum(), 1)); tpt = float(tr.receiving_tds.fillna(0).sum() / max(tr.targets.fillna(0).sum(), 1))
+    e_car = gewm(p.assign(c_=p.carries.fillna(0)), "c_", 4, "player_id"); e_tgt = gewm(p.assign(t_=p.targets.fillna(0)), "t_", 4, "player_id")
+    m3 = 1 - np.exp(-(e_car * tpc + e_tgt * tpt) * (p.implied / 22.5).fillna(1).clip(0.4, 1.8))
     te = (~p.season.isin(TRAIN)) & (p.n_prev >= 3)
     y = p.loc[te, "td"].values
-    mods = {"M0": p.loc[te, "position"].map(pos_rate).values, "M1": m1[te].values, "M2": m2[te].values}
-    o = dict(nombre="anota TD (RB/WR/TE)", n=int(te.sum()), tasa_real=round(float(y.mean()) * 100, 2), modelos={}); tests = []
+    mods = {"M0": p.loc[te, "position"].map(pos_rate).values, "M1": m1[te].values, "M2": m2[te].values, "M3": m3[te].values}
+    o = dict(nombre="anota TD (RB/WR/TE)", n=int(te.sum()), tasa_real=round(float(y.mean()) * 100, 2), modelos={}, td_por_acarreo=round(tpc, 5), td_por_target=round(tpt, 5),
+             puntos_implicitos_base=22.5, vida_media_partidos=4); tests = []
     base = bll(mods["M0"], y)
     for k, v in mods.items():
         l = bll(v, y); d = l - base; lo, hi = boot(d)

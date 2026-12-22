@@ -32,7 +32,7 @@ SHRINK_K = 6.0
 WINDOW_H = 24         # se registra en las 24 h previas al inicio
 MIN_N_VERDICT = 150   # criterio del plan: mínimo de predicciones calificadas antes de evaluar
 KINDS = {"corners": "Córners", "cards": "Tarjetas"}
-MKTS = {"total": "Total", "tt_home": "Local", "tt_away": "Visitante"}
+MKTS = {"total": "Total", "tt_home": "Local", "tt_away": "Visitante", "hcp": "Hándicap local"}
 
 
 # ------------------------------------------------------------------ distribución
@@ -218,11 +218,15 @@ def pin_children(matchups, markets):
         mid = q.get("matchupId")
         if mid not in kind_of or q.get("period") != 0 or q.get("isAlternate") or q.get("status") != "open": continue
         typ = q.get("type"); side = q.get("side")
-        mk = "total" if typ == "total" else f"tt_{side}" if typ == "team_total" and side in ("home", "away") else None
+        mk = "total" if typ == "total" else f"tt_{side}" if typ == "team_total" and side in ("home", "away") else "hcp" if typ == "spread" else None
         if not mk: continue
         pr = {p.get("designation"): p for p in q.get("prices") or []}
-        if "over" not in pr or "under" not in pr or pr["over"].get("points") is None: continue
         parent, kind = kind_of[mid]
+        if mk == "hcp":   # hándicap: «over» = cubre el local de Pinnacle (con su línea), «under» = cubre el visitante
+            if "home" not in pr or "away" not in pr or pr["home"].get("points") is None: continue
+            out.setdefault(parent, {}).setdefault(kind, {})[mk] = dict(line=float(pr["home"]["points"]), over=int(pr["home"]["price"]), under=int(pr["away"]["price"]))
+            continue
+        if "over" not in pr or "under" not in pr or pr["over"].get("points") is None: continue
         out.setdefault(parent, {}).setdefault(kind, {})[mk] = dict(line=float(pr["over"]["points"]), over=int(pr["over"]["price"]), under=int(pr["under"]["price"]))
     return out
 
@@ -257,6 +261,18 @@ def _rows_for(game, cc, mdl, flip):
         d = (mdl or {}).get(kind)
         for mk, q in mk_d.items():
             mk2 = {"tt_home": "tt_away", "tt_away": "tt_home"}.get(mk, mk) if flip else mk
+            if mk == "hcp":
+                # hándicap desde el local de ESPN: si Pinnacle los tiene al revés, la línea cambia de signo y los precios se cruzan
+                line, op, up = (-q["line"], q["under"], q["over"]) if flip else (q["line"], q["over"], q["under"])
+                pm = None
+                if d is not None:
+                    ph, pa = d["pmf_home"], d["pmf_away"]
+                    win = sum(ph[i] * pa[j] for i in range(len(ph)) for j in range(len(pa)) if i - j + line > 1e-9)
+                    push = sum(ph[i] * pa[j] for i in range(len(ph)) for j in range(len(pa)) if abs(i - j + line) < 1e-9)
+                    pm = win / (1 - push) if push < 1 else None
+                rows.append(dict(kind=kind, mkt="hcp", line=line, p_model=None if pm is None else round(pm, 4),
+                                 mu=None if d is None else round(d["mu_home"] - d["mu_away"], 2), p_pin=round(_nv(op, up), 4), over_price=op, under_price=up))
+                continue
             if d is None:     # sin modelo: sólo el precio justo de Pinnacle (para comparar con tu casa); no se registra
                 rows.append(dict(kind=kind, mkt=mk2, line=q["line"], p_model=None, mu=None, p_pin=round(_nv(q["over"], q["under"]), 4),
                                  over_price=q["over"], under_price=q["under"]))
@@ -348,7 +364,8 @@ async def grade(now=None):
         if not h or not a: continue
         reds = h["rc"] + a["rc"]
         val = {("corners", "total"): h["corners"] + a["corners"], ("corners", "tt_home"): h["corners"], ("corners", "tt_away"): a["corners"],
-               ("cards", "total"): h["yc"] + a["yc"] + 2 * reds, ("cards", "tt_home"): h["yc"] + 2 * h["rc"], ("cards", "tt_away"): a["yc"] + 2 * a["rc"]}
+               ("cards", "total"): h["yc"] + a["yc"] + 2 * reds, ("cards", "tt_home"): h["yc"] + 2 * h["rc"], ("cards", "tt_away"): a["yc"] + 2 * a["rc"],
+               ("corners", "hcp"): h["corners"] - a["corners"], ("cards", "hcp"): (h["yc"] + 2 * h["rc"]) - (a["yc"] + 2 * a["rc"])}
         with history._lock:
             c = _db()
             for pid, kind, mk, line in c.execute("SELECT id, kind, mkt, line FROM cc_preds WHERE league=? AND eid=? AND status='PENDIENTE'", (lg, eid)).fetchall():
@@ -357,7 +374,10 @@ async def grade(now=None):
                 if kind == "cards" and reds:
                     c.execute("UPDATE cc_preds SET status='ANULADO', actual=?, graded_at=?, note=? WHERE id=?",
                               (x, now, "hubo roja: ESPN no distingue la doble amarilla (no se califica con un dato dudoso)", pid)); continue
-                res = "over" if x > line else "under" if x < line else "push"
+                if mk == "hcp":   # «over» = cubre el local: diferencia + línea > 0
+                    res = "over" if x + line > 0 else "under" if x + line < 0 else "push"
+                else:
+                    res = "over" if x > line else "under" if x < line else "push"
                 c.execute("UPDATE cc_preds SET status='CALIFICADO', actual=?, result=?, graded_at=? WHERE id=?", (x, res, now, pid)); n += 1
             c.commit()
     return n
@@ -367,7 +387,7 @@ async def grade(now=None):
 def validation(kind=None):
     with history._lock:
         c = _db()
-        q = "SELECT kind, p_model, p_pin, close_p, result FROM cc_preds WHERE status='CALIFICADO' AND result IN ('over','under')"
+        q = "SELECT kind, p_model, p_pin, close_p, result, mkt FROM cc_preds WHERE status='CALIFICADO' AND result IN ('over','under')"
         rows = c.execute(q + (" AND kind=?" if kind else ""), (kind,) if kind else ()).fetchall() if c else []
     out = {}
     for k in ([kind] if kind else list(KINDS)):
@@ -386,7 +406,11 @@ def validation(kind=None):
             b = [(r[1], yy) for r, yy in zip(rs, y) if lo <= r[1] < lo + 0.1]
             if len(b) >= 5: cal.append(dict(bin=f"{int(lo*100)}-{int(lo*100)+10}%", n=len(b), pred=round(sum(p for p, _ in b) / len(b), 3), real=round(sum(v for _, v in b) / len(b), 3)))
         estado = ("en medición" if n < MIN_N_VERDICT else "le gana a Pinnacle" if bm < bp else "no le gana a Pinnacle: sólo informativo")
-        out[k] = dict(n=n, brier_modelo=round(bm, 4), brier_pinnacle=round(bp, 4), difiere_n=len(dif), difiere_acierto=(round(hit / len(dif), 3) if dif else None),
+        pm_ = {}
+        for r, yy in zip(rs, y): pm_.setdefault(r[5], []).append((r[1], r[2], yy))
+        por_mercado = {m: dict(n=len(v), brier_modelo=round(sum((a - t) ** 2 for a, _, t in v) / len(v), 4), brier_pinnacle=round(sum((b - t) ** 2 for _, b, t in v) / len(v), 4))
+                       for m, v in pm_.items()}
+        out[k] = dict(n=n, por_mercado=por_mercado, brier_modelo=round(bm, 4), brier_pinnacle=round(bp, 4), difiere_n=len(dif), difiere_acierto=(round(hit / len(dif), 3) if dif else None),
                       clv_pp=(round(sum(clv) / len(clv), 2) if clv else None), calibracion=cal, estado=estado,
                       nota=(f"faltan {MIN_N_VERDICT - n} predicciones para evaluar" if n < MIN_N_VERDICT else None))
     return out

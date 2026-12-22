@@ -236,7 +236,7 @@ function viewCuenta(){
       <div class="pz-3 m"><div><small>1 UNIDAD</small><b id="bu">—</b></div><div><small>PICK DE 2U</small><b id="b2">—</b></div><div><small>MÁX. AL DÍA (8U)</small><b id="b8">—</b></div></div>
       <button class="pz-btn" id="bsave">Guardar</button></section>
     <p class="pz-foot">Recomendado: 1 unidad = 1% de la banca. Así una mala racha de 10 picks no te quita más del 10-15%.</p>
-    <div class="gx gx-more-hub"><div class="gx-gt">Para apostar</div><div class="gx-tiles"><a class="gx-tile g" href="#/precios"><i>💲</i><b>Mejores precios</b><small>Casa por casa</small></a><a class="gx-tile a" href="#/retos"><i>🎯</i><b>Retos</b><small>Parlay y escalera</small></a><a class="gx-tile b" href="#/sistemas"><i>📐</i><b>Sistemas</b><small>NFL y fútbol</small></a><a class="gx-tile v" href="#/ia"><i>🤖</i><b>Pregúntale a la IA</b><small>Dudas rápidas</small></a></div><div class="gx-gt">Para revisar</div><div class="gx-tiles"><a class="gx-tile v" href="#/confianza"><i>🧭</i><b>Confianza</b><small>Validación</small></a><a class="gx-tile r" href="#/errores"><i>🔬</i><b>Errores</b><small>Por qué se perdió</small></a><a class="gx-tile b" href="#/fuentes"><i>📡</i><b>Fuentes</b><small>Datos y APIs</small></a></div><div class="gx-gt">Ajustes</div><div class="gx-tiles"><a class="gx-tile a" href="#/alertas"><i>🔔</i><b>Avisos</b><small>En tu celular</small></a><a class="gx-tile g" href="#/info"><i>📘</i><b>Cómo funciona</b><small>NRNM explicado</small></a></div></div></div>`;
+    <div class="gx gx-more-hub"><div class="gx-gt">Para apostar</div><div class="gx-tiles"><a class="gx-tile g" href="#/precios"><i>💲</i><b>Mejores precios</b><small>Casa por casa</small></a><a class="gx-tile a" href="#/retos"><i>🎯</i><b>Retos</b><small>Parlay y escalera</small></a><a class="gx-tile b" href="#/sistemas"><i>📐</i><b>Sistemas</b><small>NFL y fútbol</small></a><a class="gx-tile v" href="#/ia"><i>🤖</i><b>Pregúntale a la IA</b><small>Dudas rápidas</small></a></div><div class="gx-gt">Para revisar</div><div class="gx-tiles"><a class="gx-tile v" href="#/confianza"><i>🧭</i><b>Calidad de evidencia</b><small>No filtra picks</small></a><a class="gx-tile r" href="#/errores"><i>🔬</i><b>Errores</b><small>Por qué se perdió</small></a><a class="gx-tile b" href="#/fuentes"><i>📡</i><b>Fuentes</b><small>Datos y APIs</small></a></div><div class="gx-gt">Ajustes</div><div class="gx-tiles"><a class="gx-tile a" href="#/alertas"><i>🔔</i><b>Avisos</b><small>En tu celular</small></a><a class="gx-tile g" href="#/info"><i>📘</i><b>Cómo funciona</b><small>NRNM explicado</small></a></div></div></div>`;
   const upd=()=>{ const bk=+document.getElementById('bk').value||0, pc=+document.getElementById('bp').value||1, u=bk*pc/100, f=v=>bk?'$'+Math.round(v).toLocaleString('es-MX'):'—';
     document.getElementById('bu').textContent=f(u); document.getElementById('b2').textContent=f(2*u); document.getElementById('b8').textContent=f(8*u); };
   ['bk','bp'].forEach(i=>document.getElementById(i).oninput=upd); upd();
@@ -540,12 +540,13 @@ async function pzCC(d){
   const el=document.getElementById('pzcc'); if(!el||!d||!d.game) return;
   let b; try{ b=await v4get('/api/esquinas',600000); }catch(e){ return; }
   const g=(b.games||[]).find(x=>String(x.eid)===String(d.game.id)&&x.league===d.game.league); if(!g||!(g.rows||[]).length) return;
-  const nm={tt_home:pzTeam(d.game.home), tt_away:pzTeam(d.game.away), total:'Total'};
-  const sec=k=>{ const rs=g.rows.filter(r=>r.kind===k).sort((a,b)=>({total:0,tt_home:1,tt_away:2})[a.mkt]-({total:0,tt_home:1,tt_away:2})[b.mkt]); if(!rs.length) return '';
+  const nm={tt_home:pzTeam(d.game.home), tt_away:pzTeam(d.game.away), total:'Total', hcp:`Hándicap ${pzTeam(d.game.home)}`};
+  const ORD={total:0,tt_home:1,tt_away:2,hcp:3};
+  const sec=k=>{ const rs=g.rows.filter(r=>r.kind===k).sort((a,b)=>ORD[a.mkt]-ORD[b.mkt]); if(!rs.length) return '';
     return `<div class="pz-sec"><span>${k==='corners'?'🚩 Córners':'🟨 Tarjetas'}</span><span class="m">MODELO · PINNACLE · CUOTA JUSTA</span></div>`+rs.map(r=>`<div class="pz-cc">
-      <span><b>${esc(nm[r.mkt])}</b> · ${r.line}${r.mu!=null?` <small class="m">proy. ${r.mu}</small>`:''}</span>
-      <span class="m">${r.p_model!=null?`<b class="${Math.abs(r.diff_pp)>=5?(r.diff_pp>0?'pos':'neg'):''}">Más ${pzPc(r.p_model)}</b> · `:''}${pzPc(r.p_pin)}</span>
-      <span class="m">Más ${pzAm(r.fair_over)} · Menos ${pzAm(r.fair_under)}</span></div>`).join(''); };
+      <span><b>${esc(nm[r.mkt])}</b> · ${r.mkt==='hcp'&&r.line>0?'+':''}${r.line}${r.mu!=null?` <small class="m">${r.mkt==='hcp'?'dif. proy.':'proy.'} ${r.mu}</small>`:''}</span>
+      <span class="m">${r.p_model!=null?`<b class="${Math.abs(r.diff_pp)>=5?(r.diff_pp>0?'pos':'neg'):''}">${r.mkt==='hcp'?'Cubre':'Más'} ${pzPc(r.p_model)}</b> · `:''}${pzPc(r.p_pin)}</span>
+      <span class="m">${r.mkt==='hcp'?`Local ${pzAm(r.fair_over)} · Visitante ${pzAm(r.fair_under)}`:`Más ${pzAm(r.fair_over)} · Menos ${pzAm(r.fair_under)}`}</span></div>`).join(''); };
   const v=b.validation||{}, bt=b.backtest||{};
   const st=k=>{ const x=v[k]||{}, w=bt[k]||{}; return `${k==='corners'?'Córners':'Tarjetas'}: ${x.n||0} calificadas · ${esc(x.estado||'en medición')}${w.n?` · backtest ${w.n} partidos: ${esc(w.veredicto||'')}`:''}`; };
   el.innerHTML=`<section class="pz-info"><div class="pz-k m">🧪 CÓRNERS Y TARJETAS · EN MEDICIÓN</div>
@@ -1035,7 +1036,7 @@ function gxWire(root,id,fn){ const s=root.querySelector(`[data-seg="${id}"]`); i
 function gxConfMini(c){
   const col=c.bucket==='alta'?'#30d158':c.bucket==='baja'?'#ff453a':'#ffd60a';
   return `<details class="gx-cm"><summary><span class="gx-ring sm" style="--v:${c.score};--c:${col}"><b>${c.score}</b></span>
-     <span><b>Confianza ${esc(c.bucket)}</b><small>Calidad de la evidencia · no es probabilidad de ganar</small></span><i class="gx-chev">›</i></summary>
+     <span><b>Evidencia ${esc(c.bucket)}</b><small>Calidad de la evidencia · no es probabilidad de ganar</small></span><i class="gx-chev">›</i></summary>
     <div class="gx-bars">${c.comps.map(x=>{ const g=GX_COMP[x.key]||['#8e8e93',x.label]; return `<div class="gx-bar"><span>${esc(x.label||g[1])}</span>
       <div class="gx-track"><i style="width:${x.max?100*x.points/x.max:0}%;background:${g[0]}"></i></div><b class="m">${x.points}/${x.max}</b>
       ${x.detail?`<small>${esc(String(x.detail))}</small>`:''}</div>`; }).join('')}</div>
@@ -1104,7 +1105,7 @@ async function viewPrecios(){
 
 async function viewConfianza(){
   $app.innerHTML=`<div class="pz gx"><div class="gx-aura v"></div>
-    <div class="gx-hero"><span class="gx-kicker">Validación</span><h1 class="gx-title">Confianza <em>v2</em></h1>
+    <div class="gx-hero"><span class="gx-kicker">Validación</span><h1 class="gx-title">Calidad de la <em>evidencia</em></h1>
       <p class="gx-sub">Qué tan sólida es la evidencia detrás de una apuesta. <b>No es la probabilidad de ganar.</b></p></div>
     <div id="gxb"><div class="gx-card gx-skel">Cargando validación…</div></div></div>`;
   const b=await v4get('/api/confianza',300000).catch(()=>null); if(!location.hash.startsWith('#/confianza')) return;
@@ -1125,16 +1126,16 @@ async function viewConfianza(){
       <p class="gx-verd ${ok?'pos':bad?'neg':''}">${ok?'Mejor de lo esperado · comprobado':bad?'Peor de lo esperado · comprobado':'Sin diferencia comprobada'}</p>
       <div class="gx-mini"><div><small>ROI</small><b class="m ${x.roi>0?'pos':x.roi<0?'neg':''}">${gxSign(x.roi)}%</b>${x.ic95_roi?`<span class="m">${x.ic95_roi[0]} a ${x.ic95_roi[1]}</span>`:''}</div>
         <div><small>CLV</small><b class="m">${x.clv_pp==null?'—':gxSign(x.clv_pp,2)+' pp'}</b></div><div><small>Brier</small><b class="m">${x.brier}</b></div><div><small>Log loss</small><b class="m">${x.logloss}</b></div></div></div>`; };
-  const sets={conf:()=>grp('Confianza alta','#30d158',r.por_grupo.alta)+grp('Confianza media','#ffd60a',r.por_grupo.media)+grp('Confianza baja','#ff453a',r.por_grupo.baja),
+  const sets={conf:()=>grp('Evidencia alta','#30d158',r.por_grupo.alta)+grp('Evidencia media','#ffd60a',r.por_grupo.media)+grp('Evidencia baja','#ff453a',r.por_grupo.baja),
     valor:()=>grp('Con valor (EV > 0)','#30d158',r.con_valor)+grp('Sin valor','#8e8e93',r.sin_valor),
     mov:()=>r.por_movimiento?grp('Pinnacle se movió a favor','#30d158',r.por_movimiento.a_favor)+grp('Sin movimiento','#8e8e93',r.por_movimiento.neutral)+grp('Pinnacle se movió en contra','#ff453a',r.por_movimiento.en_contra):''};
   el.innerHTML=`<section class="gx-card gx-verdict ${sep?'ok':'wait'}"><span class="gx-ring" style="--v:${sep?100:40};--c:${sep?'#30d158':'#ffd60a'}"><b>${sep?'✓':'…'}</b></span>
       <div><small>Estado</small><b>${sep?'Los grupos se distinguen':'En validación · todavía no filtra picks'}</b>
-      <span>${sep?'La confianza alta rinde mejor que la media fuera de muestra.':`Confianza alta ${gxSign(ga.acierto_vs_esperado)} pp vs esperado; media ${gxSign(gm.acierto_vs_esperado)} pp. Los intervalos se cruzan: aún no hay evidencia de que el puntaje ayude.`}</span></div></section>
+      <span>${sep?'La evidencia alta rinde mejor que la media fuera de muestra.':`Evidencia alta ${gxSign(ga.acierto_vs_esperado)} pp vs esperado; media ${gxSign(gm.acierto_vs_esperado)} pp. Los intervalos se cruzan: aún no hay evidencia de que el puntaje ayude.`}</span></div></section>
     ${gxTopics('confianza',[
       ['hist','🕰️ Histórico',`<p class="gx-hint">${(r.n||0).toLocaleString('es-MX')} apuestas reconstruidas · decisión 3 h antes del inicio.</p>
-        ${gxSeg('h',[['conf','Por confianza'],['valor','Por valor'],['mov','Por movimiento']],'conf')}<div id="gxh" class="gx-grid"></div>`],
-      ['vivo','🟢 En vivo',`<p class="gx-hint">Puntajes guardados antes de que empiece cada partido.</p>${v.n?`<div class="gx-grid">${grp('Confianza alta','#30d158',(v.por_grupo||{}).alta)}${grp('Confianza media','#ffd60a',(v.por_grupo||{}).media)}${grp('Confianza baja','#ff453a',(v.por_grupo||{}).baja)}</div>`
+        ${gxSeg('h',[['conf','Por evidencia'],['valor','Por valor'],['mov','Por movimiento']],'conf')}<div id="gxh" class="gx-grid"></div>`],
+      ['vivo','🟢 En vivo',`<p class="gx-hint">Puntajes guardados antes de que empiece cada partido.</p>${v.n?`<div class="gx-grid">${grp('Evidencia alta','#30d158',(v.por_grupo||{}).alta)}${grp('Evidencia media','#ffd60a',(v.por_grupo||{}).media)}${grp('Evidencia baja','#ff453a',(v.por_grupo||{}).baja)}</div>`
         :`<div class="gx-card gx-empty"><b>Recién empieza</b><span>Cada partido calificado se suma aquí. Con unas semanas habrá muestra para comparar.</span></div>`}`],
       ['calc','🧮 Cómo se calcula',`<p class="gx-hint">Siete componentes con pesos fijados antes de ver resultados.</p>
         <div class="gx-card"><div class="gx-stack">${Object.entries(b.pesos).map(([k,x])=>`<i style="flex:${x};background:${(GX_COMP[k]||['#888'])[0]}"></i>`).join('')}</div>
