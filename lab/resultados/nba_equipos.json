@@ -1,0 +1,149 @@
+{
+ "n_equipo_partido": {
+  "entrenamiento": 2312,
+  "prueba": 720
+ },
+ "encogimiento_partidos": 10,
+ "m3_ajustes_puntos": {
+  "localia": 1.61,
+  "propio_b2b": -0.83,
+  "rival_b2b": 0.86
+ },
+ "desviacion": {
+  "M0": 12.91,
+  "M1": 12.09,
+  "M2": 12.02,
+  "M3": 11.98
+ },
+ "puntos_equipo": {
+  "M0": {
+   "n": 720,
+   "mae": 9.68,
+   "nll": 3.9156,
+   "mejora_pct": -0.0,
+   "ic95": [
+    0.0,
+    0.0
+   ],
+   "acepta": false
+  },
+  "M1": {
+   "n": 720,
+   "mae": 9.22,
+   "nll": 3.8714,
+   "mejora_pct": 1.13,
+   "ic95": [
+    -0.06502,
+    -0.02132
+   ],
+   "acepta": true
+  },
+  "M2": {
+   "n": 720,
+   "mae": 9.27,
+   "nll": 3.8765,
+   "mejora_pct": 1.0,
+   "ic95": [
+    -0.06142,
+    -0.01455
+   ],
+   "acepta": true
+  },
+  "M3": {
+   "n": 720,
+   "mae": 9.26,
+   "nll": 3.8738,
+   "mejora_pct": 1.07,
+   "ic95": [
+    -0.06378,
+    -0.01762
+   ],
+   "acepta": true
+  }
+ },
+ "elegido": "M3",
+ "reparto_cuartos": {
+  "q1": 0.255,
+  "q2": 0.2502,
+  "q3": 0.2544,
+  "q4": 0.2404
+ },
+ "periodos_equipo": {
+  "1.er cuarto": {
+   "n": 720,
+   "mae_modelo": 4.88,
+   "mae_promedio": 4.99,
+   "mejora_pct": 0.43,
+   "ic95": [
+    -0.02776,
+    0.00155
+   ],
+   "acepta": false
+  },
+  "1.ª mitad": {
+   "n": 720,
+   "mae_modelo": 6.59,
+   "mae_promedio": 6.85,
+   "mejora_pct": 1.1,
+   "ic95": [
+    -0.05815,
+    -0.02004
+   ],
+   "acepta": true
+  },
+  "2.ª mitad": {
+   "n": 720,
+   "mae_modelo": 6.57,
+   "mae_promedio": 6.77,
+   "mejora_pct": 0.76,
+   "ic95": [
+    -0.04555,
+    -0.00714
+   ],
+   "acepta": true
+  },
+  "4.º cuarto": {
+   "n": 720,
+   "mae_modelo": 4.48,
+   "mae_promedio": 4.56,
+   "mejora_pct": 0.44,
+   "ic95": [
+    -0.02654,
+    -0.00043
+   ],
+   "acepta": false
+  }
+ },
+ "vs_pinnacle": {
+  "total": {
+   "n": 291,
+   "logloss_pinnacle": 0.6913,
+   "logloss_modelo": 0.7179,
+   "ic95_modelo_menos_pin": [
+    0.00068,
+    0.05129
+   ],
+   "peso_modelo_mezcla": -0.523,
+   "ic95_mezcla_menos_pin": [
+    0.00281,
+    0.09482
+   ],
+   "aporta_info": false
+  },
+  "spread": {
+   "n": 288,
+   "logloss_pinnacle": 0.6934,
+   "logloss_modelo": 0.7018,
+   "ic95_modelo_menos_pin": [
+    -0.01177,
+    0.02851
+   ],
+   "peso_modelo_mezcla": 0.121,
+   "ic95_mezcla_menos_pin": [
+    -0.00528,
+    0.00226
+   ],
+   "aporta_info": false
+  }
+ }
+}

@@ -1,0 +1,246 @@
+{
+ "app": {
+  "todos": {
+   "n": 1988,
+   "n_prueba": 994,
+   "logloss_pinnacle_T": 0.6687,
+   "logloss_recal": 0.6708,
+   "logloss_con_senales": 0.6731,
+   "ic95_senales_menos_recal": [
+    -0.00153,
+    0.00625
+   ],
+   "aporta": false,
+   "coeficientes": {
+    "mov_prob(x10)": -0.514,
+    "mov_linea": -0.093,
+    "boletos−50%": 0.331,
+    "dinero−boletos": -0.29,
+    "RLM": 0.167
+   },
+   "predice_movimiento_al_cierre": {
+    "mov_prob": {
+     "r": 0.012,
+     "ic95": [
+      -0.141,
+      0.156
+     ]
+    },
+    "mov_linea": {
+     "r": 0.007,
+     "ic95": [
+      -0.025,
+      0.043
+     ]
+    },
+    "boletos": {
+     "r": -0.032,
+     "ic95": [
+      -0.085,
+      0.017
+     ]
+    },
+    "dinero−boletos": {
+     "r": 0.018,
+     "ic95": [
+      -0.039,
+      0.08
+     ]
+    },
+    "RLM": {
+     "r": 0.038,
+     "ic95": [
+      -0.014,
+      0.094
+     ]
+    }
+   }
+  },
+  "ml": {
+   "n": 688,
+   "n_prueba": 344,
+   "logloss_pinnacle_T": 0.6408,
+   "logloss_recal": 0.6447,
+   "logloss_con_senales": 0.6435,
+   "ic95_senales_menos_recal": [
+    -0.00767,
+    0.0045
+   ],
+   "aporta": false,
+   "coeficientes": {
+    "mov_prob(x10)": -0.412,
+    "mov_linea": 0.0,
+    "boletos−50%": 0.371,
+    "dinero−boletos": -0.286,
+    "RLM": 0.175
+   },
+   "predice_movimiento_al_cierre": {
+    "mov_prob": {
+     "r": 0.019,
+     "ic95": [
+      -0.168,
+      0.208
+     ]
+    },
+    "boletos": {
+     "r": -0.032,
+     "ic95": [
+      -0.103,
+      0.038
+     ]
+    },
+    "dinero−boletos": {
+     "r": 0.017,
+     "ic95": [
+      -0.087,
+      0.117
+     ]
+    },
+    "RLM": {
+     "r": 0.051,
+     "ic95": [
+      -0.039,
+      0.143
+     ]
+    }
+   }
+  },
+  "spread": {
+   "n": 635,
+   "n_prueba": 318,
+   "logloss_pinnacle_T": 0.678,
+   "logloss_recal": 0.6783,
+   "logloss_con_senales": 0.6871,
+   "ic95_senales_menos_recal": [
+    -0.0014,
+    0.01954
+   ],
+   "aporta": false,
+   "coeficientes": {
+    "mov_prob(x10)": -0.362,
+    "mov_linea": -0.134,
+    "boletos−50%": -0.076,
+    "dinero−boletos": -0.181,
+    "RLM": -0.099
+   },
+   "predice_movimiento_al_cierre": {
+    "mov_prob": {
+     "r": -0.042,
+     "ic95": [
+      -0.134,
+      0.043
+     ]
+    },
+    "mov_linea": {
+     "r": 0.061,
+     "ic95": [
+      -0.026,
+      0.142
+     ]
+    },
+    "boletos": {
+     "r": -0.11,
+     "ic95": [
+      -0.197,
+      -0.027
+     ]
+    },
+    "dinero−boletos": {
+     "r": -0.005,
+     "ic95": [
+      -0.07,
+      0.062
+     ]
+    },
+    "RLM": {
+     "r": 0.059,
+     "ic95": [
+      -0.024,
+      0.141
+     ]
+    }
+   }
+  },
+  "total": {
+   "n": 665,
+   "n_prueba": 333,
+   "logloss_pinnacle_T": 0.6901,
+   "logloss_recal": 0.6878,
+   "logloss_con_senales": 0.6916,
+   "ic95_senales_menos_recal": [
+    -0.00725,
+    0.01512
+   ],
+   "aporta": false,
+   "coeficientes": {
+    "mov_prob(x10)": -0.212,
+    "mov_linea": -0.061,
+    "boletos−50%": 0.005,
+    "dinero−boletos": -0.373,
+    "RLM": 0.411
+   },
+   "predice_movimiento_al_cierre": {
+    "mov_prob": {
+     "r": -0.021,
+     "ic95": [
+      -0.109,
+      0.064
+     ]
+    },
+    "mov_linea": {
+     "r": -0.009,
+     "ic95": [
+      -0.101,
+      0.094
+     ]
+    },
+    "boletos": {
+     "r": -0.029,
+     "ic95": [
+      -0.099,
+      0.042
+     ]
+    },
+    "dinero−boletos": {
+     "r": 0.022,
+     "ic95": [
+      -0.055,
+      0.106
+     ]
+    },
+    "RLM": {
+     "r": 0.013,
+     "ic95": [
+      -0.077,
+      0.097
+     ]
+    }
+   }
+  }
+ },
+ "futbol_eficiencia_cierre": {
+  "local": {
+   "n": 8052,
+   "coef_movimiento": -0.092,
+   "logloss_cierre_recal": 0.59198,
+   "logloss_con_movimiento": 0.59183,
+   "ic95": [
+    -0.00053,
+    0.00022
+   ],
+   "aporta": false
+  },
+  "Más 2.5": {
+   "n": 7977,
+   "coef_movimiento": -0.018,
+   "logloss_cierre_recal": 0.66715,
+   "logloss_con_movimiento": 0.6672,
+   "ic95": [
+    -2e-05,
+    0.00013
+   ],
+   "aporta": false
+  }
+ },
+ "n_filas_app": 1988
+}

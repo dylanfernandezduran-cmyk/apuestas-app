@@ -64,13 +64,75 @@ def summary():
         for name, c in (N.get("combinados") or {}).items():
             rows.append(dict(sport="nba", market=f"NBA · {name.upper()} (correlacionado)", model="B", n=c["n"], mejora=c["mejora_pct"], ic=c["ic95"],
                              ok_m0=c["acepta"], ok_mkt=False, con_precio=False))
+    X = _j("futbol_xg.json")
+    if X:
+        for k, lab in (("GX:1x2", "Fútbol · xG en 1X2 (vs goles)"), ("GX:ou", "Fútbol · xG en Más/Menos (vs goles)"), ("S:ou", "Fútbol · remates a puerta en Más/Menos (vs goles)")):
+            v = X["vs_goles"].get(k)
+            if v:
+                mk = [x for kk, x in X["vs_mercado"].items() if kk.startswith(k.split(":")[0] + ":")]
+                rows.append(dict(sport="futbol", market=lab, model=k.split(":")[0], n=v["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v["acepta"],
+                                 ok_mkt=any(x["aporta_info"] for x in mk), con_precio=bool(mk)))
+    FJ = _j("futbol_jugadores.json")
+    if FJ:
+        for c, o in FJ["jugadores"].items():
+            e = o.get("elegido_sin_alineacion"); v = o["modelos"].get(e) if e else None
+            rows.append(dict(sport="futbol", market=f"Fútbol · jugador: {o['nombre']}", model=e, n=o["n"], mejora=v["mejora_pct"] if v else None,
+                             ic=v["ic95"] if v else None, ok_m0=bool(e), ok_mkt=False, con_precio=False,
+                             nota=(f"con alineación confirmada: {o['modelos']['M4']['mejora_pct']:+}%" if "M4" in o["modelos"] else None)))
+        for st, o in FJ["mitades"].items():
+            for h in ("1.er tiempo", "2.º tiempo"):
+                v = o[h]
+                rows.append(dict(sport="futbol", market=f"Fútbol · {st} {h}", model="equipo×reparto", n=v["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v["acepta"], ok_mkt=False, con_precio=False))
+            for L, v in (o.get("handicap") or {}).items():
+                rows.append(dict(sport="futbol", market=f"Fútbol · hándicap de córners {L}", model="NB por equipo", n=v["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v["acepta"], ok_mkt=False, con_precio=False))
+    NE = _j("nba_equipos.json")
+    if NE:
+        v = NE["puntos_equipo"].get(NE.get("elegido"))
+        vp = NE.get("vs_pinnacle") or {}
+        rows.append(dict(sport="nba", market="NBA · puntos por equipo", model=NE.get("elegido"), n=v["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v["acepta"],
+                         ok_mkt=any(x.get("aporta_info") for x in vp.values()), con_precio=bool(vp),
+                         mercado=(vp.get("total") or {}).get("logloss_pinnacle"), modelo=(vp.get("total") or {}).get("logloss_modelo")))
+        for nm, v in NE["periodos_equipo"].items():
+            rows.append(dict(sport="nba", market=f"NBA · {nm} (equipo)", model="reparto", n=v["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v["acepta"], ok_mkt=False, con_precio=False))
+    NB2 = _j("nba_props.json") or {}
+    if NB2.get("triple_doble"):
+        t = NB2["triple_doble"]
+        rows.append(dict(sport="nba", market="NBA · triple-doble (correlacionado)", model="Monte Carlo", n=t["n"], mejora=None, ic=t["ic95_corr_menos_ind"],
+                         ok_m0=False, ok_mkt=False, con_precio=False, nota=f"{t['casos']} casos: muestra insuficiente"))
+    NF = _j("nfl_mercados.json")
+    if NF:
+        for c, o in NF["qb"].items():
+            if c == "guion_intentos": continue
+            best = min((k for k in o["modelos"] if k != "M0"), key=lambda k: o["modelos"][k]["nll"]); v = o["modelos"][best]
+            rows.append(dict(sport="nfl", market=f"NFL · QB {o['nombre']}", model=best, n=o["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v.get("acepta_vs_M0"), ok_mkt=False, con_precio=False))
+        o = NF["anota_td"]; v = o["modelos"]["M2"]
+        rows.append(dict(sport="nfl", market="NFL · anota TD (RB/WR/TE)", model="M2", n=o["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v.get("acepta_vs_M0"), ok_mkt=False, con_precio=False))
+        e = NF["equipo"]; v = e["modelos"]["M3"]; vc = e.get("vs_cierre") or {}
+        rows.append(dict(sport="nfl", market="NFL · puntos por equipo / total / hándicap", model="M3", n=e["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v.get("acepta_vs_M0"),
+                         ok_mkt=any(x.get("aporta_info") for x in vc.values()), con_precio=bool(vc),
+                         mercado=(vc.get("total") or {}).get("logloss_cierre"), modelo=(vc.get("total") or {}).get("logloss_modelo")))
+        for nm, v in e["periodos_equipo"].items():
+            rows.append(dict(sport="nfl", market=f"NFL · {nm} (equipo)", model="reparto", n=v["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v.get("acepta"), ok_mkt=False, con_precio=False))
+    MS = _j("mercado_senales.json")
+    if MS:
+        for k, o in (MS.get("app") or {}).items():
+            if "logloss_recal" not in o: continue
+            rows.append(dict(sport="mercado", market=f"Señales de mercado · {dict(todos='todos', ml='ganador', spread='hándicap', total='total').get(k, k)}", model="mov.+RLM+boletos/dinero",
+                             n=o["n"], mejora=round((o["logloss_recal"] - o["logloss_con_senales"]) / o["logloss_recal"] * 100, 2), ic=o["ic95_senales_menos_recal"],
+                             ok_m0=False, ok_mkt=o["aporta"], con_precio=True, mercado=o["logloss_recal"], modelo=o["logloss_con_senales"]))
     for r in rows:
         r["estado"] = _st(r.get("ok_m0"), r.get("ok_mkt"), r.get("con_precio"))
         if r.get("ic"): r["ic"] = [round(x, 3) for x in r["ic"]]
     mkt = (N or {}).get("mercado") or {}
+    try:
+        from . import montecarlo as MC
+        sim = MC.evaluate()
+    except Exception:
+        sim = {}
     return dict(
+        simulacion_prospectiva=sim,
         filas=rows,
         nba_mercado=[dict(casa=k, **v) for k, v in mkt.items()],
         conclusion="Con datos públicos, ningún modelo propio le gana al precio sin margen de Pinnacle. El valor sigue en comparar el precio de cada casa contra Pinnacle.",
         criterios="Fijados antes de probar: mejora ≥ 0.5 % con IC 95 % que no cruza 0 (corrección BH) y, para generar picks, aportar información sobre el mercado recalibrado.",
-        fuente="lab/README.md · experimentos 9–12 (22-dic-2026)")
+        fuente="lab/README.md · experimentos 9–17 (22-dic-2026)")

@@ -251,14 +251,17 @@ def run():
     sub = te.sample(min(1500, len(te)), random_state=1)
     mus = np.column_stack([sub[f"best_{s}"].values for s in ("pts", "reb", "ast")]); rs = [R["pts"], R["reb"], R["ast"]]
     ydd = ((sub[["pts", "reb", "ast"]].values >= 10).sum(1) >= 2).astype(int)
+    ytd = ((sub[["pts", "reb", "ast"]].values >= 10).sum(1) >= 3).astype(int)
     L = np.linalg.cholesky(corr + 1e-9 * np.eye(3))
-    def sim(n, correl):
+    TD = {}
+    def sim(n, correl, need=2):
         z = rng.standard_normal((n, 3)); z = z @ L.T if correl else z
         u = norm.cdf(z)
-        p = np.zeros(len(sub))
+        p = np.zeros(len(sub)); ptd = np.zeros(len(sub))
         for i in range(len(sub)):
             x = np.column_stack([nbinom.ppf(u[:, j], rs[j], rs[j] / (rs[j] + mus[i, j])) for j in range(3)])
-            p[i] = ((x >= 10).sum(1) >= 2).mean()
+            k = (x >= 10).sum(1); p[i] = (k >= 2).mean(); ptd[i] = (k >= 3).mean()
+        TD[correl] = ptd
         return p
     conv = []
     for n in (2000, 10000):
@@ -268,6 +271,12 @@ def run():
     dif_conv = float(np.abs(conv[0][1] - conv[1][1]).max())
     def lls(p): p = np.clip(p, 1e-4, 1 - 1e-4); return -(ydd * np.log(p) + (1 - ydd) * np.log(1 - p))
     d = lls(p_corr) - lls(p_ind); lo, hi = boot(d)
+    def lls2(p, y): p = np.clip(p, 1e-5, 1 - 1e-5); return -(y * np.log(p) + (1 - y) * np.log(1 - p))
+    dtd = lls2(TD[True], ytd) - lls2(TD[False], ytd); lo3, hi3 = boot(dtd)
+    res["triple_doble"] = dict(n=int(len(ytd)), casos=int(ytd.sum()), tasa_real=round(float(ytd.mean()) * 100, 3), pred_corr=round(float(TD[True].mean()) * 100, 3),
+                               pred_ind=round(float(TD[False].mean()) * 100, 3), logloss_corr=round(float(lls2(TD[True], ytd).mean()), 5),
+                               logloss_ind=round(float(lls2(TD[False], ytd).mean()), 5), ic95_corr_menos_ind=[round(lo3, 5), round(hi3, 5)],
+                               nota="evento muy raro: muestra insuficiente para validar")
     res["doble_doble"] = dict(n=int(len(ydd)), tasa_real=round(float(ydd.mean()), 4), pred_corr=round(float(p_corr.mean()), 4), pred_ind=round(float(p_ind.mean()), 4),
                               logloss_corr=round(float(lls(p_corr).mean()), 4), logloss_ind=round(float(lls(p_ind).mean()), 4), ic95_corr_menos_ind=[round(lo, 5), round(hi, 5)],
                               montecarlo=dict(simulaciones=10000, error_estandar_max=round(se, 4), max_dif_2000_vs_10000=round(dif_conv, 4)))
