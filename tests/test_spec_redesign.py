@@ -227,7 +227,7 @@ def test_screens_nav_footer_tokens_and_copy():
     assert "Pick oficial" in tk and "No es pick oficial" in tk
     assert "Vaciar" in tk and "Guardar ticket" in tk
     assert "tkn" in tk
-    assert "supone independencia y acumula el error del modelo" in tk
+    assert "supone piernas de partidos distintos (independientes)" in tk
     assert "EV por 1u (tope)" in tk
     assert "Ticket ·" in tk and ">Ver<" in tk or "Ver</button>" in tk
     # detalle tabs + Mi pick
