@@ -161,7 +161,7 @@ async function viewInicio(){
   const fm=agoMin(built), srcs=(esc&&esc.fuentes)||[], stale=srcs.filter(f=>f.hace_min!=null&&f.hace_min>180).length;
   const unread=document.querySelector('.v4hb[data-bell] .pz-badge');
   app.innerHTML=`<div class="ds-page ds-fade">
-    <div class="hx-top"><div><div class="hx-brand"><img class="hx-logo" src="/static/brand/nrnm_ojo/logo-256.png?v=1" alt="" width="40" height="40"><span>NRNM<i>.</i></span></div><div class="hx-tag">Inteligencia deportiva</div></div>
+    <div class="hx-top"><div><div class="hx-brand"><img class="hx-logo" src="${(window.NRNM_STATIC?'':'/')}static/brand/nrnm_ojo/logo-256-t.png?v=2" alt="" width="40" height="40"><span>NRNM<i>.</i></span></div><div class="hx-tag">Inteligencia deportiva</div></div>
       <div class="hx-btns"><a class="hx-btn" href="#/deportes" aria-label="Buscar">${ic('search')}</a><a class="hx-btn" href="#/avisos" aria-label="Avisos">${ic('bell')}${unread?'<i class="dot"></i>':''}</a></div></div>
     <p class="hx-date">${E(fecha)}</p><h1 class="hx-title">Resumen del día</h1>
     ${perf}${stats}
