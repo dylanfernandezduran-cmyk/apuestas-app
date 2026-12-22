@@ -45,7 +45,11 @@ jobs:
       - name: Restaurar base (rama estado)
         run: |
           mkdir -p /tmp/state
-          if git fetch --depth=1 origin estado 2>/dev/null; then git show FETCH_HEAD:history.db > /tmp/state/history.db || rm -f /tmp/state/history.db; fi
+          # La base se guarda comprimida (history.db.gz): sin comprimir pasó el límite de 100 MB de GitHub (21-dic) y dejó de guardarse.
+          if git fetch --depth=1 origin estado 2>/dev/null; then
+            if git cat-file -e FETCH_HEAD:history.db.gz 2>/dev/null; then git show FETCH_HEAD:history.db.gz | gunzip -c > /tmp/state/history.db || rm -f /tmp/state/history.db
+            else git show FETCH_HEAD:history.db > /tmp/state/history.db || rm -f /tmp/state/history.db; fi
+          fi
           ls -la /tmp/state
       - name: Construir sitio estático (datos reales)
         run: timeout 25m python scripts/build_static.py site 48
@@ -54,7 +58,10 @@ jobs:
         run: |
           [ -f /tmp/state/history.db ] || exit 0
           python -c "import sqlite3;c=sqlite3.connect('/tmp/state/history.db');c.execute('PRAGMA wal_checkpoint(TRUNCATE)');c.close()"
-          mkdir -p /tmp/st && cd /tmp/st && git init -q && cp /tmp/state/history.db . && git add history.db
+          mkdir -p /tmp/st && cd /tmp/st && git init -q && gzip -6 -c /tmp/state/history.db > history.db.gz && git add history.db.gz
+          SZ=$(stat -c %s history.db.gz); echo "base comprimida: $((SZ / 1048576)) MB (sin comprimir: $(( $(stat -c %s /tmp/state/history.db) / 1048576 )) MB)"
+          [ "$SZ" -lt 83886080 ] || echo "::warning::la base comprimida ya pesa $((SZ / 1048576)) MB; el límite de GitHub es 100 MB"
+          [ "$SZ" -lt 99614720 ] || { echo "::error::la base comprimida pasa de 95 MB: no se puede guardar"; exit 1; }
           git -c user.name="nrnm-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "estado $(date -u +%FT%TZ)"
           # GitHub a veces rechaza el push con un error suyo («fatal error in commit_refs_rules», 8-dic): se reintenta;
           # si aun así falla, se avisa y se sigue (se publica el sitio y la cadena continúa; la próxima corrida vuelve a guardar).
@@ -62,7 +69,7 @@ jobs:
             if git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:estado; then exit 0; fi
             echo "push falló (intento $i), reintento en $((i * 15)) s"; sleep $((i * 15))
           done
-          echo "::warning::no se pudo guardar la base en la rama estado tras 4 intentos"
+          echo "::error::no se pudo guardar la base en la rama estado tras 4 intentos"; exit 1
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

@@ -151,6 +151,7 @@ async def run_propline(now=None, getter=None):
             for plid, rows in parse_propline_lines(pl, per).items():
                 eid = idmap.get(plid)
                 if not eid: continue
+                _seed(pid, lg, eid)
                 for r in rows:
                     kk = (pid, lg, eid, r["book"], r["market"], r["side"])
                     val = (r["line"], r["price"])
@@ -422,6 +423,22 @@ def parse_betstack(payload):
 
 # ------------------------------------------------------------------ guardar (sólo cambios) emparejado con ESPN
 _last = {}
+_seeded = set()
+
+
+def _seed(pid, lg, eid):
+    """Carga la última cuota guardada por clave (cada corrida es un proceso nuevo; ver nbanhl._seed)."""
+    k0 = (pid, lg, str(eid))
+    if k0 in _seeded: return
+    _seeded.add(k0)
+    try:
+        with history._lock:
+            c = _c()
+            if c is None: return
+            rows = c.execute("SELECT book, market, side, line, price FROM ext_odds WHERE provider=? AND league=? AND eid=? ORDER BY ts", k0).fetchall()
+    except Exception:
+        return
+    for book, mk, side, line, price in rows: _last[(pid, lg, str(eid), book, mk, side)] = (line, price)
 
 
 def store(pid, league, games, parsed, now=None):
@@ -436,6 +453,7 @@ def store(pid, league, games, parsed, now=None):
         st = data.parse_dt(g.get("date"))
         ev, flip = match_event(evs, g["home"]["name"], g["away"]["name"], st)
         if not ev: continue
+        _seed(pid, league, g["id"])
         for r in ev["rows"]:
             side, line = r["side"], r["line"]
             if flip and side in ("home", "away"):

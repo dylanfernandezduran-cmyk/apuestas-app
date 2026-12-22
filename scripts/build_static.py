@@ -29,6 +29,11 @@ STATS = dict(ok=0, err=0, files=0, errors=[])
 
 async def main_():
     t0 = time.time()
+    try:   # cuotas repetidas fuera (la base debe caber en GitHub; ver server/mantenimiento.py)
+        from server import mantenimiento
+        print("mantenimiento:", mantenimiento.run())
+    except Exception as e:
+        print("mantenimiento falló:", e)
     cache_file = os.environ.get("APUESTAS_HTTP_CACHE") or os.path.join(os.path.dirname(os.environ.get("APUESTAS_DB") or ""), "http-cache.json")
     if cache_file and os.path.isfile(cache_file):
         n = HTTPCACHE.load_store(cache_file)
