@@ -181,27 +181,25 @@ def test_screens_nav_footer_tokens_and_copy():
     html, css, app = src("static", "index.html"), src("static", "style.css"), src("static", "app.js")
     rec, ch, tk, det = src("static","recdia.js"), src("static","chat.js"), src("static","ticket.js"), src("static","detalle.js")
     blob = html + app + rec + ch + tk + det
-    for label in ("Picks", "Movimientos", "Récord", "Retos"):   # dic-2026 «Pizarra»: 4 secciones
-        assert label in html
-    assert 'id="bnav"' in html and 'href="#/avisos"' in html and 'href="#/cuenta"' in html   # campana = avisos; persona = mi banca (las alertas de línea viven en Movimientos)
+    ds, ui = src("static", "ds.css"), src("static", "ui.js")
     bnav = html.split('id="bnav"',1)[1].split("</nav>",1)[0]
-    assert 'data-n="record"' not in bnav   # «Récord» ahora es la pestaña de rendimiento (#/rendimiento)
-    assert 'data-n="picks"' in bnav and 'href="#/rendimiento"' in bnav
+    for label, href in (("Inicio","#/"),("Partidos","#/partidos"),("Escáner","#/escaner"),("Picks","#/picks"),("Más","#/mas")):   # rediseño Apple (dic-2026): 5 secciones
+        assert label in bnav and f'href="{href}"' in bnav
+    for gone_sec in ("#/movimientos", "#/rendimiento", "#/retos"):   # siguen existiendo, ahora desde «Más»
+        assert gone_sec in ui
+    assert 'id="bnav"' in html and 'href="#/avisos"' in html and 'href="#/cuenta"' in html
     assert "juegosysorteos.gob.mx" not in html and "Línea de la Vida" not in html and 'id="legal"' not in html
     assert "Paper trading / estimaciones, no garantía." in app
     assert "nav-ia" not in html and "aria-label" in html
-    for hex_ in ("#000000", "#0d0d0d", "#D4FF3A", "#FF8A3D", "#E8E8E8", "#F5B942", "#e6ebf2"):   # paleta Pizarra (dic-2026)
-        assert hex_ in css
-    for gone in ("#2A1E4D", "#5A3B8C", "#8B7CC7", "#C9C2E3", "#3A2A66"):
-        assert gone not in css
-    assert "--bg:#000000" in css and "--acc:#D4FF3A" in css
-    assert "sp-card" in css and "sp-draw" in css and "background:#111" in css
+    # sistema de diseño: tokens claro/oscuro, colores funcionales y fuente del sistema
+    for tok in ('html[data-theme="dark"]', 'html[data-theme="light"]', "--green:", "--red:", "--blue:", "--orange:", "-apple-system", "SF Pro Display", "prefers-reduced-motion", "@supports not"):
+        assert tok in ds
+    assert "fonts.googleapis.com" not in html and "nrnm_theme" in html and "nrnm_theme" in ui
+    assert 'content="light dark"' in html
+    assert "sp-card" in css and "sp-draw" in css
     assert 'class="sp-card"' in html and "No Risk No Money" in html and "sp-tag" not in html
     assert "function marketBlocks" in app and "ob-pk" in app and "mkb-tog" in app
     assert "height:44px" in css and ".mkb-h" in css
-    assert "--r-card:16px" in css and "--r-btn:12px" in css and "--r-chip:999px" in css
-    assert "--nav-h:72px" in css or "72px" in css
-    assert "Inter:wght@400;600;700;800" in html
     # emojis se conservan
     assert "🔥" in app and "🎟️" in src("static", "ticket.js")
     # rutas
@@ -236,8 +234,8 @@ def test_screens_nav_footer_tokens_and_copy():
         assert tab in det
     assert "compra el mejor" in det
     # IA es botón flotante (no vive en el nav); la nav es una píldora flotante
-    assert "display:flex !important" in css and "#chb" in css
-    assert "border-radius:999px" in css and "backdrop-filter" in css
+    assert "#chb" in css and "#chb" in ds
+    assert ".ds-nav" in ds and "backdrop-filter" in ds and "var(--rad-pill)" in ds
     assert 'data-n="picks"' in html and 'aria-label="Inicio NRNM"' in html   # Pizarra: el logo lleva al inicio (Picks)
     # core loaded
     assert "nrnm-core.js" in html

@@ -1091,10 +1091,10 @@ async function viewPrecios(){
       ['ops','💲 Oportunidades',`<p class="gx-hint">Ordenadas por valor. Toca una para ver el partido.</p>${gxSeg('st',[['valor','Con valor'],['cerca','Cerca'],['todas','Todas']],'valor')}<div id="gxops"></div>`],
       ['mis',`📌 Mis picks${PK.length?' · '+PK.length:''}`,pk?`<p class="gx-hint">¿Todavía hay una casa que pague lo mínimo?</p>${pk}`:'<div class="gx-card gx-empty"><b>Sin picks pendientes</b><span>Cuando registres uno aparece aquí.</span></div>'],
       ['ayuda','📖 Cómo leerlo',`<div class="gx-card gx-help">
-      <div><b style="color:#5ac8fa">Precio justo</b><span>Pinnacle sin su margen. En fútbol se incluye el empate.</span></div>
-      <div><b style="color:#30d158">EV</b><span>Cuánto rinde por cada 100 a largo plazo a la cuota de esa casa.</span></div>
-      <div><b style="color:#ffd60a">Mínimo</b><span>Si la cuota baja de ahí, ya no conviene.</span></div>
-      <div><b style="color:#ff453a">En contra</b><span>Pinnacle movió 2 pp o más contra esa selección.</span></div>
+      <div><b style="color:var(--blue)">Precio justo</b><span>Pinnacle sin su margen. En fútbol se incluye el empate.</span></div>
+      <div><b style="color:var(--green)">EV</b><span>Cuánto rinde por cada 100 a largo plazo a la cuota de esa casa.</span></div>
+      <div><b style="color:var(--yellow)">Mínimo</b><span>Si la cuota baja de ahí, ya no conviene.</span></div>
+      <div><b style="color:var(--red)">En contra</b><span>Pinnacle movió 2 pp o más contra esa selección.</span></div>
       <p>Casas a más de 12 pp del justo se ignoran: casi siempre es un dato cruzado.</p></div>`]],'ops')}`;
   const draw=(k,lim=6)=>{ const A=ops.filter(o=>k==='todas'||o.status===k), L=A.slice(0,lim), box=document.getElementById('gxops');
     box.innerHTML=L.map(card).join('')+(A.length>lim?`<button type="button" class="gx-btn" id="gxmore">Ver ${Math.min(6,A.length-lim)} más · quedan ${A.length-lim}</button>`:'');
@@ -1143,10 +1143,10 @@ async function viewConfianza(){
         <div class="gx-legend">${Object.entries(b.pesos).map(([k,x])=>`<div><span class="gx-dot" style="background:${(GX_COMP[k]||['#888'])[0]}"></span>${esc((GX_COMP[k]||[0,k])[1])}<b class="m">${Math.round(100*x/tot)}</b></div>`).join('')}</div>
         <div class="gx-buckets"><span class="g">Alta ≥ 70</span><span class="a">Media 45–69</span><span class="r">Baja &lt; 45</span></div></div>`],
       ['glos','📖 Glosario',`<div class="gx-card gx-help">
-        <div><b style="color:#5ac8fa">Intervalo 95 %</b><span>La barra de color. Si cruza el 0, la diferencia no está comprobada.</span></div>
-        <div><b style="color:#30d158">CLV</b><span>Cuánto mejor fue nuestro precio que el cierre de Pinnacle.</span></div>
-        <div><b style="color:#bf5af2">Brier · Log loss</b><span>Error de las probabilidades. Más bajo es mejor.</span></div>
-        <div><b style="color:#ffd60a">Regla</b><span>${esc(b.regla||'')}</span></div>
+        <div><b style="color:var(--blue)">Intervalo 95 %</b><span>La barra de color. Si cruza el 0, la diferencia no está comprobada.</span></div>
+        <div><b style="color:var(--green)">CLV</b><span>Cuánto mejor fue nuestro precio que el cierre de Pinnacle.</span></div>
+        <div><b style="color:var(--purple)">Brier · Log loss</b><span>Error de las probabilidades. Más bajo es mejor.</span></div>
+        <div><b style="color:var(--yellow)">Regla</b><span>${esc(b.regla||'')}</span></div>
         <p>${esc(r.nota||'Reconstrucción parcial: alineaciones e historial en valor neutral.')}</p></div>`]],'hist')}`;
   const draw=k=>{ document.getElementById('gxh').innerHTML=sets[k](); }; draw('conf'); gxWire(el,'h',draw);
 }
@@ -1232,14 +1232,14 @@ async function viewLaboratorio(){
       <div><small>Conclusión</small><b>El valor está en el precio</b><span>${esc(b.conclusion)}</span></div></section>
     ${gxTopics('lab',[['fut','⚽ Fútbol',by('futbol')],['nba','🏀 NBA',by('nba')+nm],['nfl','🏈 NFL',by('nfl')],['mkt','📈 Mercado',by('mercado')],
       ['sim','🎲 Simulación',Object.keys(b.simulacion_prospectiva||{}).length?Object.entries(b.simulacion_prospectiva).map(([k,v])=>`<div class="gx-card gx-lab a"><div class="gx-lh"><b>${esc({btts:'Ambos anotan',tt_home:'Puntos/goles local',tt_away:'Puntos/goles visitante'}[k]||k)}</b><span class="gx-ls a">🧪 En medición</span></div><div class="gx-lg"><div><small>Predicciones</small><b class="m">${v.n}</b></div><div><small>Brier</small><b class="m">${v.brier}</b></div><div><small>Predicho / real</small><b class="m">${v.pred}% / ${v.real}%</b></div></div></div>`).join(''):'<div class="gx-card gx-empty"><b>Recién empieza</b><span>Las simulaciones se congelan antes de cada partido y se califican al terminar.</span></div>'],
-      ['crit','📏 Criterios',`<div class="gx-card gx-help"><div><b style="color:#5ac8fa">Regla</b><span>${esc(b.criterios)}</span></div>
-      <div><b style="color:#30d158">Fuente</b><span>${esc(b.fuente)}</span></div></div>`]],'fut')}`;
+      ['crit','📏 Criterios',`<div class="gx-card gx-help"><div><b style="color:var(--blue)">Regla</b><span>${esc(b.criterios)}</span></div>
+      <div><b style="color:var(--green)">Fuente</b><span>${esc(b.fuente)}</span></div></div>`]],'fut')}`;
 }
 
 // =================== Simulación (experimental): mercados derivados del precio de Pinnacle ===================
 function gxSim(s){
   const am=v=>v==null?'—':pzAm(v);
-  const head=`<section class="gx-card gx-rs"><div class="gx-vh"><span class="gx-vb" style="color:#e0b3ff">🧪 EXPERIMENTAL</span>
+  const head=`<section class="gx-card gx-rs"><div class="gx-vh"><span class="gx-vb" style="color:var(--purple)">🧪 EXPERIMENTAL</span>
       <span class="gx-chip">${s.simulaciones?`${s.simulaciones.toLocaleString('es-MX')} simulaciones · ±${s.error_estandar_max_pp} pp`:esc(s.metodo)}</span></div>
     <p class="gx-hint" style="margin:10px 0 0">${esc(s.aviso)}</p></section>`;
   if(s.tipo==='futbol'){
@@ -1327,7 +1327,7 @@ function gxFutJug(f){
     return `<section class="gx-card gx-rs"><h4>${esc(nm)} <span class="gx-chip">${t.alineacion_confirmada?'alineación confirmada':'sin alineación confirmada'}</span></h4>
       <div style="overflow-x:auto"><table class="gx-tbl"><thead><tr><th>Jugador</th><th>Rem.</th><th>A puerta</th><th>Faltas</th><th>Recibe</th><th>Gol / Ataj.</th><th>Tarjeta</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="gx-hint">Equipo (media de sus partidos; exp. 24: mejor que sumar jugadores): ${tt.shots??'—'} remates · ${tt.sot??'—'} a puerta · ${tt.fc??'—'} faltas.</p></section>`; };
-  return `<div class="gx gx-res"><section class="gx-card gx-rs"><div class="gx-vh"><span class="gx-vb" style="color:#e0b3ff">🧪 EN SIMULACIÓN</span><span class="gx-chip">${esc(f.version)}</span></div>
+  return `<div class="gx gx-res"><section class="gx-card gx-rs"><div class="gx-vh"><span class="gx-vb" style="color:var(--purple)">🧪 EN SIMULACIÓN</span><span class="gx-chip">${esc(f.version)}</span></div>
     <p class="gx-hint" style="margin:10px 0 0">Promedios esperados por jugador con los modelos que mejoraron al modelo simple en el laboratorio (remates +7%, a puerta +4%, faltas +3%, faltas recibidas +5%, goleador +2%, tarjeta +1.5%). Asistencias no tiene modelo validado. Ninguno se ha comparado todavía contra precios: no son picks.</p></section>
     ${team('Local',f.equipos.home)}${team('Visitante',f.equipos.away)}</div>`;
 }
