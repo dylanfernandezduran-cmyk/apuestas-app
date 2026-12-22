@@ -160,3 +160,160 @@ Walk-forward por temporada (2010→2025, 4,349 partidos). Variables sólo previa
 | Sólo variables propias | 64.0 % | 0.2218 | 0.6338 | −0.0241 (−0.0300 a −0.0176) |
 
 **Decisión**: no se integra. Con estadística de resultados, el mercado de cierre ya contiene esa información; agregar modelos empeora la predicción.
+
+---
+
+## Bloque «modelos especializados por mercado» (22-dic-2026)
+
+Los criterios de aceptación se fijaron antes de correr nada: [`criterios_mercados.md`](criterios_mercados.md). Ningún modelo nuevo genera picks.
+
+### Matriz de disponibilidad de datos por mercado
+
+| Mercado | Datos reales que hay | Fuente | Lo que falta | Precio histórico para validar contra el mercado |
+|---|---|---|---|---|
+| Fútbol: 1X2, Más/Menos 2.5, hándicap asiático | Goles, remates, a puerta, córners, tarjetas, árbitro por partido (2021 → hoy) | football-data.co.uk | xG por partido histórico (Understat sólo 5 ligas), PPDA, alineaciones históricas | ✅ Pinnacle apertura y cierre |
+| Fútbol: ambos anotan | Goles | football-data.co.uk | — | ❌ |
+| Fútbol: córners, remates, a puerta, tarjetas (equipo y total) | Conteos por equipo y partido | football-data.co.uk, ESPN | Centros, ataques por banda, despejes, duelos (FBref/Sofascore bloqueados) | ❌ (desde nov-2026 se guarda Pinnacle en vivo: `cc_preds`) |
+| Fútbol: tarjetas por jugador, goleadores, asistencias, atajadas | Sólo eventos de ESPN del partido | ESPN | Minutos y xG/xA por jugador con historia (FBref bloqueado) | ❌ — **no se modela** |
+| NBA: puntos, rebotes, asistencias, triples, robos, bloqueos, pérdidas, combinados | Boxscore por jugador (2025-26 y 2026-27): minutos, tiros, triples, tiros libres, rebotes ofensivos y defensivos | ESPN | Usage, potential assists, tracking (stats.nba.com bloquea la nube), lesiones históricas por partido | ✅ parcial: props de DraftKings y Pinnacle desde el 20-dic (10 partidos) |
+| NBA: equipo, mitades, cuartos | Marcador por periodo | ESPN | — | ✅ parcial (`lines`, desde nov-2026) |
+| NFL: yardas, recepciones, acarreos, TD, pases | Stats semanales por jugador, snaps, EPA, CPOE, air yards | nflverse | Rutas corridas, presión, cobertura (NGS 401) | ✅ parcial: Pinnacle props en vivo (`pm_preds`, 637) |
+
+### 9. Fútbol · distribución completa de marcadores — `lab/futbol_mercados.py` — ❌ NO ACEPTADO como fuente de picks
+
+- **Datos:** 5 ligas.
+  - Entrenamiento: 2021-22 → 2023-24 (4,367 partidos).
+  - Prueba: 16-ago-2024 → 14-dic-2026 (4,179 partidos).
+- **Modelos:**
+  - M0: promedio de la liga.
+  - M1: Poisson con decaimiento.
+  - M2: Dixon-Coles.
+  - M3: Poisson bivariado.
+  - M4: jerárquico Poisson-gamma, con encogimiento hacia la liga.
+- **Hiperparámetros (sólo entrenamiento):**
+  - Ventana: vida media de 347 días. La rejilla probó ∞ / 693 / 347 / 231 / 139.
+  - ρ = −0.05.
+  - λ3 = 0: el Poisson bivariado no encontró correlación positiva entre los goles de los dos equipos.
+  - Encogimiento k = 12 pseudo-partidos.
+
+**Contra el modelo simple (M0):**
+
+| Mercado | Mejor modelo | Log loss | M0 | Mejora | IC 95 % | ¿Acepta? |
+|---|---|---|---|---|---|---|
+| 1X2 | M2 Dixon-Coles | 0.9938 | 1.0741 | +7.5 % | −0.092 a −0.069 | ✅ |
+| Más/Menos 2.5 | M4 jerárquico | 0.6798 | 0.6867 | +1.0 % | −0.013 a −0.001 | ✅ |
+| Ambos anotan | M4 jerárquico | 0.6872 | 0.6883 | +0.2 % | −0.006 a +0.004 | ❌ |
+
+**Contra Pinnacle sin margen.** Para medir información nueva, la mezcla mercado + modelo se compara contra el **mercado recalibrado solo**, sin el modelo. Así no se confunde «el modelo sabe algo» con «el precio se puede recalibrar un poco».
+
+| Prueba | n | Pinnacle | Modelo | Mezcla | Peso del modelo | IC mezcla − mercado recalibrado |
+|---|---|---|---|---|---|---|
+| Más/Menos 2.5 · apertura | 2,606 | 0.6736 | 0.6823 | 0.6744 | −0.11 | −0.0005 a +0.0005 |
+| Más/Menos 2.5 · cierre | 2,605 | 0.6699 | 0.6823 | 0.6701 | −0.08 | −0.0005 a +0.0002 |
+| Gana el local · apertura | 2,635 | 0.5920 | 0.6115 | 0.5900 | −0.25 | −0.0023 a +0.0008 |
+| Gana el visitante · apertura | 2,635 | 0.5466 | 0.5652 | 0.5448 | −0.25 | −0.0022 a +0.0006 |
+| Hándicap asiático · apertura | 3,478 | 0.6915 | 0.7081 | 0.6902 | +0.20 | −0.0022 a +0.0008 |
+| Hándicap asiático · cierre | 3,441 | 0.6920 | 0.7105 | 0.6908 | +0.17 | −0.0020 a +0.0007 |
+
+- En 1X2 y Más/Menos el modelo recibe peso **negativo**. Es una corrección del precio de Pinnacle, no información del modelo.
+- En hándicap asiático el peso es positivo, pero el IC cruza 0.
+- Ninguna de las 10 pruebas pasa Benjamini-Hochberg.
+- El cierre no se mueve hacia el modelo (correlación −0.04), así que no hay fuente de CLV.
+
+**Decisión:** el modelo de marcadores queda como contexto (marcador más probable, ambos anotan). No genera valor contra Pinnacle en ningún mercado derivado.
+
+### 10. Fútbol · córners, remates, remates a puerta y tarjetas — `lab/futbol_conteos.py` — 🧪 por equipo sí; total de córners no
+
+- **Datos:** 4,178 partidos de prueba, mismo corte que el experimento 9.
+- **Modelos:**
+  - M0: promedio de la liga.
+  - M1: genera × concede, Poisson.
+  - M2: M1 con binomial negativa.
+  - M3: M2 × ventaja esperada en goles.
+  - M4: a puerta = volumen × precisión, beta-binomial.
+  - M5: total directo con su propia dispersión.
+
+| Estadística | Por equipo: mejora sobre M0 (IC 95 %) | Total: mejor modelo (mejora) | Ventana elegida | Dispersión |
+|---|---|---|---|---|
+| Córners | M2 +4.3 % (−0.24 a −0.18) ✅ | ninguno: M5 +0.09 % ❌ | 347 días | r = 12 |
+| Remates | M2 +8.8 % ✅ | M5 +1.4 % ✅ | 139 días | r = 20 |
+| Remates a puerta | M2 +4.2 % ✅ | M5 +0.5 % ✅ | 347 días | r = 35 |
+| Tarjetas | M1 +0.6 % ✅ | M5 +0.6 % ✅ | 347 días | Poisson |
+
+- **El contexto no aporta:** β = 0 en todas las estadísticas. «El favorito ataca más» no mejora la predicción.
+- **Volumen × precisión** (M4, lo que pide el documento para remates a puerta) es **peor** que modelar el conteo directo: +2.6 % contra +4.2 % por equipo, y −1.4 % en el total.
+- **El total de córners no se puede predecir** mejor que con el promedio de la liga. Sumar los dos equipos como independientes ensancha demasiado la distribución, porque los córners de uno y otro se compensan.
+- **Contra Pinnacle en vivo** (`cc_preds`), con muestra todavía chica:
+
+  | Mercado | n | Brier del modelo | Brier de Pinnacle |
+  |---|---|---|---|
+  | Córners | 112 | 0.2528 | 0.2557 |
+  | Tarjetas | 80 | 0.2528 | 0.2487 |
+
+  Sigue en medición.
+
+**Decisión:** córners por equipo, remates y tarjetas quedan en simulación prospectiva. El total de córners se marca como «no modelable con estos datos».
+
+### 11. NBA · props por jugador — `lab/nba_props.py` — ❌ NO ACEPTADO contra el mercado
+
+- **Datos:** boxscores de ESPN.
+  - Entrenamiento: 2025-26 (23,804 jugador-partido).
+  - Prueba: 2026-27 a la fecha (7,163).
+  - Sólo se predice con ≥ 5 partidos previos.
+- **Modelos:**
+  - M0: promedio de la temporada.
+  - M1: últimos N partidos.
+  - M2: minutos proyectados × tasa por minuto, encogida, binomial negativa.
+  - M3: M2 × rival, ritmo, local, dos días seguidos.
+  - M4: gradient boosting (HistGradientBoosting, pérdida Poisson). LightGBM y XGBoost no están instalados; este es equivalente.
+- **Ventanas** (log loss en entrenamiento):
+  - Puntos y asistencias: 20 partidos.
+  - Rebotes, triples, robos, bloqueos y pérdidas: 30 partidos o la temporada.
+  - **Los últimos 5 partidos siempre fueron la peor ventana.**
+
+| Estadística | Elegido | Mejora sobre M0 (log-verosimilitud) | MAE M0 → elegido | Brier en la línea |
+|---|---|---|---|---|
+| Puntos | M3 | +16.9 % | 4.60 → 4.63 | 0.2532 → 0.2467 |
+| Rebotes | M4 | +2.7 % | 1.87 → 1.89 | 0.2451 → 0.2431 |
+| Asistencias | M4 | +2.3 % | 1.35 → 1.36 | 0.2421 → 0.2370 |
+| Triples | M4 | +1.8 % | 0.92 → 0.92 | 0.2125 → 0.2099 |
+| Robos | M4 | +3.4 % | 0.72 → 0.72 | 0.2244 → 0.2169 |
+| Bloqueos | M3 | +1.9 % | 0.51 → 0.53 | 0.1892 → 0.1867 |
+| Pérdidas | M3 | +2.1 % | 0.92 → 0.91 | 0.2385 → 0.2310 |
+
+**Lectura honesta:** casi toda la mejora sale de usar la **dispersión correcta** (binomial negativa contra Poisson). La **media no mejora**: el error absoluto es igual o un poco peor que el promedio de temporada. El rival y el ritmo casi no pesan; en la importancia por permutación, la proyección minutos × tasa domina en todas las estadísticas.
+
+**Combinados:**
+- La correlación entre estadísticas es real en los residuos: puntos-rebotes 0.39, puntos-asistencias 0.28, rebotes-asistencias 0.28.
+- Modelarla mejora a la suma independiente:
+  - P+R+A: +1.2 % ✅
+  - P+R: +0.7 % ✅
+  - R+A: +0.5 % ✅
+  - P+A: +0.3 % ❌
+- **Doble-doble** (Monte Carlo, 10,000 simulaciones; error estándar ≤ 0.5 pp): la cópula correlacionada no mejora de forma comprobable a la independiente (IC −0.007 a +0.002).
+
+**Contra el mercado real** (props guardadas antes del inicio, 20 y 21-dic):
+
+| Casa | Props | Log loss de la casa (sin margen) | Log loss del modelo | IC modelo − casa | Apuestas con EV>0 según el modelo | ROI simulado |
+|---|---|---|---|---|---|---|
+| DraftKings | 611 | 0.6826 | 0.7268 | +0.028 a +0.059 | 433 | **−23.0 %** (IC −31.7 a −14.1) |
+| Pinnacle | 349 | 0.6863 | 0.7243 | +0.019 a +0.057 | 239 | **−19.1 %** (IC −30.8 a −7.1) |
+
+**Decisión:** el modelo de props de NBA **no se usa** para elegir apuestas: el mercado es claramente mejor. Una explicación probable es que las casas ya saben quién juega y cuántos minutos, y nosotros no tenemos ese dato con historia. Las props siguen saliendo sólo por **precio de una casa contra Pinnacle** (price shopping).
+
+### 12. Motor Monte Carlo
+
+Se usó en el doble-doble: 10,000 simulaciones con cópula gaussiana y control de convergencia. La diferencia máxima entre 2,000 y 10,000 simulaciones fue de 2.4 pp, y el error estándar es ≤ 0.5 pp. Como ningún modelo del bloque supera al mercado, el motor **no se integra a la app** todavía: simular más veces un modelo que no le gana al mercado no lo vuelve útil.
+
+### Resumen del bloque
+
+| Mercado | Mejor que el modelo simple | Mejor que el mercado | Estado |
+|---|---|---|---|
+| Fútbol 1X2 / Más-Menos / hándicap asiático | ✅ | ❌ | contexto |
+| Fútbol ambos anotan | ❌ | sin precio | contexto |
+| Fútbol córners por equipo, remates, tarjetas | ✅ | en medición | 🧪 simulación prospectiva |
+| Fútbol total de córners | ❌ | en medición (cc_preds) | no modelable con estos datos |
+| NBA props individuales y combinados | ✅ (por la dispersión) | ❌ (ROI −23 %) | no se usa |
+| NFL props (experimentos 3 y 6) | ❌ | ❌ | no se usa |
+
+Conclusión: con datos públicos y gratis, **el valor de NRNM sigue estando en el precio** (casa contra Pinnacle sin margen), no en pronosticar mejor que el mercado.

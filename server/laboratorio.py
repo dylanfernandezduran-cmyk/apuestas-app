@@ -1,0 +1,76 @@
+"""Estado de validación de los modelos por mercado, leído de lab/resultados/*.json (experimentos reproducibles del laboratorio).
+Nada se calcula aquí: sólo se resume lo que ya se probó. Si falta un archivo, ese bloque no aparece."""
+from __future__ import annotations
+
+import json, os
+
+DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "lab", "resultados")
+
+
+def _j(name):
+    try:
+        return json.load(open(os.path.join(DIR, name)))
+    except Exception:
+        return None
+
+
+def _st(ok_m0, ok_mkt, con_precio):
+    if ok_mkt: return "valida"
+    if ok_m0 and con_precio: return "contexto"      # mejor que lo simple, pero pierde contra el mercado
+    if ok_m0: return "simulacion"                   # sin precio histórico: se mide en vivo
+    return "no"
+
+
+def summary():
+    rows = []
+    F = _j("futbol_mercados.json")
+    if F:
+        vm = F.get("vs_M0", {}); vk = F.get("vs_mercado", {})
+        def best(mkt):
+            c = {k.split(":")[1]: v for k, v in vm.items() if k.startswith(mkt + ":")}
+            if not c: return None, None
+            n = min(c, key=lambda k: c[k]["logloss"]); return n, c[n]
+        for mkt, label, mk_keys in (("1x2", "Fútbol · 1X2", ("home:", "away:")), ("ou", "Fútbol · Más/Menos 2.5", ("ou:",)), ("btts", "Fútbol · ambos anotan", ())):
+            n, v = best(mkt)
+            if not v: continue
+            info = [x for k, x in vk.items() if k.startswith(mk_keys)] if mk_keys else []
+            rows.append(dict(sport="futbol", market=label, model=n, n=v["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v["acepta_vs_M0"],
+                             mercado=(min(x["logloss_mercado"] for x in info) if info else None), modelo=(min(x["logloss_modelo"] for x in info) if info else None),
+                             ok_mkt=any(x["aporta_info"] for x in info), con_precio=bool(info)))
+        ah = [x for k, x in vk.items() if k.startswith("ah:")]
+        if ah:
+            rows.append(dict(sport="futbol", market="Fútbol · hándicap asiático", model="M2", n=ah[0]["n"], mejora=None, ic=None, ok_m0=None,
+                             mercado=ah[0]["logloss_mercado"], modelo=ah[0]["logloss_modelo"], ok_mkt=any(x["aporta_info"] for x in ah), con_precio=True))
+    C = _j("futbol_conteos.json")
+    NAMES = {"corners": "córners", "remates": "remates", "a_puerta": "remates a puerta", "tarjetas": "tarjetas"}
+    if C:
+        for st, o in C.items():
+            e = o.get("elegido"); v = o["modelos"].get(e) if e else None
+            rows.append(dict(sport="futbol", market=f"Fútbol · {NAMES.get(st, st)} por equipo", model=e, n=o["n_test"], mejora=v["mejora_equipos_pct"] if v else None,
+                             ic=v["ic95_equipos"] if v else None, ok_m0=bool(e), ok_mkt=False, con_precio=False))
+            et = o.get("elegido_total"); vt = o["modelos"].get(et) if et else o["modelos"].get("M5")
+            rows.append(dict(sport="futbol", market=f"Fútbol · {NAMES.get(st, st)} total", model=et, n=o["n_test"], mejora=vt["mejora_total_pct"] if vt else None,
+                             ic=vt["ic95_total"] if vt else None, ok_m0=bool(et), ok_mkt=False, con_precio=False))
+    N = _j("nba_props.json")
+    NB = {"pts": "puntos", "reb": "rebotes", "ast": "asistencias", "fg3m": "triples", "stl": "robos", "blk": "bloqueos", "tov": "pérdidas"}
+    if N:
+        mk = N.get("mercado") or {}
+        dk = mk.get("draftkings") or {}
+        for st, o in N["estadisticas"].items():
+            e = o.get("elegido"); v = o["modelos"].get(e) if e else None
+            rows.append(dict(sport="nba", market=f"NBA · {NB.get(st, st)}", model=e, n=o["n"], mejora=v["mejora_pct"] if v else None, ic=v["ic95"] if v else None,
+                             ok_m0=bool(e), ok_mkt=False, con_precio=bool(dk), mercado=dk.get("logloss_mercado"), modelo=dk.get("logloss_modelo"),
+                             mae=(o["modelos"]["M0"]["mae"], v["mae"]) if v else None))
+        for name, c in (N.get("combinados") or {}).items():
+            rows.append(dict(sport="nba", market=f"NBA · {name.upper()} (correlacionado)", model="B", n=c["n"], mejora=c["mejora_pct"], ic=c["ic95"],
+                             ok_m0=c["acepta"], ok_mkt=False, con_precio=False))
+    for r in rows:
+        r["estado"] = _st(r.get("ok_m0"), r.get("ok_mkt"), r.get("con_precio"))
+        if r.get("ic"): r["ic"] = [round(x, 3) for x in r["ic"]]
+    mkt = (N or {}).get("mercado") or {}
+    return dict(
+        filas=rows,
+        nba_mercado=[dict(casa=k, **v) for k, v in mkt.items()],
+        conclusion="Con datos públicos, ningún modelo propio le gana al precio sin margen de Pinnacle. El valor sigue en comparar el precio de cada casa contra Pinnacle.",
+        criterios="Fijados antes de probar: mejora ≥ 0.5 % con IC 95 % que no cruza 0 (corrección BH) y, para generar picks, aportar información sobre el mercado recalibrado.",
+        fuente="lab/README.md · experimentos 9–12 (22-dic-2026)")

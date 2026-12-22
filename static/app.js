@@ -181,6 +181,7 @@ async function route(){
     if(h[0]==='partidos'&&typeof viewPartidos==='function'){ setNav('picks'); return await viewPartidos(h[1],h[2]); }
     if(h[0]==='retos'&&typeof viewRetos==='function'){ setNav('retos'); return await viewRetos(); }
     if(h[0]==='alertas'&&typeof viewAlertas==='function'){ setNav('picks'); return await viewAlertas(); }
+    if(h[0]==='laboratorio'&&typeof viewLaboratorio==='function'){ setNav('rendimiento'); return await viewLaboratorio(); }
     if(h[0]==='precios'&&typeof viewPrecios==='function'){ setNav('rendimiento'); return await viewPrecios(); }
     if(h[0]==='confianza'&&typeof viewConfianza==='function'){ setNav('rendimiento'); return await viewConfianza(); }
     if(h[0]==='sistemas'&&typeof viewSistemas==='function'){ setNav('rendimiento'); return await viewSistemas(h[1]); }
