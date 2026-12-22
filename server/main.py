@@ -721,8 +721,8 @@ async def manifest():
     b = brand(); i = "/static/brand/icons/"
     return JSONResponse(dict(name=f"{b['name']} · picks deportivos", short_name=b["short"], description=b["tagline"], start_url="/", scope="/", display="standalone",
                              orientation="portrait", background_color=_bg(b), theme_color=_bg(b), lang="es-MX",
-                             icons=[dict(src=i + "icon-192.png", sizes="192x192", type="image/png", purpose="any"), dict(src=i + "icon-512.png", sizes="512x512", type="image/png", purpose="any"),
-                                    dict(src=i + "maskable-512.png", sizes="512x512", type="image/png", purpose="maskable"), dict(src=i + "apple-touch-icon.png", sizes="180x180", type="image/png")]),
+                             icons=[dict(src=i + "icon-192.png?v=2", sizes="192x192", type="image/png", purpose="any"), dict(src=i + "icon-512.png?v=2", sizes="512x512", type="image/png", purpose="any"),
+                                    dict(src=i + "maskable-512.png?v=2", sizes="512x512", type="image/png", purpose="maskable"), dict(src=i + "apple-touch-icon.png", sizes="180x180", type="image/png")]),
                         media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
 
 @app.get("/sw.js")
