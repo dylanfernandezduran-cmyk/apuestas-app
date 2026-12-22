@@ -1,0 +1,45 @@
+# Vigía independiente de la cadena de actualizaciones (pages.yml se relanza solo; si esa cadena muere, esto la revive).
+# Cada hora (GitHub puede retrasar el cron): si la última corrida exitosa de pages.yml tiene más de 75 min, avisa y la relanza.
+# Una vez a la semana además prueba la restauración completa del último respaldo diario.
+name: NRNM Vigía
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+  issues: write
+jobs:
+  vigia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      NTFY_TOPIC: ${{ vars.NTFY_TOPIC || 'nrnm-59fff7981e' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: ¿La cadena sigue viva?
+        run: |
+          last=$(gh run list -R "$REPO" --workflow pages.yml --status success --limit 1 --json updatedAt --jq '.[0].updatedAt')
+          running=$(gh run list -R "$REPO" --workflow pages.yml --limit 5 --json status --jq '[.[] | select(.status != "completed")] | length')
+          age=$(( ( $(date -u +%s) - $(date -u -d "${last:-1970-01-01}" +%s) ) / 60 ))
+          echo "última corrida exitosa hace $age min; en curso: $running"
+          if [ "$age" -gt 75 ]; then
+            scripts/alerta.sh "NRNM estuvo sin actualizar" "La última actualización exitosa fue hace $age min. El vigía relanzó la cadena."
+            [ "${running:-0}" -gt 0 ] || gh workflow run pages.yml --ref main -R "$REPO"
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prueba de restauración (lunes a las 12 UTC, o manual)
+        run: |
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && { [ "$(date -u +%u)" != "1" ] || [ "$(date -u +%H)" != "12" ]; }; then echo "no toca hoy"; exit 0; fi
+          last=$(gh release view respaldos -R "$REPO" --json assets --jq '[.assets[].name | select(test("^nrnm-.*\\.db\\.gz$"))] | sort | last')
+          [ -n "$last" ] || { scripts/alerta.sh "No hay respaldos" "El release «respaldos» no tiene ningún respaldo diario"; exit 1; }
+          gh release download respaldos -R "$REPO" -p "$last" -D /tmp/r --clobber
+          python -m server.almacen verificar "/tmp/r/$last" || { scripts/alerta.sh "Respaldo no restaurable" "$last no pasó integrity_check"; exit 1; }
+          gunzip -c "/tmp/r/$last" > /tmp/r/history.db
+          python -m server.almacen check /tmp/r/history.db --full
+          echo "restauración completa de $last: OK"

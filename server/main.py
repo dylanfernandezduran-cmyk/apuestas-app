@@ -555,7 +555,13 @@ async def record(sport: str | None = None, type: str | None = None, days: int | 
         workings = None
     tiers = {t: REC.summary(sport, None, days, basis, t) for t in ("valor", "inclinacion", "seguro")}
     return dict(summary=REC.summary(sport, type, days, basis), tiers=tiers, recent=REC.query(sport, type, days, min(max(limit, 1), 300), basis=basis), grading=dict(GRADE_STATE, every_min=GRADE_MIN),
-                filters=dict(sport=sport, type=type, days=days, basis=basis), pred=PRED.stats(sport, days), workings=workings, now=time.time())
+                filters=dict(sport=sport, type=type, days=days, basis=basis), pred=PRED.stats(sport, days), workings=workings,
+                clv=_safe(REC.clv_breakdown), now=time.time())
+
+
+def _safe(fn, *a, **k):
+    try: return fn(*a, **k)
+    except Exception as e: return dict(error=f"{type(e).__name__}: {e}")
 
 @app.post("/api/grade")
 async def grade_now():

@@ -6,12 +6,17 @@ de aceptarla. Esto borra sólo las filas idénticas a la anterior de la misma cl
 """
 from __future__ import annotations
 
+import json
+import os
+
 from . import history
 
 # tabla -> (columnas que identifican la cuota, columnas del valor)
 TABLES = {
     "prop_odds": (("league", "eid", "src", "book", "pkey", "key", "side", "line"), ("price",)),
-    "ext_odds": (("provider", "league", "eid", "book", "market", "side"), ("line", "price")),
+    # la línea va en la clave: con líneas alternas (PropLine) las filas de distintas líneas se intercalaban y la
+    # comparación con la fila anterior nunca encontraba repetidas (22-dic: 51 mil filas repetidas sin borrar)
+    "ext_odds": (("provider", "league", "eid", "book", "market", "side", "line"), ("price",)),
 }
 
 
@@ -41,9 +46,23 @@ def run(vacuum_min=50000):
                 except Exception as e:
                     out[t] = f"error: {e}"
         c.commit()
+        _allow(out)
         if sum(v for v in out.values() if isinstance(v, int)) >= vacuum_min:
             try:
                 c.execute("VACUUM")
             except Exception:
                 pass
     return out
+
+
+def _allow(out):
+    """Anota cuántas filas quitó la limpieza en esta corrida (ALMACEN_ALLOW): la revisión de integridad
+    (server/almacen.py) sólo acepta bajas en los conteos que estén registradas."""
+    p = os.environ.get("ALMACEN_ALLOW")
+    if not p: return
+    try: cur = json.load(open(p))
+    except Exception: cur = {}
+    for t, n in out.items():
+        if isinstance(n, int): cur[f"{t}:dedupe"] = cur.get(f"{t}:dedupe", 0) + n
+    try: json.dump(cur, open(p, "w"))
+    except Exception: pass

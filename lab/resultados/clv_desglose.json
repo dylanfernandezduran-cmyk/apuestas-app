@@ -1,0 +1,427 @@
+{
+ "total": {
+  "n": 690,
+  "avg": -0.92,
+  "lo": -1.26,
+  "hi": -0.58,
+  "beat": 20.1
+ },
+ "n_picks": 1179,
+ "sin_dato": {
+  "mercado_sin_cierre": 96,
+  "sin_cierre": 342,
+  "sin_precio": 51
+ },
+ "deporte": [
+  {
+   "grupo": "nhl",
+   "n": 231,
+   "avg": -0.25,
+   "lo": -0.97,
+   "hi": 0.47,
+   "beat": 23.8
+  },
+  {
+   "grupo": "futbol",
+   "n": 194,
+   "avg": -0.6,
+   "lo": -1.36,
+   "hi": 0.15,
+   "beat": 25.3
+  },
+  {
+   "grupo": "tenis",
+   "n": 101,
+   "avg": -1.72,
+   "lo": -1.88,
+   "hi": -1.55,
+   "beat": 3.0
+  },
+  {
+   "grupo": "nba",
+   "n": 98,
+   "avg": -1.68,
+   "lo": -2.31,
+   "hi": -1.05,
+   "beat": 19.4
+  },
+  {
+   "grupo": "nfl",
+   "n": 66,
+   "avg": -1.85,
+   "lo": -2.34,
+   "hi": -1.36,
+   "beat": 19.7
+  }
+ ],
+ "liga": [
+  {
+   "grupo": "nhl",
+   "n": 231,
+   "avg": -0.25,
+   "lo": -0.97,
+   "hi": 0.47,
+   "beat": 23.8
+  },
+  {
+   "grupo": "nba",
+   "n": 98,
+   "avg": -1.68,
+   "lo": -2.31,
+   "hi": -1.05,
+   "beat": 19.4
+  },
+  {
+   "grupo": "nfl",
+   "n": 66,
+   "avg": -1.85,
+   "lo": -2.34,
+   "hi": -1.36,
+   "beat": 19.7
+  },
+  {
+   "grupo": "wta",
+   "n": 53,
+   "avg": -1.85,
+   "lo": -2.12,
+   "hi": -1.57,
+   "beat": 5.7
+  },
+  {
+   "grupo": "atp",
+   "n": 48,
+   "avg": -1.57,
+   "lo": -1.72,
+   "hi": -1.42,
+   "beat": 0.0
+  },
+  {
+   "grupo": "eng.1",
+   "n": 34,
+   "avg": -0.75,
+   "lo": -2.03,
+   "hi": 0.52,
+   "beat": 29.4
+  },
+  {
+   "grupo": "esp.1",
+   "n": 32,
+   "avg": -0.93,
+   "lo": -2.57,
+   "hi": 0.7,
+   "beat": 21.9
+  },
+  {
+   "grupo": "ita.1",
+   "n": 30,
+   "avg": -0.5,
+   "lo": -2.14,
+   "hi": 1.13,
+   "beat": 20.0
+  },
+  {
+   "grupo": "ger.1",
+   "n": 30,
+   "avg": -0.05,
+   "lo": -3.12,
+   "hi": 3.03,
+   "beat": 20.0
+  },
+  {
+   "grupo": "uefa.europa.conf",
+   "n": 19,
+   "avg": -0.51,
+   "lo": -2.11,
+   "hi": 1.1,
+   "beat": 47.4
+  },
+  {
+   "grupo": "mex.1",
+   "n": 15,
+   "avg": -2.0,
+   "lo": -4.02,
+   "hi": 0.02,
+   "beat": 6.7
+  },
+  {
+   "grupo": "uefa.champions",
+   "n": 11,
+   "avg": 2.92,
+   "lo": -1.76,
+   "hi": 7.6,
+   "beat": 45.5
+  },
+  {
+   "grupo": "uefa.europa",
+   "n": 10,
+   "avg": -3.0,
+   "lo": -4.53,
+   "hi": -1.46,
+   "beat": 0.0
+  },
+  {
+   "grupo": "fra.1",
+   "n": 7,
+   "avg": 0.11,
+   "lo": -3.87,
+   "hi": 4.1,
+   "beat": 42.9
+  },
+  {
+   "grupo": "usa.1",
+   "n": 3,
+   "avg": 0.39,
+   "lo": -1.49,
+   "hi": 2.26,
+   "beat": 66.7
+  },
+  {
+   "grupo": "fra.coupe_de_france",
+   "n": 2,
+   "avg": -4.35,
+   "lo": -5.58,
+   "hi": -3.12,
+   "beat": 0.0
+  },
+  {
+   "grupo": "fifa.friendly",
+   "n": 1,
+   "avg": -1.16,
+   "lo": null,
+   "hi": null,
+   "beat": 0.0
+  }
+ ],
+ "mercado": [
+  {
+   "grupo": "ml",
+   "n": 368,
+   "avg": -0.34,
+   "lo": -0.94,
+   "hi": 0.26,
+   "beat": 24.7
+  },
+  {
+   "grupo": "spread",
+   "n": 223,
+   "avg": -1.78,
+   "lo": -2.04,
+   "hi": -1.53,
+   "beat": 13.0
+  },
+  {
+   "grupo": "total",
+   "n": 99,
+   "avg": -1.14,
+   "lo": -1.59,
+   "hi": -0.68,
+   "beat": 19.2
+  }
+ ],
+ "modelo": [
+  {
+   "grupo": "modelo",
+   "n": 629,
+   "avg": -0.83,
+   "lo": -1.2,
+   "hi": -0.46,
+   "beat": 21.9
+  },
+  {
+   "grupo": "mercado",
+   "n": 61,
+   "avg": -1.88,
+   "lo": -2.01,
+   "hi": -1.76,
+   "beat": 1.6
+  }
+ ],
+ "nivel": [
+  {
+   "grupo": "—",
+   "n": 318,
+   "avg": -1.55,
+   "lo": -2.04,
+   "hi": -1.05,
+   "beat": 8.5
+  },
+  {
+   "grupo": "inclinacion",
+   "n": 210,
+   "avg": -0.56,
+   "lo": -1.15,
+   "hi": 0.02,
+   "beat": 25.7
+  },
+  {
+   "grupo": "valor",
+   "n": 109,
+   "avg": 0.77,
+   "lo": -0.22,
+   "hi": 1.77,
+   "beat": 48.6
+  },
+  {
+   "grupo": "seguro",
+   "n": 53,
+   "avg": -2.08,
+   "lo": -2.74,
+   "hi": -1.42,
+   "beat": 9.4
+  }
+ ],
+ "casa": [
+  {
+   "grupo": "Pinnacle",
+   "n": 279,
+   "avg": -1.29,
+   "lo": -1.65,
+   "hi": -0.94,
+   "beat": 13.3
+  },
+  {
+   "grupo": "DraftKings",
+   "n": 184,
+   "avg": -2.23,
+   "lo": -2.52,
+   "hi": -1.94,
+   "beat": 10.3
+  },
+  {
+   "grupo": "BetMGM",
+   "n": 62,
+   "avg": 3.5,
+   "lo": 1.24,
+   "hi": 5.76,
+   "beat": 48.4
+  },
+  {
+   "grupo": "Unibet",
+   "n": 46,
+   "avg": -0.37,
+   "lo": -1.37,
+   "hi": 0.63,
+   "beat": 41.3
+  },
+  {
+   "grupo": "BetRivers",
+   "n": 31,
+   "avg": -0.58,
+   "lo": -1.67,
+   "hi": 0.52,
+   "beat": 29.0
+  },
+  {
+   "grupo": "FanDuel",
+   "n": 26,
+   "avg": -0.62,
+   "lo": -2.15,
+   "hi": 0.91,
+   "beat": 26.9
+  },
+  {
+   "grupo": "Fanatics",
+   "n": 18,
+   "avg": 2.87,
+   "lo": -2.0,
+   "hi": 7.74,
+   "beat": 61.1
+  },
+  {
+   "grupo": "Consenso Action Network",
+   "n": 13,
+   "avg": -5.52,
+   "lo": -8.6,
+   "hi": -2.45,
+   "beat": 7.7
+  },
+  {
+   "grupo": "Caesars",
+   "n": 11,
+   "avg": 0.03,
+   "lo": -2.71,
+   "hi": 2.77,
+   "beat": 18.2
+  },
+  {
+   "grupo": "bet365",
+   "n": 9,
+   "avg": 0.0,
+   "lo": -1.85,
+   "hi": 1.86,
+   "beat": 22.2
+  },
+  {
+   "grupo": "Pinnacle / BetRivers",
+   "n": 3,
+   "avg": -1.74,
+   "lo": -2.24,
+   "hi": -1.25,
+   "beat": 0.0
+  },
+  {
+   "grupo": "BetMGM / Caesars / Fanatics",
+   "n": 1,
+   "avg": -1.38,
+   "lo": null,
+   "hi": null,
+   "beat": 0.0
+  },
+  {
+   "grupo": "BetRivers / Unibet",
+   "n": 1,
+   "avg": -1.09,
+   "lo": null,
+   "hi": null,
+   "beat": 0.0
+  },
+  {
+   "grupo": "DraftKings / BetMGM",
+   "n": 1,
+   "avg": 0.22,
+   "lo": null,
+   "hi": null,
+   "beat": 100.0
+  },
+  {
+   "grupo": "Pinnacle / DraftKings / Unibet",
+   "n": 1,
+   "avg": -1.22,
+   "lo": null,
+   "hi": null,
+   "beat": 0.0
+  },
+  {
+   "grupo": "Pinnacle / DraftKings",
+   "n": 1,
+   "avg": -0.61,
+   "lo": null,
+   "hi": null,
+   "beat": 0.0
+  },
+  {
+   "grupo": "FanDuel / BetRivers",
+   "n": 1,
+   "avg": -0.35,
+   "lo": null,
+   "hi": null,
+   "beat": 0.0
+  },
+  {
+   "grupo": "DraftKings / Fanatics",
+   "n": 1,
+   "avg": 0.22,
+   "lo": null,
+   "hi": null,
+   "beat": 100.0
+  },
+  {
+   "grupo": "Pinnacle / BetMGM / Fanatics",
+   "n": 1,
+   "avg": -1.61,
+   "lo": null,
+   "hi": null,
+   "beat": 0.0
+  }
+ ]
+}
