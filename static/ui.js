@@ -48,6 +48,12 @@ const P={
   moon:'<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
   clock:'<circle cx="12" cy="12" r="8.6"/><path d="M12 7.5V12l3 2"/>',
   live:'<circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
+  search:'<circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.8 15.8 4.7 4.7"/>',
+  target:'<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.4"/><path d="M12 12 19 5M16 5h3v3"/>',
+  chip:'<rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/>',
+  trend:'<path d="m3.5 16.5 5.5-5.5 4 4 7.5-7.5"/><path d="M15.5 7.5h5v5"/>',
+  frame:'<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5M7.5 12h9"/>',
+  up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
   chev:'<path d="m1.5 1.5 5 5.5-5 5.5"/>'
 };
 function ic(n, cls){ return `<svg class="${cls||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||''}</svg>`; }
@@ -91,78 +97,77 @@ function agoTxt2(m){ if(m==null) return '—'; if(m<1) return 'hace instantes'; 
 function skeleton(){ return `<div class="ds-skel" aria-busy="true" aria-label="Cargando"><i class="s"></i><i class="h"></i><div class="ds-grid"><i class="m"></i><i class="m"></i><i class="m"></i><i class="m"></i></div><i class="h"></i></div>`; }
 window.dsSkeleton=skeleton;
 
-/* ---------- Inicio: panel del día ---------- */
+/* ---------- Inicio: «Resumen del día» (vidrio) ---------- */
+function spark(days){
+  // unidades acumuladas día a día (sólo días con picks calificados); devuelve SVG con línea y relleno
+  const pts=[]; let acc=0; days.forEach(d=>{ acc+=d.units||0; pts.push(acc); });
+  if(pts.length<2) return '';
+  const W=300,H=110,mn=Math.min(0,...pts),mx=Math.max(0,...pts),rg=(mx-mn)||1;
+  const xy=pts.map((v,i)=>[i/(pts.length-1)*(W-8)+2, H-8-(v-mn)/rg*(H-22)]);
+  let d=`M${xy[0][0].toFixed(1)} ${xy[0][1].toFixed(1)}`;
+  for(let i=1;i<xy.length;i++){ const [x0,y0]=xy[i-1],[x1,y1]=xy[i],cx=(x0+x1)/2; d+=` C${cx.toFixed(1)} ${y0.toFixed(1)} ${cx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+  const last=xy[xy.length-1], col=acc>=0?'var(--accent)':'var(--red)';
+  return `<svg class="hx-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hxg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${acc>=0?'#0A84FF':'#FF453A'}" stop-opacity=".35"/><stop offset="1" stop-color="${acc>=0?'#0A84FF':'#FF453A'}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d} L${last[0].toFixed(1)} ${H} L${xy[0][0].toFixed(1)} ${H} Z" fill="url(#hxg)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px ${col})" vector-effect="non-scaling-stroke"/>
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4" fill="${col}" style="filter:drop-shadow(0 0 6px ${col})"/></svg>`;
+}
+function am(p){ return p==null||!isFinite(p)?'—':(p>0?'+':'')+p; }
 async function viewInicio(){
   const seq=(typeof ROUTE_SEQ!=='undefined')?ROUTE_SEQ:0, app=document.getElementById('app');
+  try{ document.body.dataset.r='inicio'; }catch(e){}
   app.innerHTML=skeleton();
-  const [home,picks,esc,ev,met]=await Promise.all([settle(api('/api/home')),settle(api('/api/picks?scope=hoy')),settle(api('/api/escaner')),settle(api('/api/evaluacion')),settle(api('/api/metricas'))]);
+  const [home,picks,esc,ev,day]=await Promise.all([settle(api('/api/home')),settle(api('/api/picks?scope=hoy')),settle(api('/api/escaner')),settle(api('/api/evaluacion')),settle(api('/api/record/day'))]);
   if(typeof ROUTE_SEQ!=='undefined' && seq!==ROUTE_SEQ) return;
   if(!home && !picks){ app.innerHTML=(typeof errBox==='function'?errBox('No se pudieron cargar los datos.'):'<div class="err">No se pudieron cargar los datos.</div>'); const b=document.getElementById('retry'); if(b) b.onclick=()=>route(); return; }
-  const rm=(home&&home.record_main)||{}, today=(home&&home.today)||[], live=(home&&home.live)||[];
-  const items=(picks&&picks.items)||[];
-  const nPub=picks?picks.n_published:null;
-  const nMk=esc&&esc.rows?esc.rows.length:null;
-  const nMod=ev&&ev.modelos?Object.keys(ev.modelos).length:null;
-  const sportsOn=((home&&home.sports)||[]).filter(s=>s.today>0);
+  const rm=(home&&home.record_main)||{}, today=(home&&home.today)||[], live=(home&&home.live)||[], items=(picks&&picks.items)||[];
+  const nMk=esc&&esc.rows?esc.rows.length:null, nMod=ev&&ev.modelos?Object.keys(ev.modelos).length:null;
   const d=new Date(), fecha=(x=>x.charAt(0).toUpperCase()+x.slice(1))(d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}));
-  const W=rm.W, L=rm.L, wp=rm.win_pct, be=rm.breakeven;
-  const hero=`<div class="ds-card ds-hero">
-      ${ring(wp!=null?wp/100:null,{size:124,stroke:13,color:(wp!=null&&be!=null&&wp>=be)?'var(--green)':'var(--orange)',mark:be!=null?be/100:null,text:wp!=null?num(wp,1)+'%':'—',fs:24,label:'Acierto de picks oficiales'})}
-      <div class="ds-hero-txt"><div class="ds-k">${ic('chart')}Acierto · picks oficiales</div>
-        <div class="ds-legend">
-          <div><span><i style="background:var(--green)"></i>Ganados</span><b>${num(W)}</b></div>
-          <div><span><i style="background:var(--red)"></i>Perdidos</span><b>${num(L)}</b></div>
-          <div><span><i style="background:var(--label)"></i>Punto de equilibrio</span><b>${be!=null?num(be,1)+'%':'—'}</b></div>
-        </div></div></div>`;
-  const kpi=(icn,k,v,f,href)=>`<${href?'a href="'+href+'"':'div'} class="ds-card"><div class="ds-k">${ic(icn)}${k}</div><div class="ds-v">${v}</div>${f?`<div class="ds-f">${f}</div>`:''}</${href?'a':'div'}>`;
-  const units=rm.units, roi=rm.roi, clv=rm.clv_avg;
-  const tiles=`<div class="ds-grid g4">
-      ${kpi('games','Partidos hoy',num(today.length),live.length?`<span class="neg">${num(live.length)} en vivo</span>`:(sportsOn.map(s=>E(s.name)).join(' · ')||'Sin juegos'),'#/partidos')}
-      ${kpi('picks','Picks publicados',num(nPub),nPub===0?'Ninguno pasa los filtros hoy':'Valor y seguro','#/picks')}
-      ${kpi('scan','Mercados analizados',num(nMk),esc&&esc.horas?`Próximas ${num(esc.horas)} h`:'','#/escaner')}
-      ${kpi('flask','Modelos en seguimiento',num(nMod),'Prospectivo vs Pinnacle','#/laboratorio')}
-    </div>`;
-  const perf=`<div class="ds-grid g3" style="margin-top:12px">
-      ${kpi('bars','Unidades',`<span class="${units>0?'pos':units<0?'neg':''}">${sgn(units,1)}</span><small>u</small>`,'Stake plano','#/rendimiento')}
-      ${kpi('chart','ROI',`<span class="${roi>0?'pos':roi<0?'neg':''}">${sgn(roi,1)}</span><small>%</small>`,rm.n_priced?`${num(rm.n_priced)} picks con precio`:'','#/record/metricas')}
-      ${kpi('arrows','CLV promedio',`<span class="${clv>0?'pos':clv<0?'neg':''}">${sgn(clv,2)}</span><small>%</small>`,rm.clv_beat!=null?`Supera el cierre ${num(rm.clv_beat,0)} %`:'','#/record/metricas')}
-    </div>`;
-  const wk=(met&&met.temporal&&met.temporal.semanas)||[];
-  const hist=`<div class="ds-card"><div class="ds-k">${ic('bars')}Unidades por semana</div>${weekBars(wk)}<div class="ds-f">Picks oficiales · ${wk.length?num(wk.reduce((a,r)=>a+(r.n||0),0))+' picks en '+wk.length+' semanas':'sin datos'}</div></div>`;
-  // próximos partidos (reales) con la lectura del día si existe
+  // rendimiento 30 días: récord diario publicado (todos los picks registrados), sólo días ya pasados
+  const todayS=(day&&day.today)||d.toISOString().slice(0,10), from=new Date(Date.parse(todayS)-30*864e5).toISOString().slice(0,10);
+  const dd=((day&&day.days)||[]).filter(x=>x.date<=todayS&&x.date>from&&(x.W+x.L+x.P)>0).sort((a,b)=>a.date.localeCompare(b.date));
+  const u30=dd.reduce((a,x)=>a+(x.units||0),0), n30=dd.reduce((a,x)=>a+(x.n_priced||0),0), roi30=n30?u30/n30*100:null;
+  const perf=`<div class="ds-card hx-perf"><div class="hx-pl"><div class="k">Rendimiento · 30 días</div>
+      <div class="v">${dd.length?sgn(u30,2):'—'}<small>u</small></div>
+      ${roi30!=null?`<span class="hx-badge ${roi30>=0?'up':'dn'}">${ic(roi30>=0?'up':'down')}${sgn(roi30,1)}% ROI</span>`:''}</div>
+      <div class="hx-pr">${spark(dd)}</div>
+      <div class="hx-foot">${dd.length?`Todos los picks registrados · ${num(n30)} con precio · stake plano`:'Sin días calificados todavía.'}</div></div>`;
+  const st=(icn,v,t,h)=>`<a class="ds-card hx-stat" href="${h}">${ic(icn)}<b>${v}</b><span>${t}</span></a>`;
+  const stats=`<div class="hx-stats">${st('target',rm.win_pct!=null?num(rm.win_pct,1)+'%':'—','Acierto','#/rendimiento')}${st('layers',num(nMk),'Mercados','#/escaner')}${st('bars',num(today.length),'Partidos','#/partidos')}${st('chip',num(nMod),'Modelos','#/laboratorio')}</div>`;
+  // próximos encuentros con probabilidades y líneas publicadas
   const byG={}; items.forEach(x=>{ if(x&&x.game) byG[x.game.league+'/'+x.game.id]=x; });
-  const up=today.filter(g=>g.state==='pre').sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,6);
-  const games=up.length?`<div class="ds-list">${up.map(g=>{
-      const it=byG[g.league+'/'+g.id], ln=it&&it.lean, href=`#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}`;
-      const logo=t=>t&&t.logo?`<img src="${E(typeof imgSrc==='function'?imgSrc(t.logo,52):t.logo)}" alt="" loading="lazy" width="26" height="26">`:'';
-      const nm=t=>E((t&&(t.short||t.abbr||t.name))||'');
-      const tag=ln&&ln.p_final!=null?`<span class="r">${num(ln.p_final*100,0)}%</span>`:'';
-      return `<a class="ds-li" href="${href}"><div class="ds-game">${logo(g.away)}${logo(g.home)}</div><div class="tx"><div class="t">${nm(g.away)} @ ${nm(g.home)}</div><div class="d">${E(hhmm(g.date))} · ${E(g.league_name||g.league)}${ln?' · '+E(ln.label):''}</div></div>${tag}${CHEV}</a>`;
-    }).join('')}</div>`:`<div class="ds-card ds-empty">No hay partidos por empezar hoy.</div>`;
-  // lecturas: probabilidad estimada (anillo) separada de la calidad de evidencia (barras)
-  const reads=items.filter(x=>x.lean&&x.lean.p_final!=null).sort((a,b)=>(b.published?1:0)-(a.published?1:0)||b.lean.p_final-a.lean.p_final).slice(0,3);
-  const readsHtml=reads.length?`<div class="ds-grid g3" style="grid-template-columns:1fr">${reads.map(x=>{
-      const ln=x.lean, c=x.confidence||{}, sc=Math.max(0,Math.min(3,c.score|0)), g=x.game;
-      const href=`#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}`;
-      const st=x.published?'<span class="badge b-pick">Pick</span>':'<span class="badge b-pass">Sin pick</span>';
-      return `<a class="ds-card ds-pe" href="${href}">${ring(ln.p_final,{size:64,stroke:7,text:num(ln.p_final*100,0)+'%',fs:15,label:'Probabilidad estimada'})}
-        <div style="min-width:0"><div class="ds-k" style="margin-bottom:2px">${st}<span>${E(g.league_name||g.league)} · ${E(hhmm(g.date))}</span></div>
-        <div style="font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${E(ln.label)}</div>
-        <div class="ds-f" style="display:flex;align-items:center;gap:8px;margin-top:6px"><span>Evidencia</span><span class="ds-ev" aria-label="Calidad de evidencia ${sc} de 3">${[1,2,3].map(i=>`<i class="${i<=sc?'on':''}"></i>`).join('')}</span><span>${E(c.level||'')}</span></div></div></a>`;
-    }).join('')}</div>`:'';
-  const q=(icn,t,h)=>`<a href="${h}"><span class="ic">${ic(icn)}</span>${t}</a>`;
-  const quick=`<div class="ds-quick">${q('games','Partidos','#/partidos')}${q('scan','Escáner','#/escaner')}${q('picks','Picks','#/picks')}${q('trophy','Récord','#/rendimiento')}${q('arrows','Movimientos','#/movimientos')}${q('chart','Métricas','#/record/metricas')}${q('flask','Laboratorio','#/laboratorio')}${q('more','Más','#/mas')}</div>`;
+  const up=[...live,...today.filter(g=>g.state==='pre')].sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,4);
+  const logo=t=>t&&t.logo?`<img src="${E(typeof imgSrc==='function'?imgSrc(t.logo,88):t.logo)}" alt="" loading="lazy" width="44" height="44">`:'';
+  const nm=t=>E((t&&(t.short||t.name||t.abbr))||'');
+  const match=g=>{
+    const it=byG[g.league+'/'+g.id], pr=it&&it.pred, pw=pr&&pr.winner&&pr.winner.probs, href=`#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}`;
+    const pa=pw&&pw.away!=null?pw.away:null, ph=pw&&pw.home!=null?pw.home:null;
+    const mlTop=it&&(it.top||[]).find(x=>x.market==='ML'&&pr&&pr.winner&&x.side===pr.winner.side);
+    const favAb=mlTop?E(((mlTop.side==='home'?g.home:g.away)||{}).abbr||''):'';
+    const sp=pr&&pr.spread&&pr.spread.line!=null&&pr.spread.line_src==='mercado'?pr.spread:null, tt=pr&&pr.total&&pr.total.line!=null&&pr.total.line_src==='mercado'?pr.total:null;
+    const odds=(mlTop||sp||tt)?`<div class="hx-odds"><div class="ds-odd"><small>Ganador${favAb?' '+favAb:''}</small><b>${mlTop?E(mlTop.price_txt||am(mlTop.price)):'—'}</b></div>
+        <div class="ds-odd"><small>Hánd.${sp?' '+E((g.home||{}).abbr||''):''}</small><b>${sp?(sp.line>0?'+':'')+sp.line:'—'}</b></div><div class="ds-odd"><small>Total</small><b>${tt?tt.line:'—'}</b></div></div>`:'';
+    const isLive=g.state==='in';
+    return `<a class="ds-card hx-match" href="${href}"><div class="hx-mh"><span>${E(g.league_name||g.league)}${isLive?' · <span class="neg">En vivo</span>':''}</span><b>${isLive?E(g.status||''):E(hhmm(g.date))}</b></div>
+      <div class="hx-teams"><div class="hx-team">${logo(g.away)}<div style="min-width:0"><div class="n">${nm(g.away)}</div>${g.away&&g.away.record?`<div class="rc">(${E(g.away.record)})</div>`:''}</div></div>
+        <span class="hx-vs">@</span>
+        <div class="hx-team r"><div style="min-width:0"><div class="n">${nm(g.home)}</div>${g.home&&g.home.record?`<div class="rc">(${E(g.home.record)})</div>`:''}</div>${logo(g.home)}</div></div>
+      ${pa!=null&&ph!=null?`<div class="hx-prob"><span>${num(pa*100,0)}%</span><div class="hx-pbar" role="img" aria-label="Probabilidad visitante ${num(pa*100,0)}%"><i style="width:${(pa*100).toFixed(1)}%"></i></div><span>${num(ph*100,0)}%</span></div>`:''}
+      ${odds}${pw?`<div class="hx-src">Probabilidad: ${E(pr.winner.src==='pfinal'?'Pinnacle sin margen':'modelo')}${it&&it.lean&&it.lean.book?' · momio '+E(it.lean.book):''}</div>`:''}</a>`;
+  };
+  const games=up.length?up.map(match).join(''):`<div class="ds-card ds-empty">No hay partidos por empezar hoy.</div>`;
+  const q=(icn,t,h)=>`<a class="ds-card" href="${h}">${ic(icn)}${t}</a>`;
+  const quick=`<div class="hx-quick">${q('trend','Picks','#/picks')}${q('frame','Escáner','#/escaner')}${q('flask','Laboratorio','#/laboratorio')}${q('arrows','Movimientos','#/movimientos')}</div>`;
   const built=(window.NRNM_STATIC&&window.NRNM_STATIC.built)?Date.parse(window.NRNM_STATIC.built)/1000:(home&&home.now);
   const fm=agoMin(built), srcs=(esc&&esc.fuentes)||[], stale=srcs.filter(f=>f.hace_min!=null&&f.hace_min>180).length;
-  const fresh=`<div class="ds-card"><div class="ds-fresh"><i class="${fm!=null&&fm>45?'old':''}"></i>Datos actualizados ${agoTxt2(fm)}${srcs.length?` · ${srcs.length-stale}/${srcs.length} fuentes al día`:''}</div></div>`;
+  const unread=document.querySelector('.v4hb[data-bell] .pz-badge');
   app.innerHTML=`<div class="ds-page ds-fade">
-    <h1 class="ds-large">Hoy</h1><p class="ds-eyebrow">${E(fecha)}</p>
-    <div class="ds-cols"><div>${hero}</div><div>${hist}</div></div>
-    <div class="ds-sec"><h2>Resumen del día</h2></div>${tiles}${perf}
-    ${readsHtml?`<div class="ds-sec"><h2>Lecturas destacadas</h2><a href="#/picks">Ver todo</a></div>${readsHtml}`:''}
-    <div class="ds-sec"><h2>Próximos partidos</h2><a href="#/partidos">Ver todos</a></div>${games}
+    <div class="hx-top"><div><div class="hx-brand"><svg class="hx-logo" viewBox="0 0 512 512" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(0 8)"><path d="M256 62 L450 434 H62 Z" stroke="currentColor" stroke-width="30"/><path d="M146 318 Q256 206 366 318 Q256 430 146 318 Z" stroke="currentColor" stroke-width="24"/><circle cx="256" cy="318" r="50" fill="currentColor"/><circle cx="256" cy="318" r="21" fill="var(--bg)"/><circle cx="264" cy="310" r="6.5" fill="currentColor"/></g></svg><span>NRNM<i>.</i></span></div><div class="hx-tag">Inteligencia deportiva</div></div>
+      <div class="hx-btns"><a class="hx-btn" href="#/deportes" aria-label="Buscar">${ic('search')}</a><a class="hx-btn" href="#/avisos" aria-label="Avisos">${ic('bell')}${unread?'<i class="dot"></i>':''}</a></div></div>
+    <p class="hx-date">${E(fecha)}</p><h1 class="hx-title">Resumen del día</h1>
+    ${perf}${stats}
+    <div class="ds-sec"><h2>Próximos encuentros</h2><a href="#/partidos">Ver todos ›</a></div><div class="hx-cols">${games}</div>
     <div class="ds-sec"><h2>Accesos rápidos</h2></div>${quick}
-    <div class="ds-sec"><h2>Estado de los datos</h2></div>${fresh}
+    <div class="ds-sec"><h2>Estado de los datos</h2></div><div class="ds-card"><div class="ds-fresh"><i class="${fm!=null&&fm>45?'old':''}"></i>Datos actualizados ${agoTxt2(fm)}${srcs.length?` · ${srcs.length-stale}/${srcs.length} fuentes al día`:''}</div></div>
     <p class="ds-foot">Probabilidades de referencia: Pinnacle sin margen. Estimaciones, no garantía. Ningún modelo propio ha superado al mercado todavía.</p>
   </div>`;
 }
