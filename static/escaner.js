@@ -28,7 +28,7 @@ function escDraw(){
   L.innerHTML=`<div class="pills" style="margin:8px 0">${[['ev','Ordenar por EV'],['p','Por probabilidad'],['hora','Por hora']].map(([k,l])=>`<span class="pill ${ESC.sort===k?'on':''}" onclick="escSort('${k}')">${l}</span>`).join('')}</div>
     <div class="sub">${rows.length} de ${all.length} mercados</div>
     ${rows.slice(0,200).map(r=>`<div class="gx-card gx-rs esc-r ${r.estado}"><div class="esc-h"><span class="gx-chip">${esc(r.estado==='operativo'?'✅ operativo':'🧪 experimental')}</span>${r.mejor_del_partido?'<span class="gx-chip">⭐ mejor del partido</span>':''}<small class="m">${esc((r.league||'').toUpperCase())} · ${fmtShort(new Date(r.start_ts*1000).toISOString())} ${fmtTime(new Date(r.start_ts*1000).toISOString())}</small></div>
-      <div><b>${esc(r.label)}</b> <small class="m">${esc(r.market)}</small></div><div class="sub">${esc(r.home||'')} vs ${esc(r.away||'')}</div>
+      <div><b>${esc(escLbl(r))}</b> <small class="m">${esc(r.market)}</small></div><div class="sub">${esc(r.away||'')} @ ${esc(r.home||'')}</div>
       <div class="gx-rt"><div><small>Casa</small><b class="m">${esc(t(r.book))}</b><em>${r.odds==null?'—':pzAm(r.odds)}</em></div><div><small>Prob.</small><b class="m">${pc(r.p)}</b><em>${esc(r.p_src==='Pinnacle sin margen'?'Pinnacle':'modelo')}${r.p_ref!=null?` · Pin ${pc(r.p_ref)}`:''}</em></div>
         <div><small>EV</small><b class="m ${r.ev>0?'pos':r.ev<0?'neg':''}">${r.ev==null?'—':(r.ev>0?'+':'')+r.ev.toFixed(1)+'%'}</b></div><div><small>Calidad</small><b class="m">${t(r.calidad)}</b></div></div>
       <p class="gx-hint">${esc(r.validacion||'')}</p></div>`).join('')}`;
@@ -44,4 +44,13 @@ async function viewEscaner(){
       <div style="overflow-x:auto"><table class="gx-tbl"><thead><tr><th>Fuente</th><th>Última actualización</th></tr></thead><tbody>${(d.fuentes||[]).map(x=>`<tr><td>${esc(x.fuente)}</td><td class="m ${x.hace_min>180?'amb':''}">hace ${x.hace_min<60?x.hace_min+' min':Math.round(x.hace_min/60)+' h'}</td></tr>`).join('')}</tbody></table></div></details>
     <div id="escl"></div>`;
   escDraw();
+}
+
+/* «Local»/«Visitante» -> nombre del equipo (sólo presentación; el servidor sigue usando la etiqueta para saber el lado) */
+function escLbl(r){
+  const l=String(r.label||'');
+  const m=l.match(/^(Local|Visitante)\b\s*(.*)$/);
+  if(!m) return l;
+  const team=m[1]==='Local'?r.home:r.away;
+  return team?(team+(m[2]?' '+m[2]:'')):l;
 }
