@@ -145,6 +145,13 @@ def summary():
             if "roi" not in t: continue
             rows.append(dict(sport="mercado", market=f"Precio histórico · {k}", model="EV vs Pinnacle", n=t["n"], mejora=t["roi"], ic=[x / 100 for x in t["ic95"]],
                              ok_m0=False, ok_mkt=t.get("rentable_demostrado"), con_precio=True, nota="exp. 22: «mejora» = ROI % (no log-loss)"))
+    ML = _j("ml_gbm.json")
+    if ML:
+        for k, v in ML["resultados"].items():
+            vc = v["vs_cierre"]
+            rows.append(dict(sport="futbol", market=f"ML · {k.replace('home', 'gana el local').replace('over', 'Más de 2.5')}", model=k.split(" · ")[1], n=v["n"],
+                             mejora=vc["mejora_pct"], ic=vc["ic95"], ok_m0=False, ok_mkt=vc.get("supera"), con_precio=True,
+                             mercado=v["logloss_cierre"], modelo=v["logloss_modelo"], nota="exp. 23 (GitHub Actions): contra el cierre de Pinnacle"))
     for r in rows:
         r["estado"] = _st(r.get("ok_m0"), r.get("ok_mkt"), r.get("con_precio"))
         if r.get("ic"): r["ic"] = [round(x, 3) for x in r["ic"]]

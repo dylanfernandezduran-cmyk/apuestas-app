@@ -164,7 +164,11 @@ def us(d, league):
     lines = dict(total=float(tot), h1=half(tot * (sh[0] + sh[1])), q1=half(tot * sh[0]), tt_home=half((tot + mu_m) / 2), tt_away=half((tot - mu_m) / 2))
     def sampler(rng, n):
         z1 = rng.standard_normal(n); z2 = c * z1 + math.sqrt(1 - c * c) * rng.standard_normal(n)
-        T = tot + sd_t * z1; Mg = mu_m + sd_m * z2
+        # incertidumbre de parámetros: las desviaciones se midieron con n partidos; cada simulación usa una desviación
+        # sacada de su distribución de muestreo (σ̂·√(χ²ₙ₋₁/(n−1))) en vez de tratarlas como exactas
+        k = max(int(P.get("n") or 100) - 1, 10)
+        st_ = sd_t * np.sqrt(rng.chisquare(k, n) / k); sm_ = sd_m * np.sqrt(rng.chisquare(k, n) / k)
+        T = tot + st_ * z1; Mg = mu_m + sm_ * z2
         H1 = tot * (sh[0] + sh[1]) + per["sd_h1_total"] * rng.standard_normal(n)
         Q1 = tot * sh[0] + per["sd_q1_total"] * rng.standard_normal(n)
         H1m = mu_m * (sh[0] + sh[1]) + per["sd_h1_margen"] * rng.standard_normal(n)
@@ -201,7 +205,7 @@ def us(d, league):
         mk.append(dict(nombre=f"{nm} · gana el local", linea="sin empate", p=round(p_home * 100, 1), justa=_fair(p_home)))
     out = dict(tipo=league, metodo="Monte Carlo", simulaciones=n, error_estandar_max_pp=round(se * 100, 2),
                mercados=mk,
-               parametros=dict(sd_total=sd_t, sd_margen=sd_m, muestra=P.get("n")))
+               parametros=dict(sd_total=sd_t, sd_margen=sd_m, muestra=P.get("n"), incertidumbre="desviaciones re-muestreadas según su n (χ²)"))
     out["congelar"] = [("tt_home", lines["tt_home"], "over", float(m[0])), ("tt_away", lines["tt_away"], "over", float(m[1]))]
     out["sgp"] = dict(tot=float(tot), mu_m=mu_m, sd_t=sd_t, sd_m=sd_m, corr=c, spread=float(sp), tt_home=lines["tt_home"], tt_away=lines["tt_away"])
     return out

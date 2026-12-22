@@ -551,6 +551,12 @@ async def lectura(league, eid, aid, key, info, log, vals, line, prop):
     except Exception:
         mdl = None
     if mdl: out["model"] = dict(mu=mdl.get("mu"), p_over=mdl.get("p_over"))
+    if mdl and mdl.get("kind") == "especializado" and prop:      # fútbol: precio de DraftKings del mismo momento al registro (fj_preds)
+        try:
+            from . import futbol_jugadores as FJ
+            FJ.log_price(league, eid, aid, key, line, prop.get("over"), prop.get("under") if prop.get("kind") == "ou" else None)
+        except Exception:
+            pass
     nv = _nv_over((prop or {}).get("over"), (prop or {}).get("under")) if prop and prop.get("kind") == "ou" else None
     if nv is not None: out["market"] = dict(p_over=round(nv, 4), src="DraftKings sin margen")
     # ¿ya hay un prop con valor registrado (contra Pinnacle) para este jugador y estadística?

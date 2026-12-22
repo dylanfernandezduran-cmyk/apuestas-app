@@ -55,6 +55,8 @@ async function viewMetricas(){
    ${mtTable(d.desglose&&d.desglose.rango_momio,'grupo','Por rango de momio')}
    ${mtTable(d.desglose&&d.desglose.rango_probabilidad,'grupo','Por rango de probabilidad estimada')}
    ${mtTable(d.desglose&&d.desglose.base,'grupo','Por base (modelo / mercado)')}
+   ${mtTable(d.desglose_extra&&d.desglose_extra.mercado,'grupo','Mercados extra por mercado (doble oportunidad, DNB, ambos anotan…)')}
+   ${mtTable(d.desglose_extra&&d.desglose_extra.periodo,'grupo','Mercados extra por periodo (mitades y cuartos)')}
    <section class="gx-card gx-rs"><h4>Auditoría de fórmulas</h4><div style="overflow-x:auto"><table class="gx-tbl"><thead><tr><th></th><th>Revisados</th><th>Diferencias</th><th>Fórmula</th></tr></thead><tbody>${au}</tbody></table></div>
      <p class="gx-hint">Se recalcula todo desde la cuota y el marcador guardados y se compara con lo registrado.</p></section>`;
 }

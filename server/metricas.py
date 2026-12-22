@@ -189,7 +189,7 @@ def build():
     cats["Probabilidad del mercado (inclinación)"] = [r for r in picks if r["tier"] == "inclinacion"]
     cats["Histórico sin nivel (antes de los niveles)"] = [r for r in picks if not r["tier"]]
     if "extra_picks" in T:
-        ex = _q("SELECT status, price odds, start_ts FROM extra_picks WHERE status IN ('GANADO','PERDIDO','PUSH')")
+        ex = _q("SELECT status, price odds, start_ts, code, mkt FROM extra_picks WHERE status IN ('GANADO','PERDIDO','PUSH')")
         cats["Mercados experimentales (extra)"] = ex
     tipos = {k: stat(v) for k, v in cats.items()}
     if "Comparación de precios (props)" in tipos:   # props se apuestan con tamaño variable: también las unidades con ese tamaño
@@ -202,6 +202,10 @@ def build():
     return dict(
         tipos=tipos,
         nota_tipos="Los modelos propios y las simulaciones no generan picks: se miden en «prospectivo» contra Pinnacle.",
+        desglose_extra=dict(mercado=by(lambda r: {"ml": "ganador", "spread": "hándicap", "total": "total", "tt_home": "puntos/goles local", "tt_away": "puntos/goles visitante",
+                                                  "dc": "doble oportunidad", "dnb": "empate no apuesta", "btts": "ambos anotan"}.get(r.get("mkt"), r.get("mkt") or "—"), cats.get("Mercados experimentales (extra)", [])),
+                            periodo=by(lambda r: {"ft": "partido", "h1": "1.ª mitad", "h2": "2.ª mitad", "q1": "1.er cuarto", "q2": "2.º cuarto", "q3": "3.er cuarto", "q4": "4.º cuarto",
+                                                  "p1": "1.er periodo", "f5": "5 entradas"}.get(r.get("code"), r.get("code") or "—"), cats.get("Mercados experimentales (extra)", []))),
         desglose=dict(liga=by(lambda r: r["league"], oficial), mercado=by(lambda r: r["market"], oficial), base=by(lambda r: r["basis"] or "—", oficial),
                       nivel=by(lambda r: r["tier"] or "sin nivel", picks), rango_momio=by(lambda r: _band_odds(r["odds"]), oficial),
                       rango_probabilidad=by(lambda r: _band_p(r["p_final"]), oficial), deporte=by(lambda r: r["sport"], oficial)),

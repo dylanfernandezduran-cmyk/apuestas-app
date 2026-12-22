@@ -1326,7 +1326,7 @@ function gxFutJug(f){
     const tt=t.totales||{};
     return `<section class="gx-card gx-rs"><h4>${esc(nm)} <span class="gx-chip">${t.alineacion_confirmada?'alineación confirmada':'sin alineación confirmada'}</span></h4>
       <div style="overflow-x:auto"><table class="gx-tbl"><thead><tr><th>Jugador</th><th>Rem.</th><th>A puerta</th><th>Faltas</th><th>Recibe</th><th>Gol / Ataj.</th><th>Tarjeta</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="gx-hint">Equipo (suma de jugadores, experimental): ${tt.shots??'—'} remates · ${tt.sot??'—'} a puerta · ${tt.fc??'—'} faltas.</p></section>`; };
+      <p class="gx-hint">Equipo (media de sus partidos; exp. 24: mejor que sumar jugadores): ${tt.shots??'—'} remates · ${tt.sot??'—'} a puerta · ${tt.fc??'—'} faltas.</p></section>`; };
   return `<div class="gx gx-res"><section class="gx-card gx-rs"><div class="gx-vh"><span class="gx-vb" style="color:#e0b3ff">🧪 EN SIMULACIÓN</span><span class="gx-chip">${esc(f.version)}</span></div>
     <p class="gx-hint" style="margin:10px 0 0">Promedios esperados por jugador con los modelos que mejoraron al modelo simple en el laboratorio (remates +7%, a puerta +4%, faltas +3%, faltas recibidas +5%, goleador +2%, tarjeta +1.5%). Asistencias no tiene modelo validado. Ninguno se ha comparado todavía contra precios: no son picks.</p></section>
     ${team('Local',f.equipos.home)}${team('Visitante',f.equipos.away)}</div>`;
