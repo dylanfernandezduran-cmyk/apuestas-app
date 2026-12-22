@@ -111,7 +111,7 @@ async function api(path, ms){
   }finally{ clearTimeout(t); }
 }
 const errBox = (msg) => `<div class="err">⚠️ ${esc(msg)}<div style="margin-top:10px"><button class="btn" id="retry" type="button">↻ Reintentar</button></div></div>`;
-const loading = t => $app.innerHTML = `<div class="loading">⏳ ${t||'Cargando datos reales…'}</div>`;
+const loading = t => $app.innerHTML = (typeof dsSkeleton==='function'?`<p class="loading">${t||'Cargando datos reales…'}</p>`+dsSkeleton():`<div class="loading">${t||'Cargando datos reales…'}</div>`);
 const TIP = {
   pp: 'Puntos porcentuales: diferencia de probabilidad en puntos (1 pp = 1%).',
   RLM: 'Reverse Line Movement: el lado público (≥55% tickets) y la línea se mueve en su contra.',
@@ -163,7 +163,7 @@ async function refreshNavDots(){
   }catch(e){}
 }
 
-const NAV_ALIAS={sports:'partidos',record:'rendimiento',lineas:'inicio'};
+const NAV_ALIAS={sports:'partidos',record:'mas',rendimiento:'mas',movimientos:'mas',retos:'mas',lineas:'mas'};   // barra (dic-2026): Inicio · Partidos · Escáner · Picks · Más
 function setNav(n){ n=NAV_ALIAS[n]||n; document.querySelectorAll('#bnav a, #bnav button, header nav a').forEach(a=>{ const on=a.dataset.n===n; a.classList.toggle('on',on); if(on && a.parentElement){ const nv=a.parentElement; nv.scrollLeft=Math.max(0,a.offsetLeft-(nv.clientWidth-a.offsetWidth)/2); } }); }
 
 // ------------------------------------------------------------ rutas
@@ -176,12 +176,13 @@ async function route(){
   window.scrollTo(0,0); $app.classList.remove('gd');
   try{
     if(h[0]!=='ia' && typeof chOpen==='function') chOpen(false);
-    if(!h[0]||h[0]===''||h[0]==='inicio'){ setNav('picks'); refreshNavDots(); return await viewHome(); }
+    if(!h[0]||h[0]===''||h[0]==='inicio'){ setNav('inicio'); refreshNavDots(); return await viewHome(); }
+    if(h[0]==='mas'&&typeof viewMas==='function'){ setNav('mas'); return viewMas(); }
     if(h[0]==='picks'){ setNav('picks'); if(h[1]==='clasica') return await viewPicks(h[2]||'hoy'); return await viewRadar(h[1]==='radar'?'hoy':h[1], h[1]==='radar'?h[2]:h[2]); }
-    if(h[0]==='partidos'&&typeof viewPartidos==='function'){ setNav('picks'); return await viewPartidos(h[1],h[2]); }
+    if(h[0]==='partidos'&&typeof viewPartidos==='function'){ setNav('partidos'); return await viewPartidos(h[1],h[2]); }
     if(h[0]==='retos'&&typeof viewRetos==='function'){ setNav('retos'); return await viewRetos(); }
-    if(h[0]==='alertas'&&typeof viewAlertas==='function'){ setNav('picks'); return await viewAlertas(); }
-    if(h[0]==='escaner'&&typeof viewEscaner==='function'){ setNav('inicio'); return await viewEscaner(); }
+    if(h[0]==='alertas'&&typeof viewAlertas==='function'){ setNav('mas'); return await viewAlertas(); }
+    if(h[0]==='escaner'&&typeof viewEscaner==='function'){ setNav('escaner'); return await viewEscaner(); }
     if(h[0]==='laboratorio'&&typeof viewLaboratorio==='function'){ setNav('rendimiento'); return await viewLaboratorio(); }
     if(h[0]==='precios'&&typeof viewPrecios==='function'){ setNav('rendimiento'); return await viewPrecios(); }
     if(h[0]==='confianza'&&typeof viewConfianza==='function'){ setNav('rendimiento'); return await viewConfianza(); }
@@ -191,8 +192,8 @@ async function route(){
     if((h[0]==='movimientos'||h[0]==='parlays')&&typeof viewMovimientos==='function'){ setNav('movimientos'); return await viewMovimientos(h[0]==='parlays'?null:h[1], h[2]); }
     if(h[0]==='rendimiento'&&typeof viewRendimiento==='function'){ setNav('rendimiento'); return await viewRendimiento(); }
     if(h[0]==='lineas'){ location.replace('#/movimientos/todos/alertas'); return; }
-    if(h[0]==='avisos'&&typeof viewAvisos==='function'){ setNav('picks'); return await viewAvisos(); }
-    if(h[0]==='cuenta'&&typeof viewCuenta==='function'){ setNav('picks'); return viewCuenta(); }
+    if(h[0]==='avisos'&&typeof viewAvisos==='function'){ setNav('mas'); return await viewAvisos(); }
+    if(h[0]==='cuenta'&&typeof viewCuenta==='function'){ setNav('mas'); return viewCuenta(); }
     if(h[0]==='ia'){ /* ruta #/ia: abre el chat del FAB */ if(typeof chOpen==='function') chOpen(true); setNav('inicio'); refreshNavDots(); return await viewHome(); }
     if(h[0]==='deportes'){ setNav('sports'); return await viewSports(); }
     if(h[0]==='deporte'){ setNav('sports'); return await viewSport(h[1], h[2]); }

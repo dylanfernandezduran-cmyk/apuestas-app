@@ -1,8 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="__BG__">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <meta name="application-name" content="__NAME__">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,15 +17,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/static/brand/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/static/brand/icons/icon-192.png">
 <title>__NAME__ · picks deportivos</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css?v=87">
+<script>/* tema antes de pintar (sin parpadeo): auto/claro/oscuro guardado en nrnm_theme */(function(){try{var p=localStorage.getItem("nrnm_theme")||"auto",t=p==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;document.documentElement.dataset.theme=t;document.documentElement.dataset.themePref=p}catch(e){document.documentElement.dataset.theme="dark"}})();</script>
+<link rel="stylesheet" href="/static/style.css?v=88">
 <style id="brand-theme">__THEME__</style>
+<link rel="stylesheet" href="/static/ds.css?v=1">
 </head><body data-brand="__BRAND_ID__" class="pzui">
 <div id="splash" role="presentation"><div class="sp-in"><div class="sp-card"><div class="sp-logo">__GLYPH__</div></div><div class="sp-name">No Risk No Money</div></div></div>
 <header class="v4hd"><div class="bar">
-  <a href="#/" class="v4logo pzl" aria-label="Inicio NRNM"><svg class="pz-logo" viewBox="0 0 512 512" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(0 8)"><path d="M256 66 L446 432 H66 Z" stroke="#FFFFFF" stroke-width="28"/><path d="M162 322 Q256 218 350 322 Q256 426 162 322 Z" stroke="#FFFFFF" stroke-width="22"/><g transform="rotate(-28 256 322)"><ellipse cx="256" cy="322" rx="46" ry="28" fill="#FFFFFF"/><g stroke="#000000" stroke-width="5"><path d="M240 322 H272"/><path d="M247 313 V331"/><path d="M256 313 V331"/><path d="M265 313 V331"/></g></g></g></svg><span class="pz-wm">NRNM</span></a><span class="pz-date mono" id="pzdate"></span>
+  <a href="#/" class="v4logo pzl" aria-label="Inicio NRNM"><svg class="pz-logo" viewBox="0 0 512 512" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(0 8)"><path d="M256 66 L446 432 H66 Z" stroke="currentColor" stroke-width="28"/><path d="M162 322 Q256 218 350 322 Q256 426 162 322 Z" stroke="currentColor" stroke-width="22"/><g transform="rotate(-28 256 322)"><ellipse cx="256" cy="322" rx="46" ry="28" fill="currentColor"/><g stroke="var(--bg)" stroke-width="5"><path d="M240 322 H272"/><path d="M247 313 V331"/><path d="M256 313 V331"/><path d="M265 313 V331"/></g></g></g></svg><span class="pz-wm">NRNM</span></a><span class="pz-date mono" id="pzdate"></span>
   <span id="clock" class="mono" hidden></span>
   <a href="#/avisos" class="v4hb" data-bell aria-label="Avisos" title="Avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></a>
   <a href="#/cuenta" class="v4hb v4av" aria-label="Mi banca" title="Mi banca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/></svg></a>
@@ -30,11 +32,12 @@
 </div></header>
 <main id="app"><div class="loading">Cargando…</div></main>
 <div id="tkbar" hidden></div>
-<nav class="bnav v4nav pz-nav" id="bnav" aria-label="Principal">
-  <a href="#/picks" data-n="picks"><span class="lbl">Picks</span></a>
-  <a href="#/movimientos" data-n="movimientos"><span class="lbl">Movimientos</span></a>
-  <a href="#/rendimiento" data-n="rendimiento"><span class="lbl">Récord</span></a>
-  <a href="#/retos" data-n="retos"><span class="lbl">Retos</span></a>
+<nav class="bnav ds-nav" id="bnav" aria-label="Principal">
+  <a href="#/" data-n="inicio" data-ic="home"><span class="lbl">Inicio</span></a>
+  <a href="#/partidos" data-n="partidos" data-ic="games"><span class="lbl">Partidos</span></a>
+  <a href="#/escaner" data-n="escaner" data-ic="scan"><span class="lbl">Escáner</span></a>
+  <a href="#/picks" data-n="picks" data-ic="picks"><span class="lbl">Picks</span></a>
+  <a href="#/mas" data-n="mas" data-ic="more"><span class="lbl">Más</span></a>
 </nav>
 <script>
 /* splash: trazo ~1.2s, relleno+nombre, espera ~0.8s, sale (~3s). Una vez por sesión (?splash=1 lo fuerza). */
@@ -54,7 +57,7 @@
     svg.querySelectorAll('[data-sp="lace"]').forEach(function(el){ el.style.opacity='1'; });
     svg.querySelectorAll('[data-sp="fill"]').forEach(function(el){
       el.style.strokeDashoffset='0';
-      if(el.getAttribute('data-sp-fill')==='1') el.style.fill='#fff';
+      if(el.getAttribute('data-sp-fill')==='1') el.style.fill='currentColor';
     });
   }
   function prep(){
@@ -68,7 +71,7 @@
       el.setAttribute('data-sp','fill');
       if(isFilled) el.setAttribute('data-sp-fill','1');
       el.style.fill='none';
-      el.style.stroke='#fff';
+      el.style.stroke='currentColor';
       if(!el.getAttribute('stroke-width')) el.setAttribute('stroke-width','22');
       el.style.strokeLinecap='round'; el.style.strokeLinejoin='round';
       var len=0; try{ len=el.getTotalLength(); }catch(err){ len=1400; }
@@ -93,18 +96,19 @@
 <script src="/static/nrnm-core.js?v=3"></script>
 <script src="/static/extras.js?v=24"></script>
 <script src="/static/lab.js?v=4"></script>
-<script src="/static/detalle.js?v=27"></script>
+<script src="/static/detalle.js?v=28"></script>
 <script src="/static/props.js?v=4"></script>
 <script src="/static/lineas.js?v=3"></script>
-<script src="/static/app.js?v=62"></script>
-<script src="/static/board.js?v=11"></script>
+<script src="/static/app.js?v=63"></script>
+<script src="/static/board.js?v=12"></script>
 <script src="/static/recdia.js?v=9"></script>
 <script src="/static/metricas.js?v=3"></script>
 <script src="/static/escaner.js?v=1"></script>
 <script src="/static/ticket.js?v=11"></script>
 <script src="/static/v4.js?v=7"></script>
-<script src="/static/pizarra.js?v=56"></script>
-<script src="/static/chat.js?v=21"></script>
+<script src="/static/pizarra.js?v=57"></script>
+<script src="/static/chat.js?v=22"></script>
+<script src="/static/ui.js?v=1"></script>
 <script>
 /* Boot seguro (iOS / PWA / Pages): si hay SW viejo o caché rota, se limpia. En modo estático NUNCA se registra SW. */
 (function(){
