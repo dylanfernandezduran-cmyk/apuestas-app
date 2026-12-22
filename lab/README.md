@@ -474,3 +474,12 @@ Con todos los datos públicos y gratis disponibles hoy:
 - **Ningún modelo propio le gana al precio sin margen de Pinnacle** en ningún mercado con precio histórico: 1X2, Más/Menos, hándicap asiático, totales y hándicaps de NBA y NFL, props de NBA y NFL.
 - Sí hay modelos mejores que lo simple para mercados sin precio histórico: jugadores de fútbol, hándicap de córners, anotar TD en NFL. Quedan en simulación prospectiva.
 - **El valor de NRNM está en el precio:** comparar cada casa contra Pinnacle sin margen. Es lo único con ganancia en el récord real.
+
+### Experimentos 18-21 (22-dic, segunda fase)
+
+| # | Script | Pregunta | Resultado |
+|---|---|---|---|
+| 18 | `nfl_extra.py` | NFL: acarreos, tackles, jugada más larga, TD por equipo (vs modelo simple) | Todos mejoran al simple (acarreos +11.5 %, tackles +7.6 %, recepción más larga +8.6 a +13.6 % Brier, carrera más larga +3.6 a +14.2 %, TD por equipo +3.8 %). Sin precios históricos: no se sabe si le ganan al mercado. |
+| 19 | `sgp_futbol.py` | Mismo partido: ¿matriz de marcadores o multiplicar patas? | Multiplicar se equivoca: «ambos anotan y más de 2.5» 26 % vs 42 % real (matriz 37 %); «empate y menos de 2.5» 12.5 % vs 18 % (matriz 20 %). Base del SGP Lab. |
+| 20 | `consenso_casas.py` | ¿El consenso de casas (promedio, mediana, ponderado, sin desactualizadas, sin atípicos, sin duplicados) predice mejor que Pinnacle? | No. 182 partidos de prueba (NBA/NHL/NFL, misma línea y mismo momento): todas las variantes quedan igual o peor que Pinnacle, ninguna pasa BH. Muestra chica; se repetirá con más datos. |
+| 21 | `senales_vs_pinnacle.py` | ¿Las señales prioritarias sobreviven contra Pinnacle en los registros prospectivos? | No. 919 registros, 40 segmentos con BH: ninguno sobrevive. En conjunto el modelo es peor que Pinnacle (Brier −7.5 %, IC sin cruzar 0). El mejor segmento (córners del visitante, +7.9 %) no es significativo: harían falta ~1,560 registros para detectar una mejora de 2 %. |

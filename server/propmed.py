@@ -30,6 +30,10 @@ def _db():
                  graded_at INTEGER, note TEXT, UNIQUE(league, eid, aid, key))""")
     try: c.execute("ALTER TABLE pm_preds ADD COLUMN p_model2 REAL")      # anotar TD: modelo de oportunidades (laboratorio, exp. 16)
     except Exception: pass
+    # versión de cada modelo (Fase 10): p_model = genérico «pm-v1»; p_model2 = oportunidades de TD «pm-td-#70» (congelado)
+    try: c.execute("ALTER TABLE pm_preds ADD COLUMN version TEXT")
+    except Exception: pass
+    c.execute("UPDATE pm_preds SET version=CASE WHEN p_model2 IS NOT NULL THEN 'pm-v1+pm-td-#70' ELSE 'pm-v1' END WHERE version IS NULL")
     return c
 
 
