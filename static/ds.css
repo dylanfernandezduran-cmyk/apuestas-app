@@ -376,8 +376,9 @@ body[data-r="inicio"] header.v4hd{display:none!important}
 @media (min-width:760px){.hx-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.hx-cols .ds-sec{grid-column:1/-1}}
 
 /* logo (captura del usuario: emoji 👁️ + triángulo, fondo negro) */
-img.pz-logo,img.hx-logo{display:block;object-fit:cover;background:#000;border-radius:22%}
+img.pz-logo,img.hx-logo{display:block;object-fit:cover;border-radius:22%}
+html[data-theme="light"] img.pz-logo,html[data-theme="light"] img.hx-logo{background:#000}
 html[data-theme] body.pzui img.pz-logo{width:30px;height:30px}
-.hx-logo{width:44px;height:44px}
+.hx-logo{width:54px;height:54px}
 #splash .sp-logo svg image{opacity:1}
 html[data-theme] #splash .sp-card{background:#000!important}
