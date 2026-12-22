@@ -152,16 +152,16 @@ async def run_propline(now=None, getter=None):
                 eid = idmap.get(plid)
                 if not eid: continue
                 _seed(pid, lg, eid)
-                for r in rows:
-                    kk = (pid, lg, eid, r["book"], r["market"], r["side"])
-                    val = (r["line"], r["price"])
+                for r in main_lines(rows, pin_lines(lg, eid)):
+                    kk = (pid, lg, eid, r["book"], r["market"], r["side"], r["line"])
+                    val = r["price"]
                     if _last.get(kk) == val: continue
                     _last[kk] = val
                     ins.append((pid, lg, eid, r["book"], r["market"], r["side"], r["line"], r["price"], int(now)))
             if not per:
                 for ev in pl or []:
                     eid = idmap.get(str((ev or {}).get("id")))
-                    if eid: n += nbanhl.store(lg, eid, "propline", parse_propline_props(ev, lg), now)
+                    if eid: n += nbanhl.store(lg, eid, "propline", main_prop_lines(parse_propline_props(ev, lg), nbanhl.pin_prop_lines(lg, eid)), now)
         if ins:
             with history._lock:
                 c = _c(); c.executemany("INSERT INTO ext_odds VALUES(?,?,?,?,?,?,?,?,?)", ins); c.commit()
@@ -421,6 +421,86 @@ def parse_betstack(payload):
     return list(evs.values())
 
 
+# ------------------------------------------------------------------ líneas principales (PropLine)
+# PropLine manda TODAS las líneas alternas de cada casa (hasta 20 por mercado). Guardarlas todas hacía crecer la base
+# ~2 MB comprimidos por día (22-dic: 200 mil filas por corrida). Para comparar precios sólo sirven la línea principal de
+# cada casa y las líneas que Pinnacle también publica (misma línea = comparación válida). El resto no se guarda.
+_PAIR = {"over": "under", "home": "away"}
+
+
+def _imp(d):
+    try: return 1.0 / float(d) if float(d) > 1 else None
+    except Exception: return None
+
+
+def main_lines(rows, pin=None):
+    """rows de parse_propline_lines -> sólo ML, la línea principal (la más pareja) de cada casa y mercado, y las líneas que
+    coinciden con Pinnacle (`pin` = {(mercado, lado): {líneas}})."""
+    pin = pin or {}
+    out, groups = [], {}
+    for r in rows:
+        if r.get("line") is None: out.append(r); continue
+        groups.setdefault((r["book"], r["market"]), []).append(r)
+    for (book, mk), rs in groups.items():
+        by = {}
+        for r in rs: by.setdefault((r["side"], float(r["line"])), r)
+        best, best_gap = None, None
+        for (side, ln), r in by.items():
+            if side not in _PAIR: continue
+            other = by.get((_PAIR[side], ln if side == "over" else -ln))
+            a, b = _imp(r["price"]), _imp(other["price"]) if other else None
+            gap = abs(a - b) if (a is not None and b is not None) else (abs(a - 0.5) + 1 if a is not None else None)
+            if gap is not None and (best_gap is None or gap < best_gap): best, best_gap = ln, gap
+        keep = set()
+        if best is not None: keep |= {("over", best), ("under", best), ("home", best), ("away", -best)}
+        base = mk.split(":")[-1]
+        for side in ("over", "under", "home", "away"):
+            for ln in pin.get((base, side), ()) if ":" not in mk else ():
+                keep.add((side, float(ln)))
+        out.extend(r for (side, ln), r in by.items() if (side, ln) in keep)
+    return out
+
+
+def main_prop_lines(rows, pin=None):
+    """Props de PropLine -> por casa/jugador/estadística: la línea más pareja + las que Pinnacle publica (`pin` =
+    {(jugador_norm, key): {líneas}}). Las de sí/no (anota TD, doble-doble) tienen una sola línea y pasan completas."""
+    from .nbanhl import norm
+    pin = pin or {}
+    groups = {}
+    for r in rows: groups.setdefault((r["book"], norm(r["player"]), r["key"]), []).append(r)
+    out = []
+    for (book, pk, key), rs in groups.items():
+        by = {}
+        for r in rs: by.setdefault((r["side"], float(r["line"])), r)
+        lines = {ln for _, ln in by}
+        if len(lines) <= 1: out.extend(by.values()); continue
+        def am_imp(a):
+            a = int(a); return (-a / (-a + 100)) if a < 0 else (100 / (a + 100))
+        best, gap = None, None
+        for ln in lines:
+            o, u = by.get(("over", ln)), by.get(("under", ln))
+            g = abs(am_imp(o["price"]) - am_imp(u["price"])) if (o and u) else (abs(am_imp((o or u)["price"]) - 0.5) + 1)
+            if gap is None or g < gap: best, gap = ln, g
+        keep = {best} | {float(x) for x in pin.get((pk, key), ())}
+        out.extend(r for (side, ln), r in by.items() if ln in keep)
+    return out
+
+
+def pin_lines(league, eid):
+    """Líneas que Pinnacle publicó para el partido (tabla lines): {(mercado, lado): {líneas}}."""
+    try:
+        with history._lock:
+            c = _c()
+            if c is None: return {}
+            rows = c.execute("SELECT DISTINCT market, side, line FROM lines WHERE league=? AND eid=? AND book='pin' AND line IS NOT NULL",
+                             (league, str(eid))).fetchall()
+    except Exception:
+        return {}
+    out = {}
+    for mk, side, ln in rows: out.setdefault((mk, side), set()).add(float(ln))
+    return out
+
+
 # ------------------------------------------------------------------ guardar (sólo cambios) emparejado con ESPN
 _last = {}
 _seeded = set()
@@ -438,7 +518,7 @@ def _seed(pid, lg, eid):
             rows = c.execute("SELECT book, market, side, line, price FROM ext_odds WHERE provider=? AND league=? AND eid=? ORDER BY ts", k0).fetchall()
     except Exception:
         return
-    for book, mk, side, line, price in rows: _last[(pid, lg, str(eid), book, mk, side)] = (line, price)
+    for book, mk, side, line, price in rows: _last[(pid, lg, str(eid), book, mk, side, line)] = price
 
 
 def store(pid, league, games, parsed, now=None):
@@ -458,8 +538,8 @@ def store(pid, league, games, parsed, now=None):
             side, line = r["side"], r["line"]
             if flip and side in ("home", "away"):
                 side = "away" if side == "home" else "home"
-            k = (pid, league, str(g["id"]), r["book"], r["market"], side)
-            val = (line, round(r["price"], 3))
+            k = (pid, league, str(g["id"]), r["book"], r["market"], side, line)
+            val = round(r["price"], 3)
             if _last.get(k) == val: continue
             _last[k] = val
             ins.append((pid, league, str(g["id"]), r["book"], r["market"], side, line, round(r["price"], 3), now))

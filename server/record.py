@@ -37,7 +37,8 @@ def _c():
             UNIQUE(league, eid, market, selection))""")
         for col, typ in (("open_line", "REAL"), ("open_odds", "INTEGER"), ("state", "TEXT"), ("moves", "TEXT"), ("updated_at", "INTEGER"),
                          ("conf_level", "TEXT"), ("ev", "REAL"), ("signals_json", "TEXT"), ("why_json", "TEXT"),
-                         ("close_line", "REAL"), ("close_odds", "INTEGER"), ("clv", "REAL"), ("tier", "TEXT"), ("stake", "REAL")):
+                         ("close_line", "REAL"), ("close_odds", "INTEGER"), ("clv", "REAL"), ("tier", "TEXT"), ("stake", "REAL"),
+                         ("clv_status", "TEXT"), ("clv_checked_at", "INTEGER")):
             try: c.execute(f"ALTER TABLE picks ADD COLUMN {col} {typ}")
             except Exception: pass
         c.execute("UPDATE picks SET open_line=line, open_odds=odds WHERE open_line IS NULL AND open_odds IS NULL")
@@ -46,6 +47,10 @@ def _c():
             c.execute("ALTER TABLE picks ADD COLUMN clv_v INTEGER")
             c.execute("UPDATE picks SET clv=NULL WHERE sport='futbol' AND market='ml'")
         except Exception: pass
+        # CLV sin dato: antes se guardaba -999 como marca («ya se buscó y no hay cierre»). Ahora el valor es NULL y la razón
+        # va en clv_status; así ningún promedio puede mezclar la marca con datos reales (auditoría 22-dic: 345 filas).
+        c.execute("UPDATE picks SET clv=NULL, clv_status=COALESCE(clv_status,'sin_cierre') WHERE clv < -900")
+        c.execute("UPDATE picks SET clv_status='ok' WHERE clv IS NOT NULL AND clv_status IS NULL")
         # auditoría ROI: unidades sólo con cuota registrada (ver profit)
         c.execute("UPDATE picks SET units=NULL WHERE odds IS NULL AND units IS NOT NULL")
         # bitácora inmutable de versiones de cada pick (alta, cambio de línea/cuota/lado, calificación). Sólo se inserta, nunca se edita.
@@ -547,7 +552,7 @@ def set_grade(pid, status, units, score_text, fh, fa, note, now=None):
         try:
             r = c.execute("SELECT league, eid, start_ts, market, selection, line, odds FROM picks WHERE id=?", (pid,)).fetchone()
             v = clv_pp(c, *r) if r else None
-            if v is not None: c.execute("UPDATE picks SET clv=? WHERE id=?", (v, pid))
+            _set_clv(c, pid, v, r)
         except Exception: pass
         c.commit()
 
@@ -572,21 +577,65 @@ def clv_pp(c, league, eid, start_ts, market, selection, line, odds):
     if len(ps) != len(sides): return None
     return round((ps[selection] / sum(ps.values()) - am_to_prob(int(odds))) * 100, 2)
 
-def backfill_clv(limit=2000):
-    """Calcula el CLV de picks calificados que aún no lo tienen (una vez; luego set_grade lo guarda al calificar)."""
+def clv_reason(market, selection, odds):
+    """Por qué un pick no puede tener CLV (None = sí podría tenerlo si hay cierre de Pinnacle)."""
+    if odds is None: return "sin_precio"
+    if market not in ("ml", "spread", "total") or selection not in _OTHER: return "mercado_sin_cierre"
+    return None
+
+
+def _set_clv(c, pid, v, r=None):
+    """Guarda el CLV o, si no hay dato, NULL con la razón. Nunca una marca numérica."""
+    now = int(time.time())
+    if v is not None:
+        c.execute("UPDATE picks SET clv=?, clv_status='ok', clv_checked_at=? WHERE id=?", (v, now, pid)); return
+    why = clv_reason(r[3], r[4], r[6]) if r else None
+    c.execute("UPDATE picks SET clv=NULL, clv_status=?, clv_checked_at=? WHERE id=?", (why or "sin_cierre", now, pid))
+
+
+def backfill_clv(limit=2000, recheck_days=3):
+    """Calcula el CLV de picks calificados que aún no lo tienen. Si no hay cierre se guarda NULL + clv_status
+    (no se vuelve a buscar salvo que el partido sea de los últimos `recheck_days` días: el cierre pudo llegar tarde)."""
     n = 0
     with history._lock:
         c = _c()
         if c is None: return 0
+        cut = int(time.time() - recheck_days * 86400)
         rows = c.execute("SELECT id, league, eid, start_ts, market, selection, line, odds FROM picks WHERE clv IS NULL AND graded_at IS NOT NULL "
-                         "AND market IN ('ml','spread','total') AND odds IS NOT NULL ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+                         "AND (clv_status IS NULL OR (clv_status='sin_cierre' AND start_ts>=?)) ORDER BY id DESC LIMIT ?", (cut, limit)).fetchall()
         for pid, *r in rows:
-            try: v = clv_pp(c, *r)
+            try: v = clv_pp(c, *r) if clv_reason(r[3], r[4], r[6]) is None else None
             except Exception: v = None
-            # -999 = sin dato de cierre (para no recalcular siempre); se filtra en las consultas
-            c.execute("UPDATE picks SET clv=? WHERE id=?", (v if v is not None else -999, pid)); n += 1
+            _set_clv(c, pid, v, r); n += 1
         c.commit()
     return n
+
+
+def clv_breakdown(tier=None, min_n=1):
+    """CLV real (pp contra el cierre sin vig de Pinnacle) por deporte, liga, mercado, modelo (basis/nivel) y casa,
+    con media, IC 95 % (t aprox.), % que le ganó al cierre y cobertura (cuántos picks calificados no tienen dato y por qué)."""
+    w, a = ["graded_at IS NOT NULL", "status<>'ANULADO'"], []
+    if tier: w.append("tier=?"); a.append(tier)
+    rows = _rows(f"SELECT sport, league, market, basis, tier, book, clv, clv_status FROM picks WHERE {' AND '.join(w)}", tuple(a))
+    def stat(vals):
+        n = len(vals)
+        if not n: return dict(n=0, avg=None, lo=None, hi=None, beat=None)
+        m = sum(vals) / n
+        sd = (sum((x - m) ** 2 for x in vals) / (n - 1)) ** 0.5 if n > 1 else None
+        h = 1.96 * sd / n ** 0.5 if sd is not None else None
+        return dict(n=n, avg=round(m, 2), lo=(round(m - h, 2) if h is not None else None), hi=(round(m + h, 2) if h is not None else None),
+                    beat=round(100 * sum(1 for x in vals if x > 0) / n, 1))
+    out = dict(total=stat([r["clv"] for r in rows if r["clv"] is not None]), n_picks=len(rows),
+               sin_dato={k: sum(1 for r in rows if r["clv"] is None and (r["clv_status"] or "pendiente") == k)
+                         for k in sorted({(r["clv_status"] or "pendiente") for r in rows if r["clv"] is None})})
+    dims = dict(deporte="sport", liga="league", mercado="market", modelo="basis", nivel="tier", casa="book")
+    for name, col in dims.items():
+        g = {}
+        for r in rows:
+            if r["clv"] is not None: g.setdefault(r[col] or "—", []).append(r["clv"])
+        out[name] = sorted(({"grupo": k, **stat(v)} for k, v in g.items() if len(v) >= min_n), key=lambda x: -x["n"])
+    return out
+
 
 def set_note(pid, note):
     with history._lock:
@@ -668,7 +717,7 @@ def summary(sport=None, typ=None, days=None, basis=None, tier=None):
                 u_st += u * stv; risk_st += stv if r["status"] != "PUSH" else 0
                 if r["status"] in ("GANADO", "PERDIDO"): imps.append(1.0 / am_to_dec(int(r["odds"])))
             v = r.get("clv")
-            if v is not None and v > -900: clvs.append(v)
+            if v is not None: clvs.append(v)
     W = pc["GANADO"] + 0.5 * pc["MEDIO_GANADO"]
     L = pc["PERDIDO"] + 0.5 * pc["MEDIO_PERDIDO"]
     P = pc["PUSH"] + 0.5 * (pc["MEDIO_GANADO"] + pc["MEDIO_PERDIDO"])
@@ -687,7 +736,7 @@ def summary(sport=None, typ=None, days=None, basis=None, tier=None):
 def clv_of(r):
     """CLV (pp contra el cierre sin vig de Pinnacle) guardado en la fila; None si no hay dato."""
     v = (r or {}).get("clv")
-    return float(v) if v is not None and v > -900 else None
+    return float(v) if v is not None else None
 
 def clv_pct(open_odds, close_odds):
     """CLV en %: (dec_apertura / dec_cierre - 1) * 100. Positivo si la cuota de cierre se acortó (el mercado se movió a favor)."""
@@ -720,7 +769,7 @@ def _agg(rows):
         if s in DONE and r.get("odds") is not None and r.get("units") is not None: u += r["units"]; npr += 1
         if s in DONE:
             v = r.get("clv")
-            if v is not None and v > -900: clvs.append(v)
+            if v is not None: clvs.append(v)
     return dict(W=W, L=L, P=P, pending=pend, void=void, n=len(rows), units=round(u, 2), n_priced=npr,
                 win_pct=(W / (W + L) * 100 if W + L else None), roi=(u / npr * 100 if npr else None),
                 clv_avg=(round(sum(clvs) / len(clvs), 2) if clvs else None), clv_n=len(clvs))

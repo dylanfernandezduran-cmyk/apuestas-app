@@ -13,6 +13,7 @@ permissions:
   pages: write
   id-token: write
   actions: write
+  issues: write
 # La concurrencia va por job (no por workflow): así la espera de 3 min del job «rearm» no frena una corrida nueva
 # (por ejemplo, la de un Merge), que arranca en cuanto termina el build anterior.
 jobs:
@@ -26,6 +27,9 @@ jobs:
     timeout-minutes: 30
     env:
       APUESTAS_DB: /tmp/state/history.db
+      ALMACEN_ALLOW: /tmp/state/allow.json
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
       TZ: America/Mexico_City
       NTFY_TOPIC: ${{ vars.NTFY_TOPIC || 'nrnm-59fff7981e' }}
       ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
@@ -42,34 +46,71 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Restaurar base (rama estado)
+      - name: Restaurar base (rama estado; si está dañada, el último respaldo)
         run: |
-          mkdir -p /tmp/state
+          mkdir -p /tmp/state; echo '{}' > /tmp/state/allow.json
           # La base se guarda comprimida (history.db.gz): sin comprimir pasó el límite de 100 MB de GitHub (21-dic) y dejó de guardarse.
           if git fetch --depth=1 origin estado 2>/dev/null; then
             if git cat-file -e FETCH_HEAD:history.db.gz 2>/dev/null; then git show FETCH_HEAD:history.db.gz | gunzip -c > /tmp/state/history.db || rm -f /tmp/state/history.db
             else git show FETCH_HEAD:history.db > /tmp/state/history.db || rm -f /tmp/state/history.db; fi
+            git show FETCH_HEAD:conteos.json > /tmp/state/conteos.json 2>/dev/null || rm -f /tmp/state/conteos.json
+            # vigía: si la base guardada tiene más de 90 min, la cadena de actualizaciones estuvo parada
+            AGE=$(( ( $(date +%s) - $(git log -1 --format=%ct FETCH_HEAD) ) / 60 ))
+            echo "base guardada hace $AGE min"
+            [ "$AGE" -le 90 ] || scripts/alerta.sh "NRNM estuvo sin actualizar" "La última base guardada tenía $AGE min (debería ser ~15). La cadena ya volvió a correr."
+          fi
+          if [ -f /tmp/state/history.db ] && ! python -m server.almacen check /tmp/state/history.db; then
+            mv /tmp/state/history.db /tmp/state/danada.db; rm -f /tmp/state/conteos.json
+            scripts/alerta.sh "Base dañada al restaurar" "La base de la rama estado no pasó la revisión de integridad; se restaura el último respaldo diario."
+          fi
+          if [ ! -f /tmp/state/history.db ]; then
+            # recuperación: último respaldo diario verificado (release «respaldos»)
+            last=$(gh release view respaldos -R "$REPO" --json assets --jq '[.assets[].name | select(test("^nrnm-.*\\.db\\.gz$"))] | sort | last' 2>/dev/null || true)
+            if [ -n "$last" ] && gh release download respaldos -R "$REPO" -p "$last" -D /tmp/state --clobber && gunzip -c "/tmp/state/$last" > /tmp/state/history.db \
+               && python -m server.almacen check /tmp/state/history.db; then
+              scripts/alerta.sh "Base restaurada desde respaldo" "Se usó $last porque la rama estado no tenía una base sana."
+            else
+              rm -f /tmp/state/history.db
+              scripts/alerta.sh "Sin base para restaurar" "Ni la rama estado ni los respaldos dieron una base sana: esta corrida empieza vacía y NO se guardará encima."
+              touch /tmp/state/NO_GUARDAR
+            fi
           fi
           ls -la /tmp/state
       - name: Construir sitio estático (datos reales)
         run: timeout 25m python scripts/build_static.py site 48
-      - name: Guardar base (rama estado, 1 solo commit)
+      - name: Guardar base (revisión de integridad, respaldo diario, archivo, rama estado)
         if: always()
         run: |
           [ -f /tmp/state/history.db ] || exit 0
+          [ ! -f /tmp/state/NO_GUARDAR ] || { echo "::error::corrida sin base restaurada: no se sobrescribe la rama estado"; exit 1; }
           python -c "import sqlite3;c=sqlite3.connect('/tmp/state/history.db');c.execute('PRAGMA wal_checkpoint(TRUNCATE)');c.close()"
-          mkdir -p /tmp/st && cd /tmp/st && git init -q && gzip -6 -c /tmp/state/history.db > history.db.gz && git add history.db.gz
+          # 1) revisión antes de tocar nada: integridad + ninguna tabla protegida perdió filas + bajas sólo si están registradas
+          PREV=""; [ -f /tmp/state/conteos.json ] && PREV="--prev /tmp/state/conteos.json"
+          if ! python -m server.almacen check /tmp/state/history.db $PREV --allow /tmp/state/allow.json --out /tmp/state/conteos.new.json; then
+            gzip -6 -c /tmp/state/history.db > /tmp/state/cuarentena.db.gz
+            gh release view cuarentena -R "$REPO" >/dev/null 2>&1 || gh release create cuarentena -R "$REPO" --prerelease --target main --title "Bases en cuarentena" --notes "Bases que no pasaron la revisión de integridad; NO se guardaron en la rama estado." || true
+            gh release upload cuarentena /tmp/state/cuarentena.db.gz -R "$REPO" --clobber || true
+            scripts/alerta.sh "Base no guardada: falló la revisión" "La base de esta corrida no pasó la revisión de integridad o perdió filas protegidas. Se conserva la anterior en la rama estado; la de esta corrida quedó en el release «cuarentena»."
+            exit 1
+          fi
+          # 2) una vez al día: respaldo verificado + archivo histórico + compactación (si algo falla, se avisa y se sigue guardando)
+          if scripts/diario.sh /tmp/state/history.db; then
+            python -m server.almacen check /tmp/state/history.db --prev /tmp/state/conteos.json --allow /tmp/state/allow.json --out /tmp/state/conteos.new.json || { scripts/alerta.sh "Base no guardada: falló la revisión" "La revisión después de compactar falló"; exit 1; }
+          else
+            scripts/alerta.sh "Falló el respaldo diario" "El respaldo o el archivo de hoy no se completó; la base se guarda igual y se reintenta en la próxima corrida."
+          fi
+          # 3) guardar en la rama estado (1 solo commit)
+          mkdir -p /tmp/st && cd /tmp/st && git init -q && gzip -6 -c /tmp/state/history.db > history.db.gz && cp /tmp/state/conteos.new.json conteos.json && git add history.db.gz conteos.json
           SZ=$(stat -c %s history.db.gz); echo "base comprimida: $((SZ / 1048576)) MB (sin comprimir: $(( $(stat -c %s /tmp/state/history.db) / 1048576 )) MB)"
-          [ "$SZ" -lt 83886080 ] || echo "::warning::la base comprimida ya pesa $((SZ / 1048576)) MB; el límite de GitHub es 100 MB"
-          [ "$SZ" -lt 99614720 ] || { echo "::error::la base comprimida pasa de 95 MB: no se puede guardar"; exit 1; }
+          [ "$SZ" -lt 62914560 ] || "$GITHUB_WORKSPACE/scripts/alerta.sh" "La base se acerca al límite" "La base comprimida pesa $((SZ / 1048576)) MB (límite de GitHub 100 MB). Bajar ARCHIVO_DIAS o revisar qué tabla crece."
+          [ "$SZ" -lt 99614720 ] || { "$GITHUB_WORKSPACE/scripts/alerta.sh" "Base no guardada: muy grande" "La base comprimida pasa de 95 MB"; exit 1; }
           git -c user.name="nrnm-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "estado $(date -u +%FT%TZ)"
-          # GitHub a veces rechaza el push con un error suyo («fatal error in commit_refs_rules», 8-dic): se reintenta;
-          # si aun así falla, se avisa y se sigue (se publica el sitio y la cadena continúa; la próxima corrida vuelve a guardar).
+          # GitHub a veces rechaza el push con un error suyo («fatal error in commit_refs_rules», 8-dic): se reintenta.
           for i in 1 2 3 4; do
             if git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:estado; then exit 0; fi
             echo "push falló (intento $i), reintento en $((i * 15)) s"; sleep $((i * 15))
           done
-          echo "::error::no se pudo guardar la base en la rama estado tras 4 intentos"; exit 1
+          cd "$GITHUB_WORKSPACE" && scripts/alerta.sh "No se pudo guardar la base" "El push a la rama estado falló 4 veces"; exit 1
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

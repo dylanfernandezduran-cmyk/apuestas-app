@@ -70,6 +70,21 @@ def _seed(league, eid, src):
         if line is not None and price is not None: _last[(league, str(eid), src, book, pk, key, side, float(line))] = int(price)
 
 
+def pin_prop_lines(league, eid):
+    """Líneas de props que Pinnacle publicó para el partido: {(jugador_norm, key): {líneas}}."""
+    try:
+        with history._lock:
+            c = _c()
+            if c is None: return {}
+            rows = c.execute("SELECT DISTINCT pkey, key, line FROM prop_odds WHERE league=? AND eid=? AND src='pinnacle'", (league, str(eid))).fetchall()
+    except Exception:
+        return {}
+    out = {}
+    for pk, key, ln in rows:
+        if ln is not None: out.setdefault((pk, key), set()).add(float(ln))
+    return out
+
+
 def _c():
     c = history._open()
     if c is None: return None
