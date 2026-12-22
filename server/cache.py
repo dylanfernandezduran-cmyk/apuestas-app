@@ -13,7 +13,8 @@ _budget_used: dict = {}
 # Action Network y Pinnacle guest no publican cupo: conservamos un techo bajo por build.
 def _host(url):
     try:
-        return httpx.URL(url).host or ""
+        from urllib.parse import urlsplit
+        return urlsplit(url).hostname or ""
     except Exception:
         return ""
 

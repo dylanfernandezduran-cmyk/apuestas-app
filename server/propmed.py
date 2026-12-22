@@ -28,7 +28,52 @@ def _db():
                  key TEXT, label TEXT, line REAL, p_model REAL, mu REAL, p_pin REAL, over_price INTEGER, under_price INTEGER, close_p REAL,
                  start_ts INTEGER, home TEXT, away TEXT, created_at INTEGER, status TEXT DEFAULT 'PENDIENTE', actual REAL, result TEXT,
                  graded_at INTEGER, note TEXT, UNIQUE(league, eid, aid, key))""")
+    try: c.execute("ALTER TABLE pm_preds ADD COLUMN p_model2 REAL")      # anotar TD: modelo de oportunidades (laboratorio, exp. 16)
+    except Exception: pass
     return c
+
+
+_LAB = None
+
+
+def _td_params():
+    """TD por acarreo y por target de la liga (entrenamiento 2023-24 del experimento 16, lab/resultados/nfl_mercados.json)."""
+    global _LAB
+    if _LAB is None:
+        import json, os
+        try:
+            o = json.load(open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "lab", "resultados", "nfl_mercados.json")))["anota_td"]
+            _LAB = (o["td_por_acarreo"], o["td_por_target"], o.get("puntos_implicitos_base", 22.5), o.get("vida_media_partidos", 4))
+        except Exception:
+            _LAB = ()
+    return _LAB
+
+
+def implied_points(league, eid, home):
+    """Puntos implícitos del equipo según el último total y hándicap de Pinnacle guardados ((total ± hándicap)/2)."""
+    try:
+        with history._lock:
+            c = history._open()
+            tot = c.execute("SELECT line FROM lines WHERE league=? AND eid=? AND book='pin' AND market='total' AND side='over' ORDER BY ts DESC LIMIT 1", (league, str(eid))).fetchone()
+            sp = c.execute("SELECT line FROM lines WHERE league=? AND eid=? AND book='pin' AND market='spread' AND side='home' ORDER BY ts DESC LIMIT 1", (league, str(eid))).fetchone()
+    except Exception:
+        return None
+    if not tot or not sp or tot[0] is None or sp[0] is None: return None
+    return (tot[0] - sp[0]) / 2 if home else (tot[0] + sp[0]) / 2
+
+
+def td_opportunity(games, implied):
+    """P(anota ≥ 1 TD) = 1 − exp(−λ), λ = (acarreos·TD/acarreo + targets·TD/target) × puntos implícitos/22.5 (exp. 16, modelo M3)."""
+    par = _td_params()
+    if not par or not games or implied is None: return None
+    tpc, tpt, base, hl = par
+    import math
+    w = [0.5 ** (i / hl) for i in range(len(games))]
+    def ew(k):
+        v = [float((g.get("s") or {}).get(k) or 0) for g in games]
+        return sum(a * b for a, b in zip(w, v)) / sum(w)
+    lam = (ew("rushingAttempts") * tpc + ew("receivingTargets") * tpt) * max(0.4, min(1.8, implied / base))
+    return round(1 - math.exp(-lam), 4)
 
 
 def _nv(o, u):
@@ -78,10 +123,14 @@ async def scan(now=None):
                     mdl = await PM.model_for(league, aid, pin["key"], pin["line"])
                 po = (mdl or {}).get("p_over")
                 t = team_of.get(aid) or {}
+                p2 = None
+                if pin["key"] == "td":
+                    try: p2 = td_opportunity((await P.gamelog(league, aid) or [])[:16], implied_points(league, g["id"], t is g["home"]))
+                    except Exception: p2 = None
                 return dict(aid=aid, player=names[aid], team=t.get("abbr") or t.get("name"), key=pin["key"], label=P.STATS[fam][pin["key"]][0],
                             line=pin["line"], p_model=po, mu=(round(mdl["mu"], 1) if mdl and mdl.get("mu") is not None else None),
                             p_pin=round(_nv(pin["over"], pin["under"]), 4), over_price=pin["over"], under_price=pin["under"],
-                            hit10=(mdl or {}).get("hit10"))
+                            hit10=(mdl or {}).get("hit10"), p_model2=p2)
             rows = [r for r in await asyncio.gather(*[one(p) for p in pins if p["parent"] == ev["id"]]) if r]
             item = dict(league=league, eid=str(g["id"]), start_ts=int(st.timestamp()), home=g["home"]["name"], away=g["away"]["name"], rows=rows)
             board.append(item)
@@ -96,10 +145,10 @@ def _record(item, now):
             if r.get("p_model") is None: continue
             cur = c.execute("SELECT id, line FROM pm_preds WHERE league=? AND eid=? AND aid=? AND key=?", (item["league"], item["eid"], r["aid"], r["key"])).fetchone()
             if cur is None:
-                c.execute("""INSERT INTO pm_preds(league,eid,aid,player,team,key,label,line,p_model,mu,p_pin,over_price,under_price,close_p,start_ts,home,away,created_at)
-                             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                c.execute("""INSERT INTO pm_preds(league,eid,aid,player,team,key,label,line,p_model,mu,p_pin,over_price,under_price,close_p,start_ts,home,away,created_at,p_model2)
+                             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                           (item["league"], item["eid"], r["aid"], r["player"], r["team"], r["key"], r["label"], r["line"], r["p_model"], r["mu"], r["p_pin"],
-                           r["over_price"], r["under_price"], r["p_pin"], item["start_ts"], item["home"], item["away"], now))
+                           r["over_price"], r["under_price"], r["p_pin"], item["start_ts"], item["home"], item["away"], now, r.get("p_model2")))
             elif cur[1] == r["line"] and item["start_ts"] > now:
                 c.execute("UPDATE pm_preds SET close_p=? WHERE id=?", (r["p_pin"], cur[0]))
         c.commit()
@@ -133,6 +182,18 @@ async def grade(now=None):
                 c.execute("UPDATE pm_preds SET status='CALIFICADO', actual=?, result=?, graded_at=? WHERE id=?", (v, res, now, pid)); n += 1
             c.commit()
     return n
+
+
+def validation_td():
+    """Anotar TD: modelo actual vs modelo de oportunidades (exp. 16) vs Pinnacle, sólo filas con los dos modelos."""
+    with history._lock:
+        c = _db()
+        rs = c.execute("SELECT p_model, p_model2, p_pin, result FROM pm_preds WHERE key='td' AND status='CALIFICADO' AND result IN ('over','under') AND p_model2 IS NOT NULL").fetchall() if c else []
+    if not rs: return dict(n=0, estado="en medición")
+    y = [1.0 if r[3] == "over" else 0.0 for r in rs]; n = len(rs)
+    b = lambda j: round(sum((r[j] - v) ** 2 for r, v in zip(rs, y)) / n, 4)
+    return dict(n=n, brier_actual=b(0), brier_oportunidades=b(1), brier_pinnacle=b(2), estado="en medición" if n < MIN_N_VERDICT else
+                ("le gana a Pinnacle" if b(1) < b(2) else "no le gana a Pinnacle"))
 
 
 def validation():
@@ -171,5 +232,5 @@ async def endpoint():
     if time.time() - _C["ts"] > 600:
         try: _C.update(board=await scan(), ts=time.time())
         except Exception as ex: _C["err"] = str(ex)[:120]
-    return dict(games=shape(_C["board"]), validation=validation(), ts=_C["ts"] or None,
+    return dict(games=shape(_C["board"]), validation=validation(), validation_td=validation_td(), ts=_C["ts"] or None,
                 note="En medición: modelo NRNM vs. precio justo de Pinnacle. No hay momio de otra casa gratis para props de NFL, así que no son picks.")
