@@ -138,7 +138,13 @@ async def scan(now=None):
             rows = [r for r in await asyncio.gather(*[one(p) for p in pins if p["parent"] == ev["id"]]) if r]
             item = dict(league=league, eid=str(g["id"]), start_ts=int(st.timestamp()), home=g["home"]["name"], away=g["away"]["name"], rows=rows)
             board.append(item)
-            if item["start_ts"] - now <= WINDOW_H * 3600: _record(item, now)
+            if item["start_ts"] - now <= WINDOW_H * 3600:
+                _record(item, now)
+                try:   # versiones experimentales independientes (exp. 18): no tocan pm_preds
+                    from . import experimentos as EX
+                    EX.log_nfl(item, rows, now)
+                except Exception:
+                    pass
     return board
 
 

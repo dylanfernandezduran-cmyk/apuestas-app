@@ -28,6 +28,7 @@ jobs:
     env:
       APUESTAS_DB: /tmp/state/history.db
       ALMACEN_ALLOW: /tmp/state/allow.json
+      ALMACEN_REVISIONES: /tmp/state/revisiones_nuevas.json
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
       TZ: America/Mexico_City
@@ -78,6 +79,15 @@ jobs:
           ls -la /tmp/state
       - name: Construir sitio estático (datos reales)
         run: timeout 25m python scripts/build_static.py site 48
+      - name: Avisar revisiones automáticas de modelos (al llegar a 150/300/600/1200 calificados)
+        if: always()
+        run: |
+          [ -f /tmp/state/revisiones_nuevas.json ] || exit 0
+          python - <<'PY' | while IFS= read -r line; do scripts/alerta.sh "Revisión automática de modelo" "$line"; done
+          import json
+          for r in json.load(open('/tmp/state/revisiones_nuevas.json')):
+              print(f"{r['modelo']}: {r['n']} calificados (umbral {r['umbral']}). Veredicto: {r['veredicto']}. Detalle en Récord → Métricas.")
+          PY
       - name: Guardar base (revisión de integridad, respaldo diario, archivo, rama estado)
         if: always()
         run: |

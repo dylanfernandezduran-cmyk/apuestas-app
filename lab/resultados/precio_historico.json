@@ -1,0 +1,1334 @@
+{
+ "n_partidos": 13265,
+ "temporadas": [
+  "1415",
+  "1516",
+  "2122",
+  "2223",
+  "2324",
+  "2425",
+  "2526",
+  "2627"
+ ],
+ "calibracion_pinnacle_cierre": {
+  "< 1.60": {
+   "n": 2708,
+   "pred": 72.14,
+   "real": 72.86,
+   "diff_pp": 0.72,
+   "ic95_pp": [
+    -0.94,
+    2.33
+   ]
+  },
+  "1.60-2.19": {
+   "n": 4791,
+   "pred": 53.02,
+   "real": 53.37,
+   "diff_pp": 0.35,
+   "ic95_pp": [
+    -1.05,
+    1.79
+   ]
+  },
+  "2.20-2.99": {
+   "n": 5139,
+   "pred": 39.16,
+   "real": 39.62,
+   "diff_pp": 0.46,
+   "ic95_pp": [
+    -0.84,
+    1.82
+   ]
+  },
+  "3.00-4.99": {
+   "n": 15922,
+   "pred": 26.89,
+   "real": 26.86,
+   "diff_pp": -0.03,
+   "ic95_pp": [
+    -0.68,
+    0.66
+   ]
+  },
+  "≥ 5.00": {
+   "n": 6558,
+   "pred": 14.01,
+   "real": 13.17,
+   "diff_pp": -0.83,
+   "ic95_pp": [
+    -1.63,
+    -0.03
+   ]
+  }
+ },
+ "estrategias": {
+  "Mejor precio de cierre (Max) vs Pinnacle cierre · EV ≥ 0 %": {
+   "total": {
+    "n": 12441,
+    "roi": -1.12,
+    "ic95": [
+     -4.25,
+     2.28
+    ],
+    "ev_medio": 3.42,
+    "momio_medio": 4.56,
+    "acierto": 29.7,
+    "p": 0.75053,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 540,
+     "roi": 6.66,
+     "ic95": [
+      1.52,
+      11.51
+     ],
+     "ev_medio": 1.8,
+     "momio_medio": 1.42,
+     "acierto": 75.7,
+     "p": 0.00577,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "1.60-2.19": {
+     "n": 1278,
+     "roi": 2.34,
+     "ic95": [
+      -2.77,
+      7.58
+     ],
+     "ev_medio": 2.24,
+     "momio_medio": 1.9,
+     "acierto": 54.4,
+     "p": 0.18807,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "2.20-2.99": {
+     "n": 1506,
+     "roi": 5.69,
+     "ic95": [
+      -0.64,
+      11.99
+     ],
+     "ev_medio": 2.66,
+     "momio_medio": 2.57,
+     "acierto": 41.5,
+     "p": 0.04038,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "3.00-4.99": {
+     "n": 5867,
+     "roi": -0.93,
+     "ic95": [
+      -5.29,
+      3.33
+     ],
+     "ev_medio": 2.82,
+     "momio_medio": 3.82,
+     "acierto": 26.4,
+     "p": 0.66529,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 3250,
+     "roi": -7.28,
+     "ic95": [
+      -16.19,
+      1.62
+     ],
+     "ev_medio": 5.6,
+     "momio_medio": 8.4,
+     "acierto": 13.0,
+     "p": 0.94266,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 11901,
+    "roi": -1.48,
+    "ic95": [
+     -4.85,
+     1.97
+    ],
+    "ev_medio": 3.5,
+    "momio_medio": 4.7,
+    "acierto": 27.7,
+    "p": 0.803,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Mejor precio de cierre (Max) vs Pinnacle cierre · EV ≥ 2 %": {
+   "total": {
+    "n": 6764,
+    "roi": -2.78,
+    "ic95": [
+     -7.51,
+     2.05
+    ],
+    "ev_medio": 5.54,
+    "momio_medio": 5.31,
+    "acierto": 25.8,
+    "p": 0.87093,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 163,
+     "roi": 2.18,
+     "ic95": [
+      -8.06,
+      12.07
+     ],
+     "ev_medio": 4.26,
+     "momio_medio": 1.43,
+     "acierto": 71.8,
+     "p": 0.33449,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "1.60-2.19": {
+     "n": 490,
+     "roi": -2.28,
+     "ic95": [
+      -10.94,
+      5.93
+     ],
+     "ev_medio": 4.46,
+     "momio_medio": 1.91,
+     "acierto": 52.0,
+     "p": 0.70274,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "2.20-2.99": {
+     "n": 724,
+     "roi": 3.17,
+     "ic95": [
+      -5.63,
+      12.54
+     ],
+     "ev_medio": 4.62,
+     "momio_medio": 2.58,
+     "acierto": 40.5,
+     "p": 0.2494,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "3.00-4.99": {
+     "n": 2965,
+     "roi": -0.81,
+     "ic95": [
+      -6.92,
+      5.64
+     ],
+     "ev_medio": 4.67,
+     "momio_medio": 3.87,
+     "acierto": 26.1,
+     "p": 0.60355,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 2422,
+     "roi": -7.41,
+     "ic95": [
+      -18.01,
+      3.5
+     ],
+     "ev_medio": 7.18,
+     "momio_medio": 8.84,
+     "acierto": 12.6,
+     "p": 0.91195,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 6601,
+    "roi": -2.9,
+    "ic95": [
+     -7.27,
+     2.0
+    ],
+    "ev_medio": 5.57,
+    "momio_medio": 5.41,
+    "acierto": 24.6,
+    "p": 0.87566,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Mejor precio de cierre (Max) vs Pinnacle cierre · EV ≥ 4 %": {
+   "total": {
+    "n": 3721,
+    "roi": -5.87,
+    "ic95": [
+     -12.57,
+     1.56
+    ],
+    "ev_medio": 7.7,
+    "momio_medio": 6.21,
+    "acierto": 22.5,
+    "p": 0.94742,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 59,
+     "roi": -10.32,
+     "ic95": [
+      -29.53,
+      7.36
+     ],
+     "ev_medio": 6.93,
+     "momio_medio": 1.46,
+     "acierto": 61.0,
+     "p": 0.86248,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "1.60-2.19": {
+     "n": 212,
+     "roi": 0.42,
+     "ic95": [
+      -11.92,
+      12.77
+     ],
+     "ev_medio": 6.49,
+     "momio_medio": 1.91,
+     "acierto": 53.3,
+     "p": 0.47463,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "2.20-2.99": {
+     "n": 329,
+     "roi": 9.24,
+     "ic95": [
+      -4.77,
+      22.83
+     ],
+     "ev_medio": 6.68,
+     "momio_medio": 2.6,
+     "acierto": 42.6,
+     "p": 0.0953,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "3.00-4.99": {
+     "n": 1415,
+     "roi": -4.56,
+     "ic95": [
+      -13.45,
+      4.04
+     ],
+     "ev_medio": 6.63,
+     "momio_medio": 3.91,
+     "acierto": 24.9,
+     "p": 0.84737,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 1706,
+     "roi": -10.49,
+     "ic95": [
+      -22.85,
+      2.5
+     ],
+     "ev_medio": 8.95,
+     "momio_medio": 9.52,
+     "acierto": 11.5,
+     "p": 0.93877,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 3662,
+    "roi": -5.79,
+    "ic95": [
+     -12.48,
+     1.42
+    ],
+    "ev_medio": 7.71,
+    "momio_medio": 6.29,
+    "acierto": 21.9,
+    "p": 0.94254,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Bet365 cierre vs Pinnacle cierre · EV ≥ 0 %": {
+   "total": {
+    "n": 806,
+    "roi": -11.84,
+    "ic95": [
+     -24.37,
+     1.11
+    ],
+    "ev_medio": 2.25,
+    "momio_medio": 5.17,
+    "acierto": 22.7,
+    "p": 0.96894,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 7
+    },
+    "1.60-2.19": {
+     "n": 24
+    },
+    "2.20-2.99": {
+     "n": 40,
+     "roi": 32.75,
+     "ic95": [
+      -8.45,
+      71.85
+     ],
+     "ev_medio": 2.17,
+     "momio_medio": 2.62,
+     "acierto": 50.0,
+     "p": 0.06325,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "3.00-4.99": {
+     "n": 466,
+     "roi": -3.53,
+     "ic95": [
+      -18.19,
+      11.53
+     ],
+     "ev_medio": 1.62,
+     "momio_medio": 3.71,
+     "acierto": 26.4,
+     "p": 0.68039,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 269,
+     "roi": -30.76,
+     "ic95": [
+      -55.3,
+      -3.25
+     ],
+     "ev_medio": 3.43,
+     "momio_medio": 8.47,
+     "acierto": 10.0,
+     "p": 0.9898,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 799,
+    "roi": -12.13,
+    "ic95": [
+     -23.99,
+     0.14
+    ],
+    "ev_medio": 2.26,
+    "momio_medio": 5.21,
+    "acierto": 22.2,
+    "p": 0.97096,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Bet365 cierre vs Pinnacle cierre · EV ≥ 2 %": {
+   "total": {
+    "n": 286,
+    "roi": -23.91,
+    "ic95": [
+     -46.15,
+     -0.73
+    ],
+    "ev_medio": 4.87,
+    "momio_medio": 6.61,
+    "acierto": 16.4,
+    "p": 0.97908,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 1
+    },
+    "1.60-2.19": {
+     "n": 6
+    },
+    "2.20-2.99": {
+     "n": 16
+    },
+    "3.00-4.99": {
+     "n": 116,
+     "roi": -20.77,
+     "ic95": [
+      -47.22,
+      8.26
+     ],
+     "ev_medio": 4.15,
+     "momio_medio": 3.85,
+     "acierto": 21.6,
+     "p": 0.92713,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 147,
+     "roi": -30.44,
+     "ic95": [
+      -65.14,
+      9.87
+     ],
+     "ev_medio": 5.49,
+     "momio_medio": 9.44,
+     "acierto": 8.8,
+     "p": 0.9411,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 285,
+    "roi": -23.64,
+    "ic95": [
+     -44.71,
+     -0.11
+    ],
+    "ev_medio": 4.88,
+    "momio_medio": 6.63,
+    "acierto": 16.5,
+    "p": 0.97756,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Bet365 cierre vs Pinnacle cierre · EV ≥ 4 %": {
+   "total": {
+    "n": 123,
+    "roi": -31.97,
+    "ic95": [
+     -65.55,
+     9.04
+    ],
+    "ev_medio": 7.54,
+    "momio_medio": 7.83,
+    "acierto": 12.2,
+    "p": 0.94841,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 0
+    },
+    "1.60-2.19": {
+     "n": 3
+    },
+    "2.20-2.99": {
+     "n": 5
+    },
+    "3.00-4.99": {
+     "n": 39,
+     "roi": -34.87,
+     "ic95": [
+      -74.1,
+      12.06
+     ],
+     "ev_medio": 6.81,
+     "momio_medio": 3.92,
+     "acierto": 17.9,
+     "p": 0.93686,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 76,
+     "roi": -29.93,
+     "ic95": [
+      -80.26,
+      30.96
+     ],
+     "ev_medio": 7.92,
+     "momio_medio": 10.4,
+     "acierto": 7.9,
+     "p": 0.84624,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 123,
+    "roi": -31.97,
+    "ic95": [
+     -65.55,
+     9.04
+    ],
+    "ev_medio": 7.54,
+    "momio_medio": 7.83,
+    "acierto": 12.2,
+    "p": 0.94841,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Mejor precio de apertura (Max) vs Pinnacle apertura · EV ≥ 0 %": {
+   "total": {
+    "n": 9068,
+    "roi": -3.37,
+    "ic95": [
+     -7.33,
+     0.76
+    ],
+    "ev_medio": 2.68,
+    "momio_medio": 5.02,
+    "acierto": 26.5,
+    "p": 0.95245,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 252,
+     "roi": 5.28,
+     "ic95": [
+      -2.35,
+      13.81
+     ],
+     "ev_medio": 0.91,
+     "momio_medio": 1.45,
+     "acierto": 73.0,
+     "p": 0.09789,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "1.60-2.19": {
+     "n": 691,
+     "roi": 4.22,
+     "ic95": [
+      -2.65,
+      11.06
+     ],
+     "ev_medio": 1.09,
+     "momio_medio": 1.9,
+     "acierto": 55.4,
+     "p": 0.11966,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "2.20-2.99": {
+     "n": 717,
+     "roi": -0.18,
+     "ic95": [
+      -9.89,
+      9.12
+     ],
+     "ev_medio": 1.25,
+     "momio_medio": 2.56,
+     "acierto": 39.3,
+     "p": 0.51574,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "3.00-4.99": {
+     "n": 4522,
+     "roi": -0.46,
+     "ic95": [
+      -5.17,
+      4.29
+     ],
+     "ev_medio": 1.92,
+     "momio_medio": 3.82,
+     "acierto": 26.5,
+     "p": 0.57306,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 2886,
+     "roi": -11.28,
+     "ic95": [
+      -20.19,
+      -1.61
+     ],
+     "ev_medio": 4.76,
+     "momio_medio": 8.59,
+     "acierto": 12.3,
+     "p": 0.99106,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 8816,
+    "roi": -3.61,
+    "ic95": [
+     -7.81,
+     0.77
+    ],
+    "ev_medio": 2.73,
+    "momio_medio": 5.13,
+    "acierto": 25.1,
+    "p": 0.95948,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Mejor precio de apertura (Max) vs Pinnacle apertura · EV ≥ 2 %": {
+   "total": {
+    "n": 3853,
+    "roi": -3.5,
+    "ic95": [
+     -10.27,
+     3.31
+    ],
+    "ev_medio": 5.15,
+    "momio_medio": 6.44,
+    "acierto": 21.5,
+    "p": 0.83744,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 32,
+     "roi": -5.09,
+     "ic95": [
+      -29.69,
+      18.66
+     ],
+     "ev_medio": 3.55,
+     "momio_medio": 1.45,
+     "acierto": 65.6,
+     "p": 0.65886,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "1.60-2.19": {
+     "n": 104,
+     "roi": 9.12,
+     "ic95": [
+      -8.84,
+      27.39
+     ],
+     "ev_medio": 3.34,
+     "momio_medio": 1.9,
+     "acierto": 57.7,
+     "p": 0.16355,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "2.20-2.99": {
+     "n": 144,
+     "roi": 3.4,
+     "ic95": [
+      -17.42,
+      25.4
+     ],
+     "ev_medio": 3.19,
+     "momio_medio": 2.59,
+     "acierto": 40.3,
+     "p": 0.3741,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "3.00-4.99": {
+     "n": 1720,
+     "roi": 4.29,
+     "ic95": [
+      -3.66,
+      12.08
+     ],
+     "ev_medio": 3.59,
+     "momio_medio": 3.81,
+     "acierto": 27.9,
+     "p": 0.1465,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 1853,
+     "roi": -11.94,
+     "ic95": [
+      -23.35,
+      0.55
+     ],
+     "ev_medio": 6.89,
+     "momio_medio": 9.53,
+     "acierto": 11.2,
+     "p": 0.97167,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 3821,
+    "roi": -3.48,
+    "ic95": [
+     -10.35,
+     3.4
+    ],
+    "ev_medio": 5.17,
+    "momio_medio": 6.49,
+    "acierto": 21.1,
+    "p": 0.8346,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Mejor precio de apertura (Max) vs Pinnacle apertura · EV ≥ 4 %": {
+   "total": {
+    "n": 1797,
+    "roi": -6.39,
+    "ic95": [
+     -17.22,
+     6.08
+    ],
+    "ev_medio": 7.81,
+    "momio_medio": 8.37,
+    "acierto": 16.8,
+    "p": 0.85752,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 10
+    },
+    "1.60-2.19": {
+     "n": 25
+    },
+    "2.20-2.99": {
+     "n": 27
+    },
+    "3.00-4.99": {
+     "n": 509,
+     "roi": 9.41,
+     "ic95": [
+      -5.28,
+      24.44
+     ],
+     "ev_medio": 5.4,
+     "momio_medio": 3.82,
+     "acierto": 29.3,
+     "p": 0.10841,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 1226,
+     "roi": -13.49,
+     "ic95": [
+      -28.44,
+      3.12
+     ],
+     "ev_medio": 8.94,
+     "momio_medio": 10.57,
+     "acierto": 10.0,
+     "p": 0.95144,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 1787,
+    "roi": -6.37,
+    "ic95": [
+     -17.64,
+     5.21
+    ],
+    "ev_medio": 7.83,
+    "momio_medio": 8.41,
+    "acierto": 16.5,
+    "p": 0.85547,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Más/Menos 2.5: mejor precio de cierre vs Pinnacle · EV ≥ 0 %": {
+   "total": {
+    "n": 6494,
+    "roi": -0.3,
+    "ic95": [
+     -2.93,
+     2.28
+    ],
+    "ev_medio": 2.44,
+    "momio_medio": 2.19,
+    "acierto": 47.7,
+    "p": 0.58906,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 306,
+     "roi": -0.37,
+     "ic95": [
+      -8.33,
+      7.52
+     ],
+     "ev_medio": 1.28,
+     "momio_medio": 1.51,
+     "acierto": 66.0,
+     "p": 0.53552,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "1.60-2.19": {
+     "n": 3626,
+     "roi": 2.29,
+     "ic95": [
+      -0.82,
+      5.39
+     ],
+     "ev_medio": 2.06,
+     "momio_medio": 1.93,
+     "acierto": 53.5,
+     "p": 0.07536,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "2.20-2.99": {
+     "n": 2100,
+     "roi": -4.37,
+     "ic95": [
+      -9.47,
+      0.86
+     ],
+     "ev_medio": 2.65,
+     "momio_medio": 2.46,
+     "acierto": 39.1,
+     "p": 0.95234,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "3.00-4.99": {
+     "n": 458,
+     "roi": -2.45,
+     "ic95": [
+      -15.93,
+      12.13
+     ],
+     "ev_medio": 5.23,
+     "momio_medio": 3.46,
+     "acierto": 28.6,
+     "p": 0.6321,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 4
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 6188,
+    "roi": -0.3,
+    "ic95": [
+     -2.92,
+     2.5
+    ],
+    "ev_medio": 2.5,
+    "momio_medio": 2.22,
+    "acierto": 46.8,
+    "p": 0.58494,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Más/Menos 2.5: mejor precio de cierre vs Pinnacle · EV ≥ 2 %": {
+   "total": {
+    "n": 2884,
+    "roi": 1.23,
+    "ic95": [
+     -2.99,
+     5.4
+    ],
+    "ev_medio": 4.41,
+    "momio_medio": 2.31,
+    "acierto": 46.1,
+    "p": 0.28197,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 64,
+     "roi": 6.13,
+     "ic95": [
+      -10.67,
+      22.17
+     ],
+     "ev_medio": 2.99,
+     "momio_medio": 1.51,
+     "acierto": 70.3,
+     "p": 0.24134,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "1.60-2.19": {
+     "n": 1453,
+     "roi": 2.66,
+     "ic95": [
+      -2.59,
+      7.8
+     ],
+     "ev_medio": 3.87,
+     "momio_medio": 1.95,
+     "acierto": 53.0,
+     "p": 0.14907,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "2.20-2.99": {
+     "n": 1037,
+     "roi": 0.73,
+     "ic95": [
+      -6.53,
+      8.26
+     ],
+     "ev_medio": 4.43,
+     "momio_medio": 2.47,
+     "acierto": 41.0,
+     "p": 0.42344,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "3.00-4.99": {
+     "n": 326,
+     "roi": -4.91,
+     "ic95": [
+      -21.28,
+      12.19
+     ],
+     "ev_medio": 6.95,
+     "momio_medio": 3.53,
+     "acierto": 27.3,
+     "p": 0.71472,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 4
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 2820,
+    "roi": 1.12,
+    "ic95": [
+     -3.16,
+     5.35
+    ],
+    "ev_medio": 4.44,
+    "momio_medio": 2.33,
+    "acierto": 45.6,
+    "p": 0.30321,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Más/Menos 2.5: mejor precio de cierre vs Pinnacle · EV ≥ 4 %": {
+   "total": {
+    "n": 1171,
+    "roi": 2.3,
+    "ic95": [
+     -4.59,
+     9.19
+    ],
+    "ev_medio": 6.69,
+    "momio_medio": 2.48,
+    "acierto": 43.9,
+    "p": 0.25808,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 5
+    },
+    "1.60-2.19": {
+     "n": 496,
+     "roi": 0.5,
+     "ic95": [
+      -7.87,
+      9.26
+     ],
+     "ev_medio": 5.85,
+     "momio_medio": 1.98,
+     "acierto": 51.0,
+     "p": 0.45526,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "2.20-2.99": {
+     "n": 457,
+     "roi": 6.41,
+     "ic95": [
+      -4.46,
+      17.54
+     ],
+     "ev_medio": 6.44,
+     "momio_medio": 2.48,
+     "acierto": 43.5,
+     "p": 0.13092,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "3.00-4.99": {
+     "n": 209,
+     "roi": -3.5,
+     "ic95": [
+      -24.06,
+      18.38
+     ],
+     "ev_medio": 9.19,
+     "momio_medio": 3.64,
+     "acierto": 27.3,
+     "p": 0.6248,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 4
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 1166,
+    "roi": 2.21,
+    "ic95": [
+     -4.73,
+     9.1
+    ],
+    "ev_medio": 6.7,
+    "momio_medio": 2.48,
+    "acierto": 43.7,
+    "p": 0.26715,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Más/Menos 2.5: Bet365 cierre vs Pinnacle · EV ≥ 0 %": {
+   "total": {
+    "n": 336,
+    "roi": -11.88,
+    "ic95": [
+     -25.37,
+     2.21
+    ],
+    "ev_medio": 4.25,
+    "momio_medio": 2.77,
+    "acierto": 35.1,
+    "p": 0.95429,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 4
+    },
+    "1.60-2.19": {
+     "n": 130,
+     "roi": -13.91,
+     "ic95": [
+      -30.29,
+      2.95
+     ],
+     "ev_medio": 1.95,
+     "momio_medio": 1.93,
+     "acierto": 45.4,
+     "p": 0.95209,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "2.20-2.99": {
+     "n": 52,
+     "roi": -5.19,
+     "ic95": [
+      -37.44,
+      27.6
+     ],
+     "ev_medio": 2.47,
+     "momio_medio": 2.48,
+     "acierto": 38.5,
+     "p": 0.62071,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "3.00-4.99": {
+     "n": 149,
+     "roi": -11.32,
+     "ic95": [
+      -35.94,
+      14.47
+     ],
+     "ev_medio": 6.83,
+     "momio_medio": 3.63,
+     "acierto": 24.8,
+     "p": 0.81157,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 1
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 332,
+    "roi": -11.64,
+    "ic95": [
+     -25.7,
+     1.67
+    ],
+    "ev_medio": 4.28,
+    "momio_medio": 2.79,
+    "acierto": 34.9,
+    "p": 0.94922,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Más/Menos 2.5: Bet365 cierre vs Pinnacle · EV ≥ 2 %": {
+   "total": {
+    "n": 171,
+    "roi": -20.27,
+    "ic95": [
+     -39.64,
+     1.39
+    ],
+    "ev_medio": 7.57,
+    "momio_medio": 3.14,
+    "acierto": 28.1,
+    "p": 0.97289,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 1
+    },
+    "1.60-2.19": {
+     "n": 43,
+     "roi": -30.51,
+     "ic95": [
+      -56.54,
+      -1.64
+     ],
+     "ev_medio": 4.22,
+     "momio_medio": 1.94,
+     "acierto": 37.2,
+     "p": 0.98549,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "2.20-2.99": {
+     "n": 22
+    },
+    "3.00-4.99": {
+     "n": 104,
+     "roi": -22.46,
+     "ic95": [
+      -52.01,
+      8.67
+     ],
+     "ev_medio": 9.42,
+     "momio_medio": 3.77,
+     "acierto": 20.2,
+     "p": 0.9292,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 1
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 170,
+    "roi": -20.51,
+    "ic95": [
+     -40.03,
+     1.65
+    ],
+    "ev_medio": 7.59,
+    "momio_medio": 3.16,
+    "acierto": 27.6,
+    "p": 0.9736,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  },
+  "Más/Menos 2.5: Bet365 cierre vs Pinnacle · EV ≥ 4 %": {
+   "total": {
+    "n": 98,
+    "roi": -15.65,
+    "ic95": [
+     -43.51,
+     15.17
+    ],
+    "ev_medio": 11.02,
+    "momio_medio": 3.43,
+    "acierto": 25.5,
+    "p": 0.84543,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   },
+   "por_momio": {
+    "< 1.60": {
+     "n": 0
+    },
+    "1.60-2.19": {
+     "n": 18
+    },
+    "2.20-2.99": {
+     "n": 9
+    },
+    "3.00-4.99": {
+     "n": 70,
+     "roi": -5.44,
+     "ic95": [
+      -42.41,
+      36.27
+     ],
+     "ev_medio": 12.55,
+     "momio_medio": 3.91,
+     "acierto": 24.3,
+     "p": 0.60606,
+     "bh_pasa": false,
+     "rentable_demostrado": false
+    },
+    "≥ 5.00": {
+     "n": 1
+    }
+   },
+   "momio_1_60_o_mas": {
+    "n": 98,
+    "roi": -15.65,
+    "ic95": [
+     -43.51,
+     15.17
+    ],
+    "ev_medio": 11.02,
+    "momio_medio": 3.43,
+    "acierto": 25.5,
+    "p": 0.84543,
+    "bh_pasa": false,
+    "rentable_demostrado": false
+   }
+  }
+ },
+ "pruebas": 81
+}

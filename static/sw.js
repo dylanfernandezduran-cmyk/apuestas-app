@@ -1,6 +1,6 @@
 /* Service worker local (LAN). En GitHub Pages NO se registra (NRNM_STATIC). Network-first HTML y JSON de datos. */
-const V = 'shell-v125';
-const SHELL = ['/', '/static/style.css?v=87', '/static/nrnm-core.js?v=3', '/static/extras.js?v=24', '/static/lab.js?v=4', '/static/detalle.js?v=26', '/static/props.js?v=4', '/static/lineas.js?v=3', '/static/app.js?v=62', '/static/board.js?v=11', '/static/recdia.js?v=9', '/static/metricas.js?v=1', '/static/escaner.js?v=1', '/static/ticket.js?v=11', '/static/v4.js?v=7', '/static/pizarra.js?v=54', '/static/chat.js?v=21', '/static/brand/icons/icon-192.png', '/manifest.webmanifest'];
+const V = 'shell-v126';
+const SHELL = ['/', '/static/style.css?v=87', '/static/nrnm-core.js?v=3', '/static/extras.js?v=24', '/static/lab.js?v=4', '/static/detalle.js?v=26', '/static/props.js?v=4', '/static/lineas.js?v=3', '/static/app.js?v=62', '/static/board.js?v=11', '/static/recdia.js?v=9', '/static/metricas.js?v=2', '/static/escaner.js?v=1', '/static/ticket.js?v=11', '/static/v4.js?v=7', '/static/pizarra.js?v=54', '/static/chat.js?v=21', '/static/brand/icons/icon-192.png', '/manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(()=>null)))).then(() => self.skipWaiting()));
 });

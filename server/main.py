@@ -563,6 +563,12 @@ def _safe(fn, *a, **k):
     try: return fn(*a, **k)
     except Exception as e: return dict(error=f"{type(e).__name__}: {e}")
 
+@app.get("/api/evaluacion")
+async def evaluacion():
+    """Evaluación automática de todos los modelos en seguimiento contra promedio, Pinnacle al predecir y al cierre; revisiones por umbral."""
+    from . import evaluacion as EV
+    return EV.run()
+
 @app.get("/api/escaner")
 async def escaner():
     """Escáner integral: todos los mercados de las próximas 36 h con su estado (operativo / experimental), datos faltantes y frescura por fuente."""
