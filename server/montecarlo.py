@@ -103,6 +103,7 @@ def soccer(d):
                handicap=[ah(L) for L in (-1.5, -1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 1.0, 1.5)],
                chequeo=dict(mas_2_5_modelo=round(float(M[I + J > 2.5].sum()) * 100, 1), mas_2_5_pinnacle=round(over_market * 100, 1) if over_market else None))
     # hándicap europeo (3 vías, sin devolución): local gana / empata / pierde con la ventaja sumada
+    out["sgp"] = dict(lh=round(lam[0], 5), la=round(lam[1], 5), rho=rho)      # para el SGP Lab (cálculo conjunto en el navegador)
     out["handicap_europeo"] = [dict(linea=h, local=round(float(M[D + h > 0].sum()) * 100, 1), empate=round(float(M[D + h == 0].sum()) * 100, 1),
                                     visitante=round(float(M[D + h < 0].sum()) * 100, 1)) for h in (-2, -1, 1, 2)]
     out["porteria_cero"] = dict(local=round(float(M[J == 0].sum()) * 100, 1), visitante=round(float(M[I == 0].sum()) * 100, 1))
@@ -202,6 +203,7 @@ def us(d, league):
                mercados=mk,
                parametros=dict(sd_total=sd_t, sd_margen=sd_m, muestra=P.get("n")))
     out["congelar"] = [("tt_home", lines["tt_home"], "over", float(m[0])), ("tt_away", lines["tt_away"], "over", float(m[1]))]
+    out["sgp"] = dict(tot=float(tot), mu_m=mu_m, sd_t=sd_t, sd_m=sd_m, corr=c, spread=float(sp), tt_home=lines["tt_home"], tt_away=lines["tt_away"])
     return out
 
 

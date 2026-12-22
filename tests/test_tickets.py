@@ -18,13 +18,14 @@ def test_check_contradiction_and_correlation():
 def test_combine_odds_and_prob():
     cb = T.combine([leg(odds=-110, p=.6), leg(eid="2", odds=+150, p=.45)])
     assert abs(cb["dec"] - (1 + 100 / 110) * 2.5) < 1e-3 and abs(cb["p_model_indep"] - .27) < 1e-9 and cb["american"] > 0
-    assert cb["ev_estimated"] is True and abs(cb["p_model"] - .27 * (1 - T.CORR_HAIRCUT)) < 1e-9
-    assert cb["ev_label"] and "estimado" in cb["ev_label"]
+    # partidos distintos: independientes, sin descuentos arbitrarios
+    assert abs(cb["p_model"] - .27) < 1e-9 and cb["ev"] is not None and cb["same_game"] is False
+    assert "independientes" in cb["ev_label"]
 
-def test_combine_same_game_uses_larger_haircut():
+def test_combine_same_game_never_multiplies(db):
+    # mismo partido sin precio de Pinnacle guardado: no se calcula (antes: producto con 25 % de descuento arbitrario)
     cb = T.combine([leg(odds=-110, p=.6), leg(market="spread", line=-3.5, odds=-110, p=.55)])
-    assert cb["ev_haircut"] == T.SAME_GAME_HAIRCUT
-    assert abs(cb["p_model"] - (.6 * .55) * (1 - T.SAME_GAME_HAIRCUT)) < 1e-9
+    assert cb["same_game"] is True and cb["p_model"] is None and cb["ev"] is None and cb["sgp_notes"]
 
 def test_create_rejects_started_and_saves(db):
     T.reset_for_tests()

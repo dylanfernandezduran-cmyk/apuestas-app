@@ -1,0 +1,101 @@
+{
+ "n_partidos": 2623,
+ "combinaciones": {
+  "local y más de 2.5": {
+   "n": 2623,
+   "real": 26.19,
+   "pred_producto": 23.27,
+   "pred_matriz": 25.85,
+   "logloss_producto": 0.51837,
+   "logloss_matriz": 0.51558,
+   "logloss_producto_misma_matriz": 0.52283,
+   "mejora_pct": 0.54,
+   "ic95": [
+    -0.005779,
+    0.000355
+   ],
+   "bh_pasa": true,
+   "acepta": false
+  },
+  "local y menos de 2.5": {
+   "n": 2623,
+   "real": 16.47,
+   "pred_producto": 20.33,
+   "pred_matriz": 17.75,
+   "logloss_producto": 0.43329,
+   "logloss_matriz": 0.43125,
+   "logloss_producto_misma_matriz": 0.43922,
+   "mejora_pct": 0.47,
+   "ic95": [
+    -0.005389,
+    0.001348
+   ],
+   "bh_pasa": false,
+   "acepta": false
+  },
+  "empate y menos de 2.5": {
+   "n": 2623,
+   "real": 18.26,
+   "pred_producto": 12.5,
+   "pred_matriz": 20.22,
+   "logloss_producto": 0.47737,
+   "logloss_matriz": 0.46548,
+   "logloss_producto_misma_matriz": 0.47321,
+   "mejora_pct": 2.49,
+   "ic95": [
+    -0.02042,
+    -0.003358
+   ],
+   "bh_pasa": true,
+   "acepta": true
+  },
+  "visitante y más de 2.5": {
+   "n": 2623,
+   "real": 19.25,
+   "pred_producto": 16.18,
+   "pred_matriz": 17.39,
+   "logloss_producto": 0.44918,
+   "logloss_matriz": 0.44711,
+   "logloss_producto_misma_matriz": 0.45514,
+   "mejora_pct": 0.46,
+   "ic95": [
+    -0.004082,
+    -0.000145
+   ],
+   "bh_pasa": true,
+   "acepta": false
+  },
+  "ambos anotan y más de 2.5": {
+   "n": 2623,
+   "real": 41.9,
+   "pred_producto": 26.18,
+   "pred_matriz": 37.23,
+   "logloss_producto": 0.73137,
+   "logloss_matriz": 0.67571,
+   "logloss_producto_misma_matriz": 0.75405,
+   "mejora_pct": 7.61,
+   "ic95": [
+    -0.065587,
+    -0.045673
+   ],
+   "bh_pasa": true,
+   "acepta": true
+  },
+  "local y ambos anotan": {
+   "n": 2623,
+   "real": 20.24,
+   "pred_producto": 21.38,
+   "pred_matriz": 18.54,
+   "logloss_producto": 0.47319,
+   "logloss_matriz": 0.47436,
+   "logloss_producto_misma_matriz": 0.47319,
+   "mejora_pct": -0.25,
+   "ic95": [
+    -0.001758,
+    0.004221
+   ],
+   "bh_pasa": false,
+   "acepta": false
+  }
+ }
+}

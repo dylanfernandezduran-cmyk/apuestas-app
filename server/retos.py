@@ -203,7 +203,9 @@ def parlay_view(now=None):
         d = [r for r in done if r["kind"] == k]
         rec[k] = dict(w=sum(1 for r in d if r["status"] == "GANADO"), l=sum(1 for r in d if r["status"] == "PERDIDO"),
                       units=round(sum(r["result_u"] or 0 for r in d), 2))
-    return dict(today=today, recent=[r for r in rows if r["day"] != _today(now)][:14], record=rec)
+    return dict(today=today, recent=[r for r in rows if r["day"] != _today(now)][:14], record=rec,
+                nota=("Cada pata es de un partido distinto: la probabilidad del parlay es el producto de probabilidades independientes "
+                      "(sin precio de Pinnacle). Retos nunca combina patas del mismo partido; para eso está el SGP Lab, sin EV."))
 
 
 def tick(now=None):

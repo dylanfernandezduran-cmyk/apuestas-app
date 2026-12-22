@@ -53,7 +53,7 @@ function tkCheck(legs){
       const same=(m.kind||'game')===(l.kind||'game')&&m.market===l.market&&(m.aid||'')===(l.aid||'')&&(m.key||'')===(l.key||'');
       if(same) err.push(m.selection!==l.selection?`Contradictorias: «${m.label}» y «${l.label}»`:`Repetida: «${l.label}»`);
       else if((l.kind||'game')==='game'&&(m.kind||'game')==='game'&&[m.market,l.market].sort().join()==='ml,spread') warn.push(m.selection===l.selection?`Correlacionadas: «${m.label}» + «${l.label}» (mismo lado)`:`Se contradicen en parte: «${m.label}» y «${l.label}»`);
-      else warn.push(`Mismo juego: «${m.label}» + «${l.label}» (correlacionadas; el EV mostrado es estimado, con descuento mayor)`); });
+      else warn.push(`Mismo juego: «${m.label}» + «${l.label}» (correlacionadas: la probabilidad conjunta no es el producto; ver el SGP Lab en la pestaña Simulación del juego)`); });
     (seen[g]=seen[g]||[]).push(i); });
   if(legs.some(l=>l.official===false)) warn.push('Incluye piernas que no son pick oficial.');
   return {err:[...new Set(err)], warn:[...new Set(warn)]};
@@ -61,23 +61,23 @@ function tkCheck(legs){
 function tkSheet(html){ let s=document.getElementById('tks'); if(!s){ s=document.createElement('div'); s.id='tks'; document.body.appendChild(s);
   s.addEventListener('click',e=>{ if(e.target===s) tkClose(); }); } s.innerHTML=`<div class="tks-in">${html}</div>`; s.classList.add('on'); document.body.classList.add('noscroll'); }
 function tkClose(){ const s=document.getElementById('tks'); if(s) s.classList.remove('on'); document.body.classList.remove('noscroll'); }
-const TK_CORR=0.12, TK_SAME=0.25;
+// Partidos distintos: probabilidades independientes (producto exacto, sin descuentos arbitrarios).
+// Mismo partido: la conjunta NO es el producto; aquí no se calcula (el SGP Lab de la pestaña Simulación sí, sin EV).
 function tkCombine(L){
   const d=L.reduce((a,l)=>a*(tkDec(l.odds)||1),1);
   const pOk=L.every(l=>l.p!=null);
-  const pIndep=pOk?L.reduce((a,l)=>a*l.p,1):null;
   let same=false; const seen={};
   L.forEach(l=>{ const k=(l.league||'')+'/'+(l.eid||''); if(k!=='/' && seen[k]) same=true; seen[k]=1; });
-  const n=L.length, h=(n>=2?(same?TK_SAME:TK_CORR):0);
-  const p=(pIndep!=null&&n>=2)?pIndep*Math.pow(1-h,n-1):pIndep;
-  return {d, p, pIndep, ev:p!=null?p*d-1:null, evIndep:pIndep!=null?pIndep*d-1:null, h, estimated:n>=2&&pIndep!=null, same};
+  const pIndep=pOk?L.reduce((a,l)=>a*l.p,1):null;
+  const p=same?null:pIndep;
+  return {d, p, pIndep:same?null:pIndep, ev:p!=null?p*d-1:null, evIndep:p!=null?p*d-1:null, h:0, estimated:false, same};
 }
 // candados del ticket (misma política que server/policy.py): probabilidad conjunta = producto de piernas
 function tkLocks(L, cb){
   const MP=(window.NRNM_POLICY&&window.NRNM_POLICY.min_prob)||0.5, out=[];
   if(L.length<2) return out;
   if(cb.same) out.push(['Correlación','Hay piernas del mismo juego: la probabilidad conjunta real no es el producto; no se aprueba.']);
-  else out.push(['Correlación','Evaluado con la probabilidad conjunta (producto de piernas'+(cb.h?`, con descuento de ${Math.round(cb.h*100)}% por pierna extra`:'')+').']);
+  else out.push(['Correlación','Partidos distintos: probabilidad conjunta = producto de piernas (eventos independientes).']);
   const low=L.filter(l=>l.p!=null&&l.p<MP); if(low.length) out.push(['Probabilidad',`${low.length} pierna${low.length>1?'s':''} con prob. < ${Math.round(MP*100)}%: ${low.map(l=>l.label).join(', ')}.`]);
   if(L.some(l=>l.p==null)) out.push(['Datos','Alguna pierna no tiene probabilidad del modelo: no se puede calcular la conjunta.']);
   if(cb.ev!=null&&cb.ev<=0) out.push(['Valor',`EV con la prob. conjunta ${(cb.ev*100).toFixed(1)}% ≤ 0.`]);
@@ -92,9 +92,9 @@ function tkOpen(){
     ${L.length?L.map(row).join(''):'<div class="sub">Ticket vacío.</div>'}
     <div class="kpis s tkk"><div class="kpi"><div class="sub">Momio combinado</div><div class="v mono">${tkAm(d)}</div></div><div class="kpi"><div class="sub">Prob. conjunta (oficial)${cb.estimated?' (est.)':''}</div><div class="v mono">${p==null?'—':(p*100).toFixed(1)+'%'}</div></div><div class="kpi"><div class="sub">Momio justo (decimal)</div><div class="v mono">${p==null||p<=0?'—':(1/p).toFixed(2)}</div></div>
       <div class="kpi"><div class="sub">Prob. implícita</div><div class="v mono">${(100/d).toFixed(1)}%</div></div><div class="kpi"><div class="sub">Producto de piernas</div><div class="v mono">${cb.pIndep==null?'—':(cb.pIndep*100).toFixed(1)+'%'}</div></div><div class="kpi"><div class="sub">Prob. de fallar</div><div class="v mono neg">${p==null?'—':((1-p)*100).toFixed(1)+'%'}</div></div><div class="kpi"><div class="sub"${typeof tip==='function'?tip('EV'):''}>EV por 1u (tope)</div><div class="v mono ${ev>0?'pos':ev<0?'neg':''}">${ev==null?'—':(ev>0?'+':'')+ev.toFixed(2)+'u'}</div></div></div>
-    ${(()=>{ const lk=tkLocks(L,cb), blocking=lk.filter(x=>!(x[0]==='Correlación'&&!cb.same)); return L.length>1?`<div class="tk-st ${blocking.length?'no':'ok'}"><b>${blocking.length?'🔒 Ticket bloqueado':'✓ Pasa los candados'}</b> · prob. conjunta ${cb.pIndep==null?'—':(cb.pIndep*100).toFixed(1)+'% (producto)'}${cb.p!=null&&cb.estimated?` · ${(cb.p*100).toFixed(1)}% con descuento`:''}${lk.map(x=>`<div class="sub">🔒 <b>${esc(x[0])}</b>: ${esc(x[1])}</div>`).join('')}</div>`:''; })()}
+    ${(()=>{ const lk=tkLocks(L,cb), blocking=lk.filter(x=>!(x[0]==='Correlación'&&!cb.same)); return L.length>1?`<div class="tk-st ${blocking.length?'no':'ok'}"><b>${blocking.length?'🔒 Ticket bloqueado':'✓ Pasa los candados'}</b> · prob. conjunta ${cb.pIndep==null?'—':(cb.pIndep*100).toFixed(1)+'% (producto)'}${lk.map(x=>`<div class="sub">🔒 <b>${esc(x[0])}</b>: ${esc(x[1])}</div>`).join('')}</div>`:''; })()}
     ${ck.err.map(x=>`<div class="tkw err">⛔ ${esc(x)}</div>`).join('')}${ck.warn.map(x=>`<div class="tkw">⚠️ ${esc(x)}</div>`).join('')}
-    <div class="sub" style="margin:6px 0">El EV por 1u está marcado como <b>tope</b>: supone independencia y acumula el error del modelo.${cb.same?' Incluye piernas del mismo juego (correlacionadas; evítalas).':''} Paper trading: no se apuesta dinero. ${L.length>3?'Más piernas = mucho menos probable.':''}</div>
+    <div class="sub" style="margin:6px 0">${cb.same?'Incluye piernas del mismo juego: la probabilidad conjunta no es el producto y no hay precio SGP verificable, así que no se muestra probabilidad ni EV.':'El EV por 1u supone piernas de partidos distintos (independientes) y acumula el error de cada probabilidad.'} Paper trading: no se apuesta dinero. ${L.length>3?'Más piernas = mucho menos probable.':''}</div>
     <input id="tkn" class="tkin" maxlength="60" placeholder="Nombre del ticket (opcional)">
     <div class="tkbtns"><button type="button" class="btn" onclick="TK.legs=[];tkSave_();tkClose();route()">Vaciar</button><button type="button" class="btn pri" ${ck.err.length||!L.length?'disabled':''} onclick="tkSubmit(this)">Guardar ticket</button></div>`);
 }
