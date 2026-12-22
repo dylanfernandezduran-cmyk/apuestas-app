@@ -1,0 +1,23 @@
+# Suite completa de pruebas en cada push y PR, con las dependencias reales (httpx con MockTransport, fastapi, numpy).
+# Así ninguna prueba depende de la computadora de nadie y un PR sólo se integra con la suite en verde.
+name: NRNM Pruebas
+on:
+  push:
+    branches-ignore: [estado]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+      - name: Pruebas (sin las e2e de navegador)
+        run: python -m pytest -q --ignore-glob='tests/e2e*' -p no:cacheprovider

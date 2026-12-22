@@ -120,6 +120,38 @@ def summary():
             rows.append(dict(sport="mercado", market=f"Señales de mercado · {dict(todos='todos', ml='ganador', spread='hándicap', total='total').get(k, k)}", model="mov.+RLM+boletos/dinero",
                              n=o["n"], mejora=round((o["logloss_recal"] - o["logloss_con_senales"]) / o["logloss_recal"] * 100, 2), ic=o["ic95_senales_menos_recal"],
                              ok_m0=False, ok_mkt=o["aporta"], con_precio=True, mercado=o["logloss_recal"], modelo=o["logloss_con_senales"]))
+    # experimentos 18-23 (segunda fase)
+    X = _j("nfl_extra.json")
+    if X:
+        for k, o in X.items():
+            for nm, v in o["modelos"].items():
+                if "mejora_pct" not in v: continue
+                rows.append(dict(sport="nfl", market=f"NFL · {o['nombre']} ({nm.replace('M1_', 'línea ')})", model=nm.split("_")[0], n=o.get("n_prueba"),
+                                 mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v.get("acepta_vs_M0"), ok_mkt=False, con_precio=False, nota="exp. 18"))
+    G = _j("sgp_futbol.json")
+    if G:
+        for k, v in G["combinaciones"].items():
+            rows.append(dict(sport="futbol", market=f"SGP · {k}", model="matriz vs multiplicar", n=v["n"], mejora=v["mejora_pct"], ic=v["ic95"], ok_m0=v.get("acepta"),
+                             ok_mkt=False, con_precio=True, nota=f"real {v['real']} % · multiplicar {v['pred_producto']} % · matriz {v['pred_matriz']} % (exp. 19)"))
+    C = _j("consenso_casas.json")
+    if C:
+        for k, v in C["variantes"].items():
+            rows.append(dict(sport="mercado", market=f"Consenso de casas · {k}", model=k, n=C["n_prueba"], mejora=v["mejora_vs_pin_pct"], ic=v["ic95"], ok_m0=False,
+                             ok_mkt=v.get("supera_a_pinnacle"), con_precio=True, nota="exp. 20: contra Pinnacle"))
+    PH = _j("precio_historico.json")
+    if PH:
+        for k, o in PH["estrategias"].items():
+            t = o["total"]
+            if "roi" not in t: continue
+            rows.append(dict(sport="mercado", market=f"Precio histórico · {k}", model="EV vs Pinnacle", n=t["n"], mejora=t["roi"], ic=[x / 100 for x in t["ic95"]],
+                             ok_m0=False, ok_mkt=t.get("rentable_demostrado"), con_precio=True, nota="exp. 22: «mejora» = ROI % (no log-loss)"))
+    ML = _j("ml_gbm.json")
+    if ML:
+        for k, v in ML["resultados"].items():
+            vc = v["vs_cierre"]
+            rows.append(dict(sport="futbol", market=f"ML · {k.replace('home', 'gana el local').replace('over', 'Más de 2.5')}", model=k.split(" · ")[1], n=v["n"],
+                             mejora=vc["mejora_pct"], ic=vc["ic95"], ok_m0=False, ok_mkt=vc.get("supera"), con_precio=True,
+                             mercado=v["logloss_cierre"], modelo=v["logloss_modelo"], nota="exp. 23 (GitHub Actions): contra el cierre de Pinnacle"))
     for r in rows:
         r["estado"] = _st(r.get("ok_m0"), r.get("ok_mkt"), r.get("con_precio"))
         if r.get("ic"): r["ic"] = [round(x, 3) for x in r["ic"]]
@@ -135,4 +167,4 @@ def summary():
         nba_mercado=[dict(casa=k, **v) for k, v in mkt.items()],
         conclusion="Con datos públicos, ningún modelo propio le gana al precio sin margen de Pinnacle. El valor sigue en comparar el precio de cada casa contra Pinnacle.",
         criterios="Fijados antes de probar: mejora ≥ 0.5 % con IC 95 % que no cruza 0 (corrección BH) y, para generar picks, aportar información sobre el mercado recalibrado.",
-        fuente="lab/README.md · experimentos 9–17 (22-dic-2026)")
+        fuente="lab/README.md · experimentos 9–23 (22-dic-2026)")

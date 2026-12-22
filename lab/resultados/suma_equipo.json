@@ -1,0 +1,30 @@
+{
+ "shots": {
+  "n": 477,
+  "mae_suma": 4.627,
+  "mae_equipo": 4.181,
+  "mejora_logverosimilitud": -0.1365,
+  "ic95": [
+   -0.1798,
+   -0.0911
+  ],
+  "pred_media_suma": 11.14,
+  "pred_media_equipo": 13.42,
+  "real_media": 14.13,
+  "veredicto": "la suma es peor"
+ },
+ "sot": {
+  "n": 477,
+  "mae_suma": 2.034,
+  "mae_equipo": 1.859,
+  "mejora_logverosimilitud": -0.0999,
+  "ic95": [
+   -0.1327,
+   -0.0646
+  ],
+  "pred_media_suma": 3.79,
+  "pred_media_equipo": 4.6,
+  "real_media": 4.87,
+  "veredicto": "la suma es peor"
+ }
+}

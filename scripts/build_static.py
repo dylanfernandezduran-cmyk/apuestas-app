@@ -40,6 +40,11 @@ async def main_():
         print("fútbol (calificar modelos de jugador):", futbol_jugadores.grade())
     except Exception as e:
         print("fútbol (historial) falló:", e)
+    try:   # nflverse una vez al día (estadística semanal + jugada por jugada) para los modelos experimentales de NFL
+        from server import nflverse
+        print("nflverse:", nflverse.load())
+    except Exception as e:
+        print("nflverse falló:", e)
     cache_file = os.environ.get("APUESTAS_HTTP_CACHE") or os.path.join(os.path.dirname(os.environ.get("APUESTAS_DB") or ""), "http-cache.json")
     if cache_file and os.path.isfile(cache_file):
         n = HTTPCACHE.load_store(cache_file)
@@ -170,6 +175,12 @@ async def main_():
         await get("/api/live")
         await get("/api/lineas")
         await get("/api/lineas?hours=36")
+        try:   # calificar las versiones experimentales y evaluar TODO automáticamente (revisiones al llegar a 150/300/600/1200)
+            from server import experimentos
+            print("experimentales calificados:", await experimentos.grade())
+        except Exception as e:
+            print("experimentales falló:", e)
+        await get("/api/evaluacion")
         await get("/api/proveedores")       # al final: resume las consultas reales de toda la corrida
     try:
         from server import alertas as ALR

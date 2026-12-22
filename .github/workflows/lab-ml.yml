@@ -1,0 +1,27 @@
+# Laboratorio con paquetes que no se pueden instalar en el entorno de trabajo (XGBoost, LightGBM, SHAP): corre gratis en Actions.
+# Se dispara a mano, cada lunes, o al subir cambios a lab/ml_gbm.py. El resultado queda como artefacto «ml_gbm».
+name: NRNM Laboratorio ML
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 9 * * 1"
+  push:
+    paths: ["lab/ml_gbm.py", ".github/workflows/lab-ml.yml"]
+    branches-ignore: [estado]
+permissions:
+  contents: read
+jobs:
+  gbm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pandas scipy scikit-learn xgboost lightgbm shap
+      - run: python lab/ml_gbm.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ml_gbm
+          path: lab/resultados/ml_gbm.json

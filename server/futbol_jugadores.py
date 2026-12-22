@@ -248,10 +248,12 @@ def match(league, eid, home_id, away_id, start_ts):
             pr = project_player(pid, oid, side == "home", start_ts, starter=st)
             if pr: players.append(dict(name=name, **pr))
         players = sorted(players, key=lambda p: -(p["minutos_proyectados"] or 0))[: (11 if lu is not None else 16)]
-        tot = {c: round(sum(p["stats"].get(c, {}).get("mu", 0) * (1 if lu is not None else min(1.0, p["minutos_proyectados"] / 90)) for p in players), 2)
-               for c in ("shots", "sot", "fc", "fs")} if players else {}
+        # total del equipo: media exponencial de sus propios partidos (vida media 8). El exp. 24 mostró que es mejor que sumar
+        # jugadores (la suma subestima ~20 %); se muestra la media del equipo y no la suma.
+        prev = _rows("SELECT SUM(shots), SUM(sot), SUM(fc), SUM(fs) FROM fut_jp WHERE team_id=? AND start_ts<? GROUP BY eid ORDER BY MAX(start_ts)", (str(tid), start_ts))
+        tot = {c: round(ewm([p[i] or 0 for p in prev], 8), 2) for i, c in enumerate(("shots", "sot", "fc", "fs"))} if len(prev) >= 3 else {}
         out["equipos"][side] = dict(team_id=str(tid), alineacion_confirmada=lu is not None, jugadores=players,
-                                    totales=dict(tot, nota="Suma de jugadores: experimental, no validada como total de equipo"))
+                                    totales=dict(tot, partidos=len(prev), nota="Media exponencial del equipo (exp. 24: mejor que sumar jugadores). Sin precio para validar contra el mercado"))
     out["datos"] = FD.cobertura()
     return out
 
@@ -274,6 +276,19 @@ def log(league, eid, start_ts, pid, name, key, line, pr, price_over=None, price_
                    None, price_over, price_under, book, int(start_ts), now))
         c.commit()
     return True
+
+
+def log_price(league, eid, pid, key, line, over, under, book="DraftKings", now=None, start_ts=None):
+    """Agrega al registro el precio de la casa del MISMO momento (antes del inicio, una sola vez): permite medir contra el mercado."""
+    now = int(now or time.time())
+    if start_ts is not None and now >= int(start_ts): return 0
+    if over is None: return 0
+    with history._lock:
+        c = FD._c(); _log_table(c)
+        cur = c.execute("UPDATE fj_preds SET price_over=?, price_under=?, book=? WHERE league=? AND eid=? AND pid=? AND stat=? AND line=? AND price_over IS NULL AND y IS NULL",
+                        (int(over), (int(under) if under is not None else None), book, league, str(eid), str(pid), PROP_KEY.get(key, key), line))
+        c.commit()
+        return cur.rowcount or 0
 
 
 def grade():

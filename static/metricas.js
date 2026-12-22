@@ -17,9 +17,17 @@ function mtCalib(c){ if(!c||!c.length) return '<p class="gx-hint">Aún no hay su
     <text x="${W/2}" y="${H-2}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".7">probabilidad estimada</text>
     <text x="10" y="${H/2}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".7" transform="rotate(-90 10 ${H/2})">real</text></svg>
     <div style="overflow-x:auto"><table class="gx-tbl"><thead><tr><th>Rango</th><th>n</th><th>Estimada</th><th>Real</th></tr></thead><tbody>${c.map(b=>`<tr><td>${b.rango}%</td><td class="m">${b.n}</td><td class="m">${b.pred}%</td><td class="m">${b.real}%</td></tr>`).join('')}</tbody></table></div>`; }
+function mtEval(e){ if(!e||!e.modelos) return '';
+  const rows=Object.entries(e.modelos).map(([k,m])=>{ const c=m.comparaciones||{}; const cell=n=>{ const x=c[n]; if(!x) return '—'; if(x.nota) return `<small class="m">${esc(x.nota)}</small>`;
+      return `<b class="m ${x.supera?'pos':x.ic95&&x.ic95[0]>0?'neg':''}">${mtSg(x.mejora_pct,'%')}</b><br><small class="m">n=${x.n}${x.bh_pasa?' · BH':''}</small>`; };
+    return `<tr><td>${esc(k)}<br><small class="m">${esc(m.veredicto||'')}</small></td><td class="m">${m.n}</td><td>${cell('Promedio histórico')}</td><td>${cell('Pinnacle al predecir')}</td><td>${cell('Pinnacle al cierre')}</td><td>${cell('Modelo base')}</td><td class="m">${m.siguiente_revision??'—'}</td></tr>`; }).join('');
+  const rv=(e.revisiones||[]).slice(0,10).map(r=>`<li>${esc(new Date(r.ts*1000).toISOString().slice(0,10))} · <b>${esc(r.modelo)}</b> llegó a ${r.umbral} (n=${r.n}): ${esc(r.veredicto)}</li>`).join('');
+  return `<section class="gx-card gx-rs"><h4>Evaluación automática (cada actualización)</h4><div style="overflow-x:auto"><table class="gx-tbl"><thead><tr><th>Modelo · versión</th><th>n</th><th>vs promedio</th><th>vs Pinnacle al predecir</th><th>vs Pinnacle al cierre</th><th>vs modelo base</th><th>Próxima revisión</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="gx-hint">Mejora del Brier (positivo = el modelo es mejor). ${esc(e.criterio||'')}</p>${rv?`<h4 style="margin-top:10px">Revisiones automáticas</h4><ul class="gx-hint">${rv}</ul>`:''}</section>`; }
 async function viewMetricas(){
   loading('Cargando métricas…');
   let d; try{ d=await api('/api/metricas'); }catch(e){ $app.innerHTML=`<h1>📒 Récord</h1>${rdTabs('metricas')}<div class="card mut">Sin métricas todavía.</div>`; return; }
+  let ev=null; try{ ev=await api('/api/evaluacion'); }catch(e){}
   const T=d.tipos||{}, t=d.temporal||{}, P=d.prospectivo||{}, A=d.auditoria||{};
   const tipos=Object.entries(T).map(([k,v])=>({grupo:k,...v}));
   const est=t.estabilidad;
@@ -38,6 +46,7 @@ async function viewMetricas(){
    <p class="gx-hint">${esc(d.nota_tipos||'')}${T['Comparación de precios (props)']&&T['Comparación de precios (props)'].unidades_con_tamano!=null?` Props con su tamaño de apuesta: ${mtSg(T['Comparación de precios (props)'].unidades_con_tamano,'u')}.`:''}</p>
    <section class="gx-card gx-rs"><h4>Modelos en evaluación contra Pinnacle (registros antes del partido)</h4><div style="overflow-x:auto"><table class="gx-tbl"><thead><tr><th>Modelo</th><th>n</th><th>Brier modelo</th><th>Brier Pinnacle</th><th>Log-loss modelo</th><th>Log-loss Pinnacle</th><th></th></tr></thead><tbody>${pros}</tbody></table></div>
      <p class="gx-hint">Menor es mejor. 150 calificados es un punto de revisión, no una prueba de significancia. Los modelos congelados no se modifican mientras se evalúan.</p></section>
+   ${mtEval(ev)}
    <section class="gx-card gx-rs"><h4>Calibración (picks oficiales)</h4>${mtCalib((d.calibracion||{}).oficial)}<p class="gx-hint">Si los puntos quedan sobre la diagonal, la probabilidad estimada coincide con lo que pasó.</p></section>
    <section class="gx-card gx-rs"><h4>Estabilidad en el tiempo</h4>${roll}
      ${est?`<div class="gx-rt"><div><small>1.ª mitad (n=${est.primera_mitad.n})</small><b class="m">${mtSg(est.primera_mitad.roi,'%')}</b><em>CLV ${mtSg(est.primera_mitad.clv,' pp')}</em></div><div><small>2.ª mitad (n=${est.segunda_mitad.n})</small><b class="m">${mtSg(est.segunda_mitad.roi,'%')}</b><em>CLV ${mtSg(est.segunda_mitad.clv,' pp')}</em></div></div>`:'<p class="gx-hint">Se necesitan 40 picks calificados.</p>'}</section>
@@ -46,6 +55,8 @@ async function viewMetricas(){
    ${mtTable(d.desglose&&d.desglose.rango_momio,'grupo','Por rango de momio')}
    ${mtTable(d.desglose&&d.desglose.rango_probabilidad,'grupo','Por rango de probabilidad estimada')}
    ${mtTable(d.desglose&&d.desglose.base,'grupo','Por base (modelo / mercado)')}
+   ${mtTable(d.desglose_extra&&d.desglose_extra.mercado,'grupo','Mercados extra por mercado (doble oportunidad, DNB, ambos anotan…)')}
+   ${mtTable(d.desglose_extra&&d.desglose_extra.periodo,'grupo','Mercados extra por periodo (mitades y cuartos)')}
    <section class="gx-card gx-rs"><h4>Auditoría de fórmulas</h4><div style="overflow-x:auto"><table class="gx-tbl"><thead><tr><th></th><th>Revisados</th><th>Diferencias</th><th>Fórmula</th></tr></thead><tbody>${au}</tbody></table></div>
      <p class="gx-hint">Se recalcula todo desde la cuota y el marcador guardados y se compara con lo registrado.</p></section>`;
 }
