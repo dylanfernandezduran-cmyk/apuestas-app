@@ -38,6 +38,10 @@ async def main_():
         from server import futbol_datos, futbol_jugadores
         print("fútbol (historial):", futbol_datos.ingest(max_new=400, budget_s=150))
         print("fútbol (calificar modelos de jugador):", futbol_jugadores.grade())
+        try:
+            from server import experimentos as _EXP
+            print("fútbol (calificar fj-bayes-v1):", _EXP.grade_fj_bayes())
+        except Exception as e: print("fj-bayes-v1:", type(e).__name__)
     except Exception as e:
         print("fútbol (historial) falló:", e)
     try:   # nflverse una vez al día (estadística semanal + jugada por jugada) para los modelos experimentales de NFL

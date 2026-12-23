@@ -55,7 +55,8 @@ def test_evaluation_reviews_once_per_threshold(tmp_path, monkeypatch):
     db = _db(tmp_path, monkeypatch); EX._c()
     c = sqlite3.connect(db)
     rows = [("Prueba", "v1", "nfl", str(i), "1", "x", "rush_att", 10.5, 0.6 if i % 2 else 0.4, 1, 0.5, -110, -110, 0.5, 1, i, 1, i % 2, 1, None) for i in range(160)]
-    c.executemany("INSERT INTO exp_preds VALUES(" + ",".join("?" * 20) + ")", rows); c.commit()
+    cols = "model,version,league,eid,pid,name,key,line,p,mu,p_ref,price_over,price_under,p_close,start_ts,created_at,result,y,graded_at,note"
+    c.executemany(f"INSERT INTO exp_preds({cols}) VALUES(" + ",".join("?" * 20) + ")", rows); c.commit()
     monkeypatch.setenv("ALMACEN_REVISIONES", str(tmp_path / "rev.json"))
     r = EV.run(now=100)
     m = r["modelos"]["Prueba · v1"]
@@ -74,3 +75,29 @@ def test_nba_minutes_history_only_changes_and_before_start(tmp_path, monkeypatch
     assert MN.track("nba", "1", "Jazz", 2000, [dict(p[0], proj=20)], now=1200)
     assert not MN.track("nba", "1", "Jazz", 2000, p, now=2500)                 # ya empezó
     assert MN.last_before_start("nba", "1", "Jazz")[0]["proj"] == 20
+
+
+def test_fj_bayes_v1_registro_antes_del_partido_y_calificacion(tmp_path, monkeypatch):
+    """T107: fj-bayes-v1 (exp. 27) se registra aparte, antes del inicio, con el modelo actual como base, y se califica con fut_jp."""
+    from server import futbol_datos as FD
+    db = _db(tmp_path, monkeypatch); FD._c()
+    c = sqlite3.connect(db)
+    J = [("eng.1", f"e{i}", "", 1000 + i, "home", "A", "B", "1", "2", "9", "Ana", "CF-L", 1, 90, 3, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0) for i in range(5)]
+    c.executemany("INSERT INTO fut_jp VALUES(" + ",".join("?" * 25) + ")", J); c.commit()
+    pr = EX.fj_bayes_predict(sqlite3.connect(db), "9", 2000)
+    a, b = EX.FJB_HYPER["F"]
+    assert pr["pos"] == "F" and abs(pr["mu"] - (a + 15) / (b + 5) * 1.0) < 1e-3 and pr["r"] == a + 15
+    assert EX.fj_bayes_predict(sqlite3.connect(db), "9", 1002) is None            # < 3 apariciones previas
+    m = dict(equipos=dict(home=dict(jugadores=[dict(pid="9", name="Ana", alineacion=None, stats=dict(shots=dict(mu=2.5, r=None)))]), away=dict(jugadores=[])))
+    assert EX.log_fj_bayes("eng.1", "nuevo", 5000, m, now=4000) == 3
+    assert EX.log_fj_bayes("eng.1", "nuevo", 5000, m, now=4500) == 0               # una sola vez
+    assert EX.log_fj_bayes("eng.1", "otro", 5000, m, now=5001) == 0                # nunca después del inicio
+    c.execute("INSERT INTO fut_jp VALUES(" + ",".join("?" * 25) + ")", ("eng.1", "nuevo", "", 5000, "home", "A", "B", "1", "2", "9", "Ana", "CF-L", 1, 90, 2, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0))
+    c.execute("INSERT INTO fut_partido(league, eid) VALUES('eng.1','nuevo')"); c.commit()
+    assert EX.grade_fj_bayes(now=5000 + 4 * 3600) == 3
+    got = dict(sqlite3.connect(db).execute("SELECT line, y FROM exp_preds WHERE version='fj-bayes-v1'").fetchall())
+    assert got == {0.5: 1, 1.5: 1, 2.5: 0}
+    base = sqlite3.connect(db).execute("SELECT p_base FROM exp_preds WHERE line=0.5").fetchone()[0]
+    assert abs(base - (1 - __import__("math").exp(-2.5))) < 1e-3
+    rows = EV.fuentes(sqlite3.connect(db))["Remates jugador fútbol (Bayes) · fj-bayes-v1"]
+    assert len(rows) == 3 and all(r["base"] is not None and r["pin"] is None for r in rows)
