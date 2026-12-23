@@ -1,5 +1,17 @@
 # Progreso de NRNM — archivo para retomar sin repetir trabajo
 
+## NRNM Intelligence, 23-dic-2026 (noche)
+Reconstrucción de la IA en cuatro PR. Diseño y límites en `docs/ia_auditoria.md`; comparación con la versión anterior en `docs/ia_evaluacion.md`.
+
+| PR | Contenido | Estado |
+|---|---|---|
+| #100 | Motor propio, 32 herramientas de sólo lectura, 6 modos, banco de 141 preguntas | Integrado |
+| #101 | Interfaz nueva, historial, gráficas, botones de análisis según la pantalla; se retiró `static/chat.js` | Integrado y verificado en el sitio |
+| #102 | Puente a modelos (`worker/`), agente con verificación, lectura de capturas | Integrado |
+| 4/4 | 80 preguntas apartadas, comparación con el chat anterior, mejor comprensión y seguimiento, documentación | Esta ronda |
+
+**Pendiente del dueño:** activar el puente con su cuenta gratuita de Cloudflare (5 minutos, pasos en `worker/README.md`) y poner su dirección pública en `static/ia/config.json`. Después: probar con el modelo real, medir neuronas reales por pregunta y correr las apartadas con el modelo.
+
 ## Auditoría y rediseño, 23-dic-2026 (tarde)
 - **Correcciones de la auditoría (#97).** Sólo cuentan precios vistos en las últimas 2 h (tabla `seen`); un precio 5 % arriba de la segunda mejor casa queda «por confirmar» y no es valor. Partidos a más de 48 h abren una ficha. Un solo catálogo de casas (`BOOK_NAMES` en `server/market.py`: an71 = BetRivers, an2988 = Fanatics). STEAM exige que Pinnacle se haya movido. The Odds API sin créditos se muestra como «sin cupo».
 - **Diseño negro + liquid glass.** `ds.css` §16–17: fondo #000, cuadros de vidrio pintado (sin `backdrop-filter`, para no frenar listas largas) y vidrio real en lo que flota (barra, encabezado, pestañas, chat, ticket). La refracción de la barra sólo existe en Chromium (`lens()` en `ui.js`); Safari usa desenfoque. No se probó en un iPhone físico.

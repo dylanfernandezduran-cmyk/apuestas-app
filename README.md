@@ -143,5 +143,6 @@ El workflow `deploy/github-pages.yml` (cópialo a `.github/workflows/pages.yml`;
 Activación (una vez): Settings → Pages → Source = **GitHub Actions**, y Settings → Variables → `NRNM_PAGES=1`. URL: https://dylanfernandezduran-cmyk.github.io/apuestas-app/
 No disponible en la versión en línea: búsqueda, detalle de un prop (tendencias), gráfica de historial de líneas, «Calificar ahora», filtros del récord y el LLM del chat (responde el motor local).
 
-## Chat IA
-Botón «IA». Sin llave responde un motor local con los datos de la app. LLM opcional (sólo servidor, nunca en el repo): `GROQ_API_KEY` (Groq, gratis) o `NRNM_LLM_API_KEY` + `NRNM_LLM_BASE_URL` + `NRNM_LLM_MODEL` (cualquier API compatible con OpenAI).
+## NRNM Intelligence
+Botón «IA» y botones de análisis en cada pantalla. Contesta un motor propio (`static/ia/`) con los datos publicados: siempre funciona, sin claves. Un modelo de lenguaje gratuito es opcional y va por un Worker de Cloudflare: ver `worker/README.md`.
+Diseño: `docs/ia_auditoria.md`. Evaluación: `docs/ia_evaluacion.md` (`python tests/ia/comparar.py`).

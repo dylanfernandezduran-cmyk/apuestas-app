@@ -34,3 +34,9 @@ La base SQLite vive comprimida (`history.db.gz`) en la rama `estado`. El usuario
 - Experimentos prospectivos: `server/experimentos.py`, tablas `cc_preds`, `pm_preds`, `fj_preds`, `exp_preds`, `sim_preds`. Evaluación automática en `server/evaluacion.py`.
 - Monte Carlo: `server/montecarlo.py`. Escáner: `server/escaner.py`. Métricas: `server/metricas.py`.
 - Avance y pendientes: `docs/PROGRESO.md` y `docs/registro_tareas.json`.
+
+## NRNM Intelligence (`static/ia/`, `worker/`)
+- El motor propio contesta siempre; el modelo sólo razona sobre sus datos. Toda cifra debe salir de una herramienta o de `calc.js`: no relajes la verificación de `llm.js` para que pase una respuesta.
+- Las herramientas son de sólo lectura. Si cambias sus argumentos, corre `node tests/ia/esquemas.cjs` para actualizar `worker/src/herramientas.js`.
+- Al cambiar un archivo de `static/ia/`, sube `V` en `ui.js`, `ui.js?v=` en `index.html` y todas las versiones `ia/` de `sw.js`.
+- Antes de dar por buena una mejora: `python tests/ia/comparar.py`. No reescribas las preguntas apartadas (`tests/ia/apartadas.py`) para que pasen; si hacen falta más, escribe un grupo nuevo antes de probarlo.
