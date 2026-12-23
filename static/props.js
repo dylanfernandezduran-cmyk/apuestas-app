@@ -137,6 +137,7 @@ function pDraw(){
     <section class="ds pp-main"><h3 class="dh"><span class="ttl2">${esc(d.label)}</span><span class="dr">${L.ref?tag2('REFERENCIA','mod'):L.value==null?tag2('SIN LÍNEA'):tag2('DRAFTKINGS','mod')}</span></h3><div class="db">${lcard}${chart}
       <div class="pp-leg"><span><i style="background:${PGR}"></i>Cumplió</span><span><i style="background:${DC.pk}"></i>Falló</span>${PDET.mode==='hist'?'<span><i class="pp-lt"></i>Línea del juego</span>':'<span><i class="pp-ld2"></i>Línea</span>'}</div></div></section>
     ${pLectura(d)}
+    ${d.sim?pSim(d.sim):''}
     <section class="ds"><h3 class="dh"><span class="ttl2">Juegos recientes</span></h3><div class="db"><div class="pp-gh"><span>Juego</span><span>Real</span><span>Línea</span><span></span></div>${rowsL||'<div class="pp-ld">Sin juegos.</div>'}${hasHist?'':'<div class="pp-note">La línea mostrada por juego es la de hoy: las líneas históricas de DraftKings no están disponibles para este prop.</div>'}</div></section>
     <div class="fine ctr">Datos de DraftKings vía ESPN y bitácora real del jugador. Estimaciones informativas, no recomendaciones de apuesta.</div>`;
 }
@@ -163,4 +164,17 @@ function pLectura(d){
     ${mi?`<div class="pp-note">Minutos: ${mi.l5} (últimos 5) vs ${mi.l20} (últimos 20)${Math.abs(mi.diff)>=3?` · <b>${mi.diff>0?'al alza':'a la baja'}</b>`:''}</div>`:''}
     ${mo&&mo.p_over!=null?`<div class="pp-note">Modelo: proyección ${mo.mu!=null?pNum(Math.round(mo.mu*10)/10):'—'} · ${Math.round(mo.p_over*100)}% Más${mk?` · DraftKings sin margen ${Math.round(mk.p_over*100)}%`:''}</div>`:''}
     <ul class="pz-rp-l">${(L.text||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></section>`;
+}
+
+/* T121/T122 · simulación conjunta del jugador (experimental): marginales del modelo + correlación real entre sus estadísticas */
+function pSim(sm){
+  const row=st=>`<div class="pp-sr"><div class="pp-sn"><b>${esc(st.nombre)}</b><small>media ${pNum(st.media)} · 80% entre ${pNum(st.p10)} y ${pNum(st.p90)}</small></div>
+    <div class="pp-sl2">${st.lineas.map(l=>`<span><small>+${pNum(l.linea)}</small><b class="mono">${l.mas}%</b></span>`).join('')}</div></div>`;
+  const base=sm.stats.filter(s=>!s.combo), comb=sm.stats.filter(s=>s.combo);
+  const el=sm.esta_linea?`<div class="pp-note"><b>Esta línea (${pNum(sm.esta_linea.linea)}):</b> ${sm.esta_linea.mas}% de pasarla en la simulación conjunta.</div>`:'';
+  const dd=sm.doble_doble!=null?`<div class="pp-note">Doble-doble ${sm.doble_doble}% · triple-doble ${sm.triple_doble}%</div>`:'';
+  const cr=(sm.correlaciones||[]).length?`<div class="pp-note">Se mueven juntas: ${sm.correlaciones.map(c=>`${esc(c.a)}–${esc(c.b)} ${c.r>0?'+':''}${c.r}`).join(' · ')}</div>`:'';
+  return `<section class="ds"><h3 class="dh"><span class="ttl2">Simulación del jugador</span><span class="dr">${tag2('EXPERIMENTAL','mod')}</span></h3><div class="db">
+    ${el}${base.map(row).join('')}${comb.length?`<div class="pp-cap" style="margin-top:10px">Combinadas (con correlación)</div>${comb.map(row).join('')}`:''}${dd}${cr}
+    <div class="pp-note">${sm.simulaciones.toLocaleString('es-MX')} simulaciones con sus últimos ${sm.juegos} juegos. ${esc(sm.aviso)}</div></div></section>`;
 }

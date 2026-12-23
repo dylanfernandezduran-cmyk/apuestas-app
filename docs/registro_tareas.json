@@ -1323,23 +1323,23 @@
   "id": "T121",
   "sec": 7,
   "tarea": "Simulación de puntos, rebotes y asistencias",
-  "estado": "🟡",
-  "pct": 30,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Llevar a la app",
-  "excepcion": "ejecutable"
+  "estado": "🧪",
+  "pct": 80,
+  "pr": "#87",
+  "evidencia": "Simulación conjunta por jugador (cópula gaussiana: marginales de playermodel + correlación de rangos de sus juegos) en la pantalla de cada prop: líneas, combos, doble-doble",
+  "falta": "Validación prospectiva contra el mercado",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T122",
   "sec": 7,
   "tarea": "Simulación de yardas, recepciones y TD",
-  "estado": "🟡",
-  "pct": 50,
-  "pr": "#77",
-  "evidencia": "Distribuciones por jugador (acarreos, más larga) desde nflverse en la app",
-  "falta": "Yardas por jugador conjuntas (ejecutable)",
-  "excepcion": "ejecutable"
+  "estado": "🧪",
+  "pct": 80,
+  "pr": "#87",
+  "evidencia": "Simulación conjunta por jugador (cópula gaussiana: marginales de playermodel + correlación de rangos de sus juegos) en la pantalla de cada prop: líneas, combos, doble-doble",
+  "falta": "Validación prospectiva contra el mercado",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T123",
