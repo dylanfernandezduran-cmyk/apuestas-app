@@ -9,13 +9,17 @@ marcadores da 37 % y 20 %). En su lugar:
     (una pata implica la otra).
   · NBA / NFL: total y margen del partido ~ normal bivariada centrada en el cierre de Pinnacle con desviaciones y
     correlación MEDIDAS (lab/montecarlo_params.py) → conjunta por simulación de ganador, hándicap, total y puntos por equipo.
-  · Props de jugadores con mercados de equipo o con otros jugadores: la dependencia (ritmo, minutos, oportunidades) NO se ha
-    medido con datos propios → no se calcula (se dice por qué) en vez de inventar una correlación.
+  · Fútbol, UN jugador (anota / remata 2+) con su equipo: experimental. Usa los lifts medidos en el experimento 26, llevados como
+    razón de momios (experimento 28: multiplicar por el lift pasa de 100 % con equipos muy favoritos; la razón de momios no).
+    Sólo se calculan las combinaciones medidas; el resto se dice «no medido» en vez de inventar una correlación.
+  · Props de NBA/NFL, o dos jugadores a la vez: la dependencia (ritmo, minutos, oportunidades) NO se ha medido → no se calcula.
 Sin precios SGP verificables de las casas no se declara valor esperado: sólo la probabilidad conjunta y su cuota justa.
 """
 from __future__ import annotations
 
+import json
 import math
+import os
 
 import numpy as np
 
@@ -55,6 +59,37 @@ def soccer_joint(legs, lh, la, rho=-0.05):
     for m in masks: allm &= m
     marg = [float(M[m].sum()) for m in masks]
     return _result(float(M[allm].sum()), marg, "matriz de marcadores (exacta)")
+
+
+# ------------------------------------------------------------------ jugador de fútbol + su equipo (experimentos 26 y 28)
+_LAB = os.path.join(os.path.dirname(os.path.dirname(__file__)), "lab", "resultados")
+_E26 = {"rem": "jugador remata 2+", "gol": "jugador anota", "T2": "equipo anota 2+", "W": "equipo gana", "G3": "partido 3+ goles"}
+_DEP = None
+
+
+def player_dep():
+    """{'gol|W': dict(o=razón de momios, ok=pasó el criterio)}. Lift de cada par: exp. 26; frecuencias base y conjuntos de 2-3 patas: exp. 28."""
+    global _DEP
+    if _DEP is None:
+        try:
+            e26 = json.load(open(os.path.join(_LAB, "jugador_equipo.json"), encoding="utf-8"))["pares"]
+            e28 = json.load(open(os.path.join(_LAB, "sgp_jugador.json"), encoding="utf-8"))["pares"]
+        except Exception:
+            return {}
+        _DEP = {}
+        for k, v in e28.items():
+            a, b = k.split("|"); one = e26.get(f"{_E26[a]} + {_E26.get(b)}")
+            lift, ok = (one["lift_entrena"], one["acepta"]) if one else (v["lift"], v["acepta"])
+            pa, pb = v["p_a"], v["p_b"]; ab = pa * pb * lift
+            _DEP[k] = dict(o=round(ab * (1 - pa - pb + ab) / ((pa - ab) * (pb - ab)), 3), ok=bool(ok))
+    return _DEP
+
+
+def joint_or(pa, pb, o):
+    """P(A y B) con marginales pa y pb y razón de momios o: nunca sale de los límites posibles."""
+    if abs(o - 1) < 1e-9: return pa * pb
+    s = 1 + (pa + pb) * (o - 1)
+    return (s - math.sqrt(s * s - 4 * o * (o - 1) * pa * pb)) / (2 * (o - 1))
 
 
 def us_joint(legs, P, tot, mu_m, n=200000, seed=7):
