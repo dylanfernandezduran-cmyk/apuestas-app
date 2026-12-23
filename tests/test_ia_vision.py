@@ -8,7 +8,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="node no está instalado")
 PRE = """const {crear}=require('./tests/ia/arnes.cjs'), {IA,cx}=crear(null), V=IA.vision; (async()=>{ const ind=await IA.indice(cx), eqs=IA.equiposDe(ind); ind.ahora=cx.datos.ahora();
 const lee=t=>V.sospechas(V.ubicar(V.analizar(t.trim().split('\\n').map(l=>l.trim().split(/\\s+/).map(w=>({t:w,c:90}))),eqs),ind,{})), corta=L=>L.map(f=>[f.mercado,f.lado,f.linea,f.momio,!!f.dudoso]);
-const compara=(filas,otros,x)=>IA.contestar('¿vale la pena?',Object.assign({captura:{casa:'Casa de prueba',filas:filas||[],otros:otros||[]},modo:'profundo',ctx:{},cx,hist:[],pref:{modelo:false}},x||{})); const r=await (async()=>{ %s })(); process.stdout.write(JSON.stringify(r)); process.exit(0); })().catch(e=>{ console.error(e); process.exit(1); });"""
+const compara=(filas,otros,x)=>IA.contestar('¿vale la pena?',Object.assign({captura:{casa:'Casa de prueba',filas:filas||[],otros:otros||[]},modo:'profundo',ctx:{},cx,hist:[],pref:{modelo:false}},x||{})); const r=await (async()=>{ %s })(); process.stdout.write(JSON.stringify(r),()=>process.exit(0)); })().catch(e=>{ console.error(e); process.exit(1); });"""
 LIMPIA = "Detroit Pistons +2.5 -102 +123 O 219.5 -110\\nAtlanta Hawks -2.5 -118 -139 U 219.5 -110"
 
 
