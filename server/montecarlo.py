@@ -120,7 +120,44 @@ def soccer(d):
     out["congelar"] = [("btts", None, "si", btts), ("cs_home", None, "si", float(M[J == 0].sum())), ("cs_away", None, "si", float(M[I == 0].sum())),
                        ("h2_total", 1.5, "over", float(H2[I + J > 1.5].sum())), ("h2_total", 0.5, "over", float(H2[I + J > 0.5].sum())), ("tt_home", 1.5, "over", float(M[I > 1.5].sum())), ("tt_away", 1.5, "over", float(M[J > 1.5].sum())),
                        ("tt_home", 0.5, "over", float(M[I > 0.5].sum())), ("tt_away", 0.5, "over", float(M[J > 0.5].sum()))]
+    cc = corners_cards(d)
+    if cc: out["corners_tarjetas"] = cc
     return out
+
+
+def corners_cards(d):
+    """Córners y tarjetas del partido con el MISMO modelo de esquinas.py (binomial negativa por equipo, sin cambios) sobre el
+    historial guardado en cc_games: totales, por equipo y hándicap de córners. Sólo lectura: no registra nada.
+    None si no hay muestra suficiente o equipos de ligas distintas (la misma regla del módulo)."""
+    try:
+        from . import esquinas as CC, data
+        g = d.get("game") or {}
+        h, a = g.get("home") or {}, g.get("away") or {}
+        st = data.parse_dt(g.get("date"))
+        if not (h.get("id") and a.get("id") and st): return None
+        sts = int(st.timestamp())
+        hh, ha = CC.stored_history(h["id"], sts), CC.stored_history(a["id"], sts)
+        mh, ma = CC.main_comp(hh), CC.main_comp(ha)
+        if mh and ma and mh != ma and not str(g.get("league", "")).startswith("uefa."): return None
+        mdl = CC.model_game(hh, ha, CC.league_base(sts))
+        if not mdl: return None
+    except Exception:
+        return None
+    def block(kind, lines, tlines):
+        m = mdl[kind]; pt, ph, pa = m["pmf_total"], m["pmf_home"], m["pmf_away"]
+        o = dict(media_local=m["mu_home"], media_visitante=m["mu_away"],
+                 total={f"más {L}": round(CC.p_over(pt, L) * 100, 1) for L in lines},
+                 local={f"más {L}": round(CC.p_over(ph, L) * 100, 1) for L in tlines},
+                 visitante={f"más {L}": round(CC.p_over(pa, L) * 100, 1) for L in tlines})
+        if kind == "corners":    # hándicap: diferencia local − visitante con las dos distribuciones (independientes)
+            P = np.outer(ph, pa); K = np.arange(len(ph))[:, None] - np.arange(len(pa))[None, :]
+            o["handicap"] = [dict(linea=hc, local=round(float(P[K + hc > 0].sum()) * 100, 1), visitante=round(float(P[K + hc < 0].sum()) * 100, 1))
+                             for hc in (-2.5, -1.5, -0.5, 0.5, 1.5)]
+        return o
+    return dict(corners=block("corners", (7.5, 8.5, 9.5, 10.5, 11.5), (3.5, 4.5, 5.5)),
+                tarjetas=block("cards", (2.5, 3.5, 4.5, 5.5), (0.5, 1.5, 2.5)),
+                muestra=dict(local=len(hh), visitante=len(ha)),
+                nota="Modelo propio de córners y tarjetas (cc-v1, en seguimiento contra Pinnacle; aún sin validar). Tarjetas: amarilla = 1, roja = 2.")
 
 
 def half_share(min_n=200, default=0.45):

@@ -1,0 +1,35 @@
+# NRNM — «No Risk No Money» · instrucciones para Claude Code
+
+App de picks deportivos. Backend Python/FastAPI (`server/`), frontend JS sin framework (`static/`). Cada ~15 min, `.github/workflows/pages.yml` publica una versión estática en GitHub Pages.
+La base SQLite vive comprimida (`history.db.gz`) en la rama `estado`. El usuario escribe en español (hora de Ciudad de México): responde en español, corto y directo.
+
+## Reglas fijas (no negociables)
+- No inventar datos, cuotas ni resultados. Si falta un dato se muestra «—».
+- No modificar modelos congelados ni fórmulas o probabilidades validadas. Los modelos no validados se quedan en simulación (papel).
+- La probabilidad oficial de referencia es la de Pinnacle sin margen. No confundir trabajo técnico con capacidad predictiva: ningún modelo propio le ha ganado al mercado todavía.
+- No exponer llaves de API en el frontend ni en Pages. Las llaves sólo van como secretos del repo y las agrega el usuario. Nunca uses credenciales que el usuario pegue en el chat.
+- No evadir restricciones de acceso (ni Cloudflare ni APIs no documentadas de casas de apuestas). Sólo fuentes autorizadas.
+- Presupuesto $0: no contratar servicios. No depender de la computadora del usuario.
+- No borrar datos históricos sin respaldo (respaldos diarios en la release `respaldos`).
+- No habilitar apuestas automáticas.
+- No romper funciones existentes ni el funcionamiento de GitHub Actions.
+- No declarar terminada una tarea hecha a medias.
+
+## Flujo de trabajo
+- Rama desde `origin/main`. PR con `gh api repos/dylanfernandezduran-cmyk/apuestas-app/pulls` (REST; GraphQL no está disponible).
+- El usuario aprobó de forma permanente el merge de cada actualización. Cuando las pruebas de CI (`NRNM Pruebas`) pasan, haz merge con squash y verifica en el sitio publicado.
+- No le pidas permiso para cada paso: avanza por tu cuenta.
+- Pruebas: `python -m pytest -q tests/ --ignore-glob='tests/e2e*'`. Algunas pruebas necesitan httpx; en CI corren todas.
+- Cambios de frontend: sube `?v=` del archivo en `static/index.html` y en `SHELL` de `static/sw.js` (deben coincidir; hay pruebas), y sube la constante `shell-vNNN`.
+- En `ui.js` y otros JS, las rutas a imágenes deben ser relativas en el sitio estático (Pages vive bajo `/apuestas-app/`). Usa `window.NRNM_STATIC` para decidir.
+- Revisa visualmente en modo claro y oscuro, móvil (400 px) y escritorio, antes de publicar cambios de interfaz.
+
+## Diseño (ver `docs/diseno.md`)
+- Sistema de diseño: `static/ds.css` (tokens y Liquid Glass) y `static/ui.js` (tema, iconos, Inicio y Más).
+- Colores funcionales: verde = positivo, rojo = negativo, azul = información/acción, naranja = advertencia. Fuente del sistema (SF Pro).
+- Logo: `static/brand/nrnm_ojo/` (imagen que dio el usuario: emoji 👁️ sobre triángulo blanco). No cambiarlo.
+
+## Mapa rápido
+- Experimentos prospectivos: `server/experimentos.py`, tablas `cc_preds`, `pm_preds`, `fj_preds`, `exp_preds`, `sim_preds`. Evaluación automática en `server/evaluacion.py`.
+- Monte Carlo: `server/montecarlo.py`. Escáner: `server/escaner.py`. Métricas: `server/metricas.py`.
+- Avance y pendientes: `docs/PROGRESO.md` y `docs/registro_tareas.json`.

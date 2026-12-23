@@ -1254,6 +1254,7 @@ function gxSim(s){
       ${s.handicap_europeo?`<section class="gx-card gx-rs"><h4><span>🇪🇺</span>Hándicap europeo (3 vías)</h4><div class="gx-ol">${s.handicap_europeo.map(h=>`<div class="gx-or"><i></i><div><b class="m">Local ${h.linea>0?'+':''}${h.linea}</b><small>local ${h.local}% · empate ${h.empate}% · visitante ${h.visitante}%</small></div><span></span><em class="gx-ev">${am(pzFairPct(h.local))}</em></div>`).join('')}</div></section>`:''}
       ${s.porteria_cero?`<section class="gx-card gx-rs"><h4><span>🧤</span>Portería a cero</h4><div class="gx-rt"><div><small>Local sin recibir gol</small><b class="m">${s.porteria_cero.local}%</b></div><div><small>Visitante sin recibir gol</small><b class="m">${s.porteria_cero.visitante}%</b></div></div></section>`:''}
       ${s.mitades?gxHalves(s.mitades):''}
+      ${s.corners_tarjetas?gxCC(s.corners_tarjetas):''}
       ${s.chequeo&&s.chequeo.mas_2_5_pinnacle!=null?`<div class="gx-dq"><span>Chequeo: Más 2.5</span><b>${s.chequeo.mas_2_5_modelo}% simulación vs ${s.chequeo.mas_2_5_pinnacle}% Pinnacle</b></div>`:''}
       ${gxSgp(s)}
       <p class="gx-hint">Todo lo de esta pestaña sale del precio de Pinnacle: no es una predicción propia de NRNM ni evidencia de capacidad predictiva.</p></div>`;
@@ -1261,6 +1262,17 @@ function gxSim(s){
   return `<div class="gx gx-res">${head}<section class="gx-card gx-rs"><h4><span>🏀</span>Mercados derivados</h4><div class="gx-ol">
     ${s.mercados.map(m=>`<div class="gx-or"><i></i><div><b>${esc(m.nombre)}</b><small>${esc(m.linea)}</small></div><span class="m">${m.p}%</span><em class="gx-ev">${am(m.justa)}</em></div>`).join('')}</div></section>
     <div class="gx-dq"><span>Parámetros medidos</span><b>desv. total ${s.parametros.sd_total} · margen ${s.parametros.sd_margen} · n=${s.parametros.muestra}</b></div>${gxSgp(s)}</div>`;
+}
+
+// ---------- córners y tarjetas (modelo cc-v1 de esquinas.py; experimental, sin validar)
+function gxCC(c){
+  const pct=o=>Object.entries(o||{}).map(([k,v])=>`<div><small>${esc(k)}</small><b class="m">${v}%</b></div>`).join('');
+  const blk=(t,ic,b,extra)=>`<section class="gx-card gx-rs"><h4><span>${ic}</span>${t}</h4>
+    <div class="gx-rt"><div><small>Esperados</small><b class="m" style="font-size:13px">${b.media_local} – ${b.media_visitante}</b></div>${pct(b.total)}</div>
+    <div class="gx-rt"><div><small>Local</small><b class="m" style="font-size:12px">${b.media_local} esp.</b></div>${pct(b.local)}</div>
+    <div class="gx-rt"><div><small>Visitante</small><b class="m" style="font-size:12px">${b.media_visitante} esp.</b></div>${pct(b.visitante)}</div>${extra||''}</section>`;
+  const hc=c.corners.handicap?`<div class="gx-ol">${c.corners.handicap.map(h=>`<div class="gx-or"><i></i><div><b class="m">Local ${h.linea>0?'+':''}${h.linea}</b><small>visitante ${h.visitante}%</small></div><span class="m">${h.local}%</span></div>`).join('')}</div>`:'';
+  return blk('Córners','🚩',c.corners,hc)+blk('Tarjetas','🟨',c.tarjetas)+`<p class="gx-hint">${esc(c.nota)} Muestra: ${c.muestra.local} y ${c.muestra.visitante} partidos.</p>`;
 }
 
 // ---------- NRNM SGP Lab: probabilidad conjunta de patas del mismo partido (experimental; sin precio SGP real no hay EV)
