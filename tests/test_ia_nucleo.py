@@ -80,3 +80,19 @@ def test_dato_viejo_se_avisa():
 def test_no_atribuye_a_otro_jugador():
     r = js("""const o=[]; for(const q of ['Puntos de LeBron James','puntos de Michael White','James Harden puntos']){ const R=await IA.responder(q,{cx,ctx:{},modo:'rapido'}); o.push((R.ctx.jugador||{}).nombre||null); } return o""")
     assert r == [None, None, "James Harden"]
+
+
+def test_linea_pedida_sale_de_la_simulacion_y_no_de_la_del_mercado():
+    r = js("""const o={}; for(const q of ['que te parece Hawks +2.5','Hawks -7.5','Pistons +7.5','over 225.5 en Pistons Hawks','menos de 225.5 en Pistons Hawks']){ const R=await IA.responder(q,{cx,ctx:{},modo:'rapido'}); o[q]=[R.intent,R.partes[0].x,parseFloat(R.resultados[0].datos.linea_pedida[0].gana)]; } return o""")
+    assert all(v[0] == "linea" for v in r.values()) and "Hawks +2.5" in r["que te parece Hawks +2.5"][1]
+    assert r["que te parece Hawks +2.5"][2] > r["Hawks -7.5"][2] + 15
+    assert r["Hawks -7.5"][2] + r["Pistons +7.5"][2] == pytest.approx(100, abs=2)      # lados opuestos de la misma línea (±error de simulación)
+    assert r["over 225.5 en Pistons Hawks"][2] + r["menos de 225.5 en Pistons Hawks"][2] == pytest.approx(100, abs=2)
+
+
+def test_entidad_antes_que_la_lista_general_y_lesionados():
+    r = js("""const o=[]; for(const q of ['¿Cuál es el mejor pick en el juego de Celtics?','¿Juega Cade Cunningham?','arma un parlay de nba','¿Cómo viene Fulano Pérez en puntos?']){ const R=await IA.responder(q,{cx,ctx:{},modo:'rapido'}); o.push([R.pasos.map(p=>p.n),R.resultados.map(x=>x.args&&x.args.eid),IA.textoPlano(R)]); } return o""")
+    assert r[0][0][0] == "picks" and r[0][1][0] and "Celtics" in r[0][2]
+    assert r[1][0] == ["lesiones"] and "Cade Cunningham" in r[1][2]
+    assert r[2][0] == [] and "No armo parlays" in r[2][2]
+    assert r[3][0] == [] and "No encuentro" in r[3][2]

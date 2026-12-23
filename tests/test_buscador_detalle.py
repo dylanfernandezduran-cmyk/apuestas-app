@@ -60,7 +60,7 @@ def test_fuente_ui_buscador_y_detalle_limpio():
     # desde la barra de temas (#65): el resumen es predicción + por qué + análisis, y el récord va en la pestaña Picks
     assert "const resumen=[dPred(d), dWhy(d), dAnalisis(d)]" in ds_ and "picks:rec+picks" in ds_ and all(x in ds_ for x in ("Picks","Mercado","Simulación","Estadísticas","Lesiones y alineaciones","Contexto y clima","Props")) and "p.corners" in dj
     v = lambda f, n: re.search(rf"{n}\?v=(\d+)", SRC[f]).group(1)
-    assert [v("index.html", n) for n in ("style.css", "detalle.js", "app.js", "extras.js", "props.js", "chat.js", "recdia.js", "ticket.js", "lineas.js", "nrnm-core.js")] == [v("sw.js", n) for n in ("style.css", "detalle.js", "app.js", "extras.js", "props.js", "chat.js", "recdia.js", "ticket.js", "lineas.js", "nrnm-core.js")] and re.search(r"shell-v\d+", SRC["sw.js"])
+    assert [v("index.html", n) for n in ("style.css", "detalle.js", "app.js", "extras.js", "props.js", "ia/ui.js", "recdia.js", "ticket.js", "lineas.js", "nrnm-core.js")] == [v("sw.js", n) for n in ("style.css", "detalle.js", "app.js", "extras.js", "props.js", "ia/ui.js", "recdia.js", "ticket.js", "lineas.js", "nrnm-core.js")] and re.search(r"shell-v\d+", SRC["sw.js"])
     assert SRC["index.html"].index("detalle.js") < SRC["index.html"].index("/app.js")                                   # detalle.js define los globales antes de app.js
 
 def _py_playwright():

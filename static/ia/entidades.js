@@ -8,8 +8,11 @@ function lev(a,b,max){ if(Math.abs(a.length-b.length)>(max||9)) return 99; let p
 
 const LIGAS=[ // [clave, deporte, nombre, patrón]
   ['nba','nba','NBA',/\bnba\b|baloncesto|basquet/],['nfl','nfl','NFL',/\bnfl\b|futbol americano|americano/],['nhl','nhl','NHL',/\bnhl\b|hockey/],['mlb','mlb','MLB',/\bmlb\b|beisbol|baseball/],
-  ['eng.1','futbol','Premier League',/premier/],['esp.1','futbol','LaLiga',/la ?liga\b(?! mx)|liga espanola/],['ita.1','futbol','Serie A',/serie a\b|calcio/],['ger.1','futbol','Bundesliga',/bundesliga/],
-  ['fra.1','futbol','Ligue 1',/ligue 1|liga francesa/],['mex.1','futbol','Liga MX',/liga mx|ligamx|liga mexicana/],['uefa.champions','futbol','Champions League',/champions/],['uefa.europa','futbol','Europa League',/europa league/],
+  ['eng.1','futbol','Premier League',/premier|liga inglesa/],['esp.1','futbol','LaLiga',/la ?liga\b(?! (mx|de|mexicana|francesa|espanola|inglesa|europa))|liga espanola/],['ita.1','futbol','Serie A',/serie a\b|calcio/],['ger.1','futbol','Bundesliga',/bundesliga/],
+  ['fra.1','futbol','Ligue 1',/ligue ?1|liga francesa/],['mex.1','futbol','Liga MX',/liga mx|ligamx|liga mexicana/],['uefa.champions','futbol','Champions League',/champions|liga de campeones/],['uefa.europa.conf','futbol','Conference League',/conference/],['uefa.europa','futbol','Europa League',/europa league|liga europa/],
+  ['concacaf.nations.league','futbol','Liga de Naciones CONCACAF',/concacaf/],['uefa.nations','futbol','Liga de Naciones UEFA',/liga de (las )?naciones|nations league|uefa nations/],['fifa.friendly','futbol','Amistosos internacionales',/amistosos?\b|friendl(y|ies)/],
+  ['usa.1','futbol','MLS',/\bmls\b/],['esp.copa_del_rey','futbol','Copa del Rey',/copa del rey/],['eng.fa','futbol','FA Cup',/\bfa cup\b/],['eng.league_cup','futbol','Carabao Cup',/carabao|efl cup/],['ita.coppa_italia','futbol','Coppa Italia',/coppa italia|copa italia/],['ger.dfb_pokal','futbol','DFB-Pokal',/pokal/],['fra.coupe_de_france','futbol','Copa de Francia',/copa de francia|coupe de france/],
+  ['uefa.','futbol','competiciones de la UEFA',/\buefa\b/],
   ['atp','tenis','ATP',/\batp\b/],['wta','tenis','WTA',/\bwta\b/]];
 const DEPORTES=[['nba',/\bnba\b|baloncesto|basquet/],['nfl',/\bnfl\b|americano/],['nhl',/\bnhl\b|hockey/],['mlb',/\bmlb\b|beisbol|baseball/],['tenis',/tenis|\batp\b|\bwta\b/],['futbol',/\bfutbol\b(?! americano)|soccer/]];
 const NOMBRE_DEP={nba:'NBA',nfl:'NFL',nhl:'NHL',mlb:'MLB',futbol:'fútbol',tenis:'tenis'};
@@ -29,7 +32,11 @@ const STATS=[ // [clave publicada, nombre, patrón, deporte|null]
 const MERCADOS=[['ml','Ganador',/\bml\b|ganador|gana(r|ra|n)?\b|moneyline|victoria/],['spread','Hándicap',/spread|handicap|hcap|\bcubr\w+/],['total','Total',/\btotal(es)?\b|over|under|mas de|menos de|altas?|bajas? de|puntos totales|cuantos (goles|puntos)/],['btts','Ambos anotan',/ambos anotan|btts/]];
 const NUM={un:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,quince:15,veinte:20};
 
-const ligaDe=q=>{ const h=LIGAS.find(l=>l[3].test(q)); return h?{clave:h[0],deporte:h[1],nombre:h[2]}:null; };
+// nombres de liga con un error de dedo (una letra de más, de menos, cambiada o dos invertidas)
+const DEDO={premier:'eng.1',laliga:'esp.1',bundesliga:'ger.1',champions:'uefa.champions',campeones:'uefa.champions',naciones:'uefa.nations',nations:'uefa.nations',amistosos:'fifa.friendly',concacaf:'concacaf.nations.league',conference:'uefa.europa.conf',beisbol:'mlb',basquetbol:'nba',hockey:'nhl'};
+const casi=(a,b)=>{ if(a===b) return true; if(a[0]!==b[0]||a.length<5) return false; if(lev(a,b,1)<=1) return true; if(a.length!==b.length) return false; let i=0; while(a[i]===b[i]) i++; return a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2); };
+const ligaDe=q=>{ let h=LIGAS.find(l=>l[0]!=='uefa.'&&l[3].test(q)); if(!h) for(const t of q.split(' ')){ const k=t.length>=5&&Object.keys(DEDO).find(d=>casi(t,d)); if(k){ h=LIGAS.find(l=>l[0]===DEDO[k]); h=h&&[...h,t]; break; } } if(!h) h=LIGAS.find(l=>l[3].test(q)); return h?{clave:h[0],deporte:h[1],nombre:h[2],dedo:h[4]||null}:null; };
+const enLiga=(liga,l)=>!liga||(liga.endsWith('.')?String(l).startsWith(liga):l===liga);
 const deporteDe=q=>{ const l=ligaDe(q); if(l) return l.deporte; const h=DEPORTES.find(d=>d[1].test(q)); return h?h[0]:null; };
 const statDe=q=>{ const h=STATS.find(s=>s[2].test(q)); return h?{clave:h[0],nombre:h[1]}:null; };
 const mercadoDe=q=>{ const h=MERCADOS.find(m=>m[2].test(q)); return h?{clave:h[0],nombre:h[1]}:null; };
@@ -62,6 +69,6 @@ function buscar(q,lista,o){ // devuelve coincidencias [{x, s}] de mejor a peor. 
   if(!hit.size&&o.aprox!==false) for(const w of pal) for(const x of lista) for(const k of x.claves){ if(k.length<5||k.includes(' ')) continue; const d=lev(w,k,2), m=w.length>=9?2:1; if(d&&d<=m&&w[0]===k[0]) pon(x,1+(m-d+1)/10,k); }
   return [...hit.values()].sort((a,b)=>b.s-a.s);
 }
-IA.ent={norm,lev,LIGAS,STATS,MERCADOS,NOMBRE_DEP,ALIAS,VACIAS,ligaDe,deporteDe,statDe,mercadoDe,ventanaDe,momiosDe,porcentajesDe,lineaDe,fechaDe,hoyCDMX,claves,buscar,
+IA.ent={enLiga,norm,lev,LIGAS,STATS,MERCADOS,NOMBRE_DEP,ALIAS,VACIAS,ligaDe,deporteDe,statDe,mercadoDe,ventanaDe,momiosDe,porcentajesDe,lineaDe,fechaDe,hoyCDMX,claves,buscar,
   nombreLiga:k=>(LIGAS.find(l=>l[0]===k)||[,,k])[2]};
 })(typeof globalThis!=='undefined'?globalThis:this);
