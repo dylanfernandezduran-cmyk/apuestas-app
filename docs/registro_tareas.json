@@ -1169,12 +1169,12 @@
   "id": "T107",
   "sec": 6,
   "tarea": "Modelos bayesianos",
-  "estado": "🟡",
-  "pct": 50,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Bayes completo",
-  "excepcion": "ejecutable"
+  "estado": "🧪",
+  "pct": 80,
+  "pr": "#89",
+  "evidencia": "Exp. 27: Bayes jerárquico empírico (Gamma–Poisson) mejora 14.3 % la devianza de remates por jugador",
+  "falta": "Registrar como versión nueva y validar prospectivamente; MCMC completo no disponible sin costo",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T108",
@@ -1367,11 +1367,11 @@
   "id": "T125",
   "sec": 7,
   "tarea": "Correlación entre mercados",
-  "estado": "🧪",
-  "pct": 75,
-  "pr": "#74",
-  "evidencia": "",
-  "falta": "Medir dependencia jugador-equipo",
+  "estado": "✅",
+  "pct": 90,
+  "pr": "#89",
+  "evidencia": "Exp. 26: dependencia jugador–equipo medida (lift 1.03 a 1.64); corregir mejora el Brier con IC > 0",
+  "falta": "Usar el lift en el SGP Lab con mercados de jugador",
   "excepcion": "ejecutable"
  },
  {
@@ -1423,11 +1423,11 @@
   "sec": 8,
   "tarea": "Intervalo de incertidumbre",
   "estado": "✅",
-  "pct": 85,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Props y mercados extra",
-  "excepcion": "ejecutable"
+  "pct": 95,
+  "pr": "#87",
+  "evidencia": "Intervalo del 80 % (p10–p90) por estadística en la simulación del jugador (#87); córners y tarjetas con distribución (#86)",
+  "falta": "—",
+  "excepcion": "—"
  },
  {
   "id": "T131",

@@ -1,0 +1,59 @@
+{
+ "experimento": 27,
+ "n_prueba": 31083,
+ "devianza_M0": 1.5078,
+ "hiperparametros": {
+  "D": {
+   "alpha": 4.225,
+   "beta": 7.505,
+   "tasa_media_90": 0.563,
+   "jugadores": 1338
+  },
+  "F": {
+   "alpha": 15.42,
+   "beta": 6.091,
+   "tasa_media_90": 2.532,
+   "jugadores": 852
+  },
+  "M": {
+   "alpha": 3.317,
+   "beta": 2.401,
+   "tasa_media_90": 1.382,
+   "jugadores": 1741
+  }
+ },
+ "modelos": {
+  "M1 tasa cruda": {
+   "devianza": 1.4709,
+   "mejora_vs_M0_pct": 2.45,
+   "ic95": [
+    1.99,
+    2.85
+   ],
+   "acepta": true
+  },
+  "Bayes (Gamma–Poisson)": {
+   "devianza": 1.2916,
+   "mejora_vs_M0_pct": 14.34,
+   "ic95": [
+    12.51,
+    16.12
+   ],
+   "acepta": true
+  }
+ },
+ "por_muestra": {
+  "poca muestra (<5×90')": {
+   "n": 4241,
+   "M0": 2.4851,
+   "bayes": 1.3851,
+   "cruda": 2.4684
+  },
+  "muestra amplia": {
+   "n": 26842,
+   "M0": 1.3533,
+   "bayes": 1.2768,
+   "cruda": 1.3133
+  }
+ }
+}
