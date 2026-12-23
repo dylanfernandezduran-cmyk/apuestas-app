@@ -1279,23 +1279,23 @@
   "id": "T117",
   "sec": 7,
   "tarea": "Simulación de córners",
-  "estado": "🟡",
-  "pct": 45,
-  "pr": "—",
-  "evidencia": "",
-  "falta": "Llevar al motor",
-  "excepcion": "ejecutable"
+  "estado": "🧪",
+  "pct": 80,
+  "pr": "#86",
+  "evidencia": "Córners (total, por equipo, hándicap) y tarjetas en la pestaña Simulación de cada partido de fútbol, con el modelo cc-v1 sobre cc_games",
+  "falta": "Validación prospectiva cc-v1 (≥150 calificadas)",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T118",
   "sec": 7,
   "tarea": "Simulación de tarjetas",
-  "estado": "🟡",
-  "pct": 40,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Igual",
-  "excepcion": "ejecutable"
+  "estado": "🧪",
+  "pct": 80,
+  "pr": "#86",
+  "evidencia": "Córners (total, por equipo, hándicap) y tarjetas en la pestaña Simulación de cada partido de fútbol, con el modelo cc-v1 sobre cc_games",
+  "falta": "Validación prospectiva cc-v1 (≥150 calificadas)",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T119",
