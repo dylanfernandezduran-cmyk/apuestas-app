@@ -118,3 +118,18 @@ def test_proveedor_sin_creditos_no_sale_como_activo(db, monkeypatch):
     monkeypatch.setattr(PV, "has_key", lambda k: True)
     st, nota = PV._state(dict(key="X"), dict(ok=1, fail=0, last_ok=NOW, last_err=None), dict(last_ok=NOW), NOW, dict(sin_creditos=True))
     assert st == "sin_cupo" and "agotados" in nota
+
+
+def test_escaner_dice_la_antiguedad_del_precio_registrado(db):
+    """Props y mercados extra guardan el precio de cuando se registraron: la fila lleva cuántos minutos hace."""
+    now = 1_800_000_000
+    with history._lock:
+        c = history._open()
+        c.execute("CREATE TABLE IF NOT EXISTS prop_picks(league TEXT, eid TEXT, player TEXT, team TEXT, label TEXT, side TEXT, line REAL, price INTEGER, "
+                  "book TEXT, p_pin REAL, ev REAL, start_ts INTEGER, home TEXT, away TEXT, created_at INTEGER, status TEXT)")
+        c.execute("INSERT INTO prop_picks(league,eid,player,team,label,side,line,price,book,p_pin,ev,start_ts,home,away,created_at,status) "
+                  "VALUES('nba','1','Jugador','DEN','Puntos','over',15.5,-110,'DraftKings',0.53,2.1,?,'A','B',?,'PENDIENTE')", (now + 3600, now - 8 * 3600))
+        c.commit()
+    r = [x for x in ESC.build(now)["rows"] if x["tipo"] == "prop"]
+    assert [x["reg_min"] for x in r] == [480]
+    assert ESC._hace(now, None) is None and ESC._hace(now, now + 60) == 0
