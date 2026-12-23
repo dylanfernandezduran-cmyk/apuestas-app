@@ -1,0 +1,750 @@
+{
+ "experimento": 28,
+ "n_entrena": 40301,
+ "n_prueba": 17272,
+ "partidos_prueba": 1020,
+ "pares": {
+  "rem|T2": {
+   "nombre": "jugador remata 2+ + equipo anota 2+",
+   "p_a": 0.28952,
+   "p_b": 0.43659,
+   "lift": 1.149,
+   "razon_momios": 1.447,
+   "mejora_brier_pct": 0.89,
+   "ic95": [
+    0.68,
+    1.06
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.325,
+     "real": 0.0949,
+     "multiplicar": 0.0822,
+     "lift_con_tope": 0.0944,
+     "razon_momios": 0.0979
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.438,
+     "real": 0.1477,
+     "multiplicar": 0.1289,
+     "lift_con_tope": 0.148,
+     "razon_momios": 0.1478
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.496,
+     "real": 0.1656,
+     "multiplicar": 0.1625,
+     "lift_con_tope": 0.1866,
+     "razon_momios": 0.1827
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.683,
+     "real": 0.2735,
+     "multiplicar": 0.2617,
+     "lift_con_tope": 0.3006,
+     "razon_momios": 0.2802
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 1.16,
+    "lift_con_tope": 1.22,
+    "razon_momios": 0.67
+   },
+   "acepta": true
+  },
+  "rem|W": {
+   "nombre": "jugador remata 2+ + equipo gana",
+   "p_a": 0.28952,
+   "p_b": 0.38887,
+   "lift": 1.147,
+   "razon_momios": 1.398,
+   "mejora_brier_pct": 0.56,
+   "ic95": [
+    0.38,
+    0.72
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.186,
+     "real": 0.0566,
+     "multiplicar": 0.0471,
+     "lift_con_tope": 0.0541,
+     "razon_momios": 0.0572
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.349,
+     "real": 0.1126,
+     "multiplicar": 0.1029,
+     "lift_con_tope": 0.118,
+     "razon_momios": 0.119
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.403,
+     "real": 0.1373,
+     "multiplicar": 0.1322,
+     "lift_con_tope": 0.1517,
+     "razon_momios": 0.1501
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.658,
+     "real": 0.2621,
+     "multiplicar": 0.2523,
+     "lift_con_tope": 0.2894,
+     "razon_momios": 0.2699
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 0.85,
+    "lift_con_tope": 1.24,
+    "razon_momios": 0.69
+   },
+   "acepta": true
+  },
+  "rem|G3": {
+   "nombre": "jugador remata 2+ + partido 3+ goles",
+   "p_a": 0.28952,
+   "p_b": 0.56651,
+   "lift": 1.039,
+   "razon_momios": 1.136,
+   "mejora_brier_pct": 0.25,
+   "ic95": [
+    0.17,
+    0.32
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.651,
+     "real": 0.1683,
+     "multiplicar": 0.1647,
+     "lift_con_tope": 0.1711,
+     "razon_momios": 0.1701
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.585,
+     "real": 0.1823,
+     "multiplicar": 0.1723,
+     "lift_con_tope": 0.179,
+     "razon_momios": 0.1787
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.586,
+     "real": 0.1948,
+     "multiplicar": 0.1921,
+     "lift_con_tope": 0.1996,
+     "razon_momios": 0.1988
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.648,
+     "real": 0.2589,
+     "multiplicar": 0.2484,
+     "lift_con_tope": 0.2581,
+     "razon_momios": 0.2552
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 0.67,
+    "lift_con_tope": 0.29,
+    "razon_momios": 0.33
+   },
+   "acepta": false
+  },
+  "rem|T2+W": {
+   "nombre": "jugador remata 2+ + equipo anota 2+ y equipo gana",
+   "p_a": 0.28952,
+   "p_b": 0.30984,
+   "lift": 1.184,
+   "razon_momios": 1.443,
+   "mejora_brier_pct": 0.7,
+   "ic95": [
+    0.5,
+    0.87
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.143,
+     "real": 0.0456,
+     "multiplicar": 0.0362,
+     "lift_con_tope": 0.0429,
+     "razon_momios": 0.0452
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.277,
+     "real": 0.0931,
+     "multiplicar": 0.0816,
+     "lift_con_tope": 0.0966,
+     "razon_momios": 0.0973
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.347,
+     "real": 0.1185,
+     "multiplicar": 0.1139,
+     "lift_con_tope": 0.1349,
+     "razon_momios": 0.1325
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.574,
+     "real": 0.2312,
+     "multiplicar": 0.22,
+     "lift_con_tope": 0.2606,
+     "razon_momios": 0.241
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 0.92,
+    "lift_con_tope": 1.3,
+    "razon_momios": 0.71
+   },
+   "acepta": true
+  },
+  "rem|T2+G3": {
+   "nombre": "jugador remata 2+ + equipo anota 2+ y partido 3+ goles",
+   "p_a": 0.28952,
+   "p_b": 0.37724,
+   "lift": 1.155,
+   "razon_momios": 1.411,
+   "mejora_brier_pct": 0.78,
+   "ic95": [
+    0.56,
+    0.96
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.289,
+     "real": 0.0827,
+     "multiplicar": 0.0731,
+     "lift_con_tope": 0.0844,
+     "razon_momios": 0.0869
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.384,
+     "real": 0.1302,
+     "multiplicar": 0.113,
+     "lift_con_tope": 0.1305,
+     "razon_momios": 0.1302
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.424,
+     "real": 0.1422,
+     "multiplicar": 0.1391,
+     "lift_con_tope": 0.1606,
+     "razon_momios": 0.1577
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.582,
+     "real": 0.2361,
+     "multiplicar": 0.223,
+     "lift_con_tope": 0.2575,
+     "razon_momios": 0.2426
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 1.07,
+    "lift_con_tope": 1.05,
+    "razon_momios": 0.66
+   },
+   "acepta": true
+  },
+  "rem|W+G3": {
+   "nombre": "jugador remata 2+ + equipo gana y partido 3+ goles",
+   "p_a": 0.28952,
+   "p_b": 0.25049,
+   "lift": 1.202,
+   "razon_momios": 1.443,
+   "mejora_brier_pct": 0.6,
+   "ic95": [
+    0.4,
+    0.78
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.107,
+     "real": 0.0334,
+     "multiplicar": 0.0271,
+     "lift_con_tope": 0.0326,
+     "razon_momios": 0.0342
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.223,
+     "real": 0.0756,
+     "multiplicar": 0.0658,
+     "lift_con_tope": 0.079,
+     "razon_momios": 0.0795
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.276,
+     "real": 0.0952,
+     "multiplicar": 0.0904,
+     "lift_con_tope": 0.1087,
+     "razon_momios": 0.107
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.473,
+     "real": 0.1937,
+     "multiplicar": 0.1813,
+     "lift_con_tope": 0.2179,
+     "razon_momios": 0.2029
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 0.83,
+    "lift_con_tope": 1.05,
+    "razon_momios": 0.64
+   },
+   "acepta": true
+  },
+  "rem|T2+W+G3": {
+   "nombre": "jugador remata 2+ + equipo anota 2+ y equipo gana y partido 3+ goles",
+   "p_a": 0.28952,
+   "p_b": 0.25049,
+   "lift": 1.202,
+   "razon_momios": 1.443,
+   "mejora_brier_pct": 0.6,
+   "ic95": [
+    0.4,
+    0.78
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.107,
+     "real": 0.0334,
+     "multiplicar": 0.0271,
+     "lift_con_tope": 0.0326,
+     "razon_momios": 0.0342
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.223,
+     "real": 0.0756,
+     "multiplicar": 0.0658,
+     "lift_con_tope": 0.079,
+     "razon_momios": 0.0795
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.276,
+     "real": 0.0952,
+     "multiplicar": 0.0904,
+     "lift_con_tope": 0.1087,
+     "razon_momios": 0.107
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.473,
+     "real": 0.1937,
+     "multiplicar": 0.1813,
+     "lift_con_tope": 0.2179,
+     "razon_momios": 0.2029
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 0.83,
+    "lift_con_tope": 1.05,
+    "razon_momios": 0.64
+   },
+   "acepta": true
+  },
+  "gol|T2": {
+   "nombre": "jugador anota + equipo anota 2+",
+   "p_a": 0.10945,
+   "p_b": 0.43659,
+   "lift": 1.743,
+   "razon_momios": 4.844,
+   "mejora_brier_pct": 2.12,
+   "ic95": [
+    1.81,
+    2.41
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.325,
+     "real": 0.0518,
+     "multiplicar": 0.0253,
+     "lift_con_tope": 0.0441,
+     "razon_momios": 0.0522
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.438,
+     "real": 0.0789,
+     "multiplicar": 0.046,
+     "lift_con_tope": 0.0802,
+     "razon_momios": 0.0802
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.496,
+     "real": 0.0922,
+     "multiplicar": 0.0569,
+     "lift_con_tope": 0.0992,
+     "razon_momios": 0.0921
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.683,
+     "real": 0.1412,
+     "multiplicar": 0.1081,
+     "lift_con_tope": 0.1583,
+     "razon_momios": 0.142
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 3.19,
+    "lift_con_tope": 0.83,
+    "razon_momios": 0.06
+   },
+   "acepta": true
+  },
+  "gol|W": {
+   "nombre": "jugador anota + equipo gana",
+   "p_a": 0.10945,
+   "p_b": 0.38887,
+   "lift": 1.617,
+   "razon_momios": 3.021,
+   "mejora_brier_pct": 1.26,
+   "ic95": [
+    1.02,
+    1.5
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.186,
+     "real": 0.0273,
+     "multiplicar": 0.0145,
+     "lift_con_tope": 0.0234,
+     "razon_momios": 0.0297
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.349,
+     "real": 0.058,
+     "multiplicar": 0.0367,
+     "lift_con_tope": 0.0594,
+     "razon_momios": 0.0618
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.403,
+     "real": 0.0735,
+     "multiplicar": 0.0463,
+     "lift_con_tope": 0.0749,
+     "razon_momios": 0.0737
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.658,
+     "real": 0.1294,
+     "multiplicar": 0.1042,
+     "lift_con_tope": 0.1583,
+     "razon_momios": 0.1321
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 2.16,
+    "lift_con_tope": 0.89,
+    "razon_momios": 0.23
+   },
+   "acepta": true
+  },
+  "gol|G3": {
+   "nombre": "jugador anota + partido 3+ goles",
+   "p_a": 0.10945,
+   "p_b": 0.56651,
+   "lift": 1.382,
+   "razon_momios": 3.071,
+   "mejora_brier_pct": 1.02,
+   "ic95": [
+    0.74,
+    1.25
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.651,
+     "real": 0.0652,
+     "multiplicar": 0.0507,
+     "lift_con_tope": 0.07,
+     "razon_momios": 0.0655
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.585,
+     "real": 0.0838,
+     "multiplicar": 0.0615,
+     "lift_con_tope": 0.085,
+     "razon_momios": 0.0837
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.586,
+     "real": 0.091,
+     "multiplicar": 0.0673,
+     "lift_con_tope": 0.093,
+     "razon_momios": 0.0914
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.648,
+     "real": 0.1315,
+     "multiplicar": 0.1026,
+     "lift_con_tope": 0.1418,
+     "razon_momios": 0.1314
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 2.24,
+    "lift_con_tope": 0.46,
+    "razon_momios": 0.02
+   },
+   "acepta": true
+  },
+  "gol|T2+W": {
+   "nombre": "jugador anota + equipo anota 2+ y equipo gana",
+   "p_a": 0.10945,
+   "p_b": 0.30984,
+   "lift": 1.843,
+   "razon_momios": 3.462,
+   "mejora_brier_pct": 1.66,
+   "ic95": [
+    1.37,
+    1.94
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.143,
+     "real": 0.024,
+     "multiplicar": 0.0111,
+     "lift_con_tope": 0.0205,
+     "razon_momios": 0.026
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.277,
+     "real": 0.0522,
+     "multiplicar": 0.0291,
+     "lift_con_tope": 0.0537,
+     "razon_momios": 0.0559
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.347,
+     "real": 0.0685,
+     "multiplicar": 0.0399,
+     "lift_con_tope": 0.0735,
+     "razon_momios": 0.0703
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.574,
+     "real": 0.1237,
+     "multiplicar": 0.0909,
+     "lift_con_tope": 0.1583,
+     "razon_momios": 0.1262
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 2.44,
+    "lift_con_tope": 1.11,
+    "razon_momios": 0.25
+   },
+   "acepta": true
+  },
+  "gol|T2+G3": {
+   "nombre": "jugador anota + equipo anota 2+ y partido 3+ goles",
+   "p_a": 0.10945,
+   "p_b": 0.37724,
+   "lift": 1.806,
+   "razon_momios": 4.151,
+   "mejora_brier_pct": 2.04,
+   "ic95": [
+    1.69,
+    2.35
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.289,
+     "real": 0.0473,
+     "multiplicar": 0.0225,
+     "lift_con_tope": 0.0406,
+     "razon_momios": 0.0465
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.384,
+     "real": 0.0712,
+     "multiplicar": 0.0403,
+     "lift_con_tope": 0.0728,
+     "razon_momios": 0.0724
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.424,
+     "real": 0.0821,
+     "multiplicar": 0.0487,
+     "lift_con_tope": 0.088,
+     "razon_momios": 0.083
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.582,
+     "real": 0.1258,
+     "multiplicar": 0.0921,
+     "lift_con_tope": 0.1583,
+     "razon_momios": 0.131
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 3.07,
+    "lift_con_tope": 1.17,
+    "razon_momios": 0.2
+   },
+   "acepta": true
+  },
+  "gol|W+G3": {
+   "nombre": "jugador anota + equipo gana y partido 3+ goles",
+   "p_a": 0.10945,
+   "p_b": 0.25049,
+   "lift": 1.961,
+   "razon_momios": 3.406,
+   "mejora_brier_pct": 1.59,
+   "ic95": [
+    1.27,
+    1.87
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.107,
+     "real": 0.0196,
+     "multiplicar": 0.0083,
+     "lift_con_tope": 0.0164,
+     "razon_momios": 0.0203
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.223,
+     "real": 0.0445,
+     "multiplicar": 0.0235,
+     "lift_con_tope": 0.046,
+     "razon_momios": 0.0477
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.276,
+     "real": 0.0584,
+     "multiplicar": 0.0317,
+     "lift_con_tope": 0.0621,
+     "razon_momios": 0.0601
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.473,
+     "real": 0.1083,
+     "multiplicar": 0.0749,
+     "lift_con_tope": 0.1469,
+     "razon_momios": 0.1136
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 2.31,
+    "lift_con_tope": 1.18,
+    "razon_momios": 0.27
+   },
+   "acepta": true
+  },
+  "gol|T2+W+G3": {
+   "nombre": "jugador anota + equipo anota 2+ y equipo gana y partido 3+ goles",
+   "p_a": 0.10945,
+   "p_b": 0.25049,
+   "lift": 1.961,
+   "razon_momios": 3.406,
+   "mejora_brier_pct": 1.59,
+   "ic95": [
+    1.27,
+    1.87
+   ],
+   "p": 0.0,
+   "por_fuerza": [
+    {
+     "n": 2454,
+     "p_equipo": 0.107,
+     "real": 0.0196,
+     "multiplicar": 0.0083,
+     "lift_con_tope": 0.0164,
+     "razon_momios": 0.0203
+    },
+    {
+     "n": 5728,
+     "p_equipo": 0.223,
+     "real": 0.0445,
+     "multiplicar": 0.0235,
+     "lift_con_tope": 0.046,
+     "razon_momios": 0.0477
+    },
+    {
+     "n": 5738,
+     "p_equipo": 0.276,
+     "real": 0.0584,
+     "multiplicar": 0.0317,
+     "lift_con_tope": 0.0621,
+     "razon_momios": 0.0601
+    },
+    {
+     "n": 2457,
+     "p_equipo": 0.473,
+     "real": 0.1083,
+     "multiplicar": 0.0749,
+     "lift_con_tope": 0.1469,
+     "razon_momios": 0.1136
+    }
+   ],
+   "error_pp": {
+    "multiplicar": 2.31,
+    "lift_con_tope": 1.18,
+    "razon_momios": 0.27
+   },
+   "acepta": true
+  }
+ }
+}

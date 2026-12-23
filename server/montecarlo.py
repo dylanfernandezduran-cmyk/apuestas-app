@@ -315,27 +315,6 @@ def evaluate():
 
 
 # ------------------------------------------------------------------ SGP Lab: patas de jugador de fútbol (T125, experimental)
-_LIFT_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lab", "resultados", "jugador_equipo.json")
-# pares del exp. 26 -> (pata del jugador, pata del equipo/partido en el SGP Lab, relativa al equipo del jugador)
-_LIFT_PAIRS = {"jugador anota + equipo anota 2+": ("anota", "tt2"), "jugador anota + equipo gana": ("anota", "gana"),
-               "jugador anota + partido 3+ goles": ("anota", "over25"), "jugador remata 2+ + equipo anota 2+": ("rem2", "tt2"),
-               "jugador remata 2+ + equipo gana": ("rem2", "gana"), "jugador remata 2+ + partido 3+ goles": ("rem2", "over25")}
-
-
-def sgp_lifts():
-    """Lifts medidos en el entrenamiento del exp. 26 (sólo los pares aceptados; los demás se multiplican y se dice)."""
-    try:
-        J = json.load(open(_LIFT_FILE, encoding="utf-8")).get("pares") or {}
-    except Exception:
-        return {}
-    out = {}
-    for name, (pl, tm) in _LIFT_PAIRS.items():
-        x = J.get(name)
-        if x and x.get("lift_entrena") is not None:
-            out[f"{pl}|{tm}"] = dict(lift=x["lift_entrena"], acepta=bool(x.get("acepta")), lift_prueba=x.get("lift_prueba"))
-    return out
-
-
 def sgp_players(fj, top=4):
     """Patas de jugador para el SGP Lab desde la proyección de futbol_jugadores (sin portero): P(anota) del modelo M3 y
     P(remata 2+) = P(remates > 1.5) con la binomial negativa del modelo de remates. Los `top` con más P(anota) por equipo."""
@@ -350,7 +329,8 @@ def sgp_players(fj, top=4):
             L.append(dict(nombre=p.get("name"), lado=side, anota=g["p"], rem2=round(nb_sf(1.5, sh["mu"], sh.get("r")), 4),
                           alineacion=p.get("alineacion")))
         out += sorted(L, key=lambda x: -x["anota"])[:top]
-    lifts = sgp_lifts()
-    if not out or not lifts: return None
-    return dict(jugadores=out, lifts=lifts, fuente="exp. 26 (lab/jugador_equipo.py) · modelos de jugador del exp. 14",
+    from .sgp import player_dep
+    dep = player_dep()
+    if not out or not dep: return None
+    return dict(jugadores=out, dep=dep, fuente="exp. 26 y 28 (lab/jugador_equipo.py, lab/sgp_jugador.py) · modelos de jugador del exp. 14",
                 nota="Experimental: las probabilidades de jugador salen de modelos propios que no se han validado contra precios.")

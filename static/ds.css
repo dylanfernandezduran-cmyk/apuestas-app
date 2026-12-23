@@ -390,3 +390,7 @@ html[data-theme] #splash .sp-card{background:#000!important}
 .pp-sl2 span{display:flex;flex-direction:column;align-items:center;padding:5px 2px;border-radius:10px;background:var(--fill)}
 .pp-sl2 small{color:var(--label-2);font-size:11px}.pp-sl2 b{font-size:14px}
 html[data-theme] .pp-no{color:var(--red)!important;background:rgba(var(--red-rgb),.14)!important}
+
+/* SGP Lab: resultado (en 400 px el rótulo se salía de su recuadro) */
+.sgp-out .gx-rt{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-top:var(--sp-3)}
+.sgp-out .gx-rt small{white-space:normal;line-height:1.2}
