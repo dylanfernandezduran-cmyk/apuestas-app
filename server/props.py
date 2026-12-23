@@ -567,6 +567,9 @@ async def lectura(league, eid, aid, key, info, log, vals, line, prop):
         try:
             from . import futbol_jugadores as FJ
             FJ.log_price(league, eid, aid, key, line, prop.get("over"), prop.get("under") if prop.get("kind") == "ou" else None)
+            if FJ.PROP_KEY.get(key) == "shots":
+                from . import experimentos as EXP
+                EXP.price_fj_bayes(league, eid, aid, line, prop.get("over"), prop.get("under") if prop.get("kind") == "ou" else None)
         except Exception:
             pass
     nv = _nv_over((prop or {}).get("over"), (prop or {}).get("under")) if prop and prop.get("kind") == "ou" else None

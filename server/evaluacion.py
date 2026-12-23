@@ -55,8 +55,12 @@ def fuentes(c):
         if r.get("po") is not None and r.get("pu") is not None:
             a, b = _imp(r["po"]), _imp(r["pu"]); r["pin"] = a / (a + b)
         M.setdefault(f"Jugadores de fútbol · {r['v']}", []).append(r)
-    for r in _q(c, "SELECT model mk, p pm, p_ref pin, p_close close, y, created_at ts, version v FROM exp_preds WHERE y IS NOT NULL"):
-        M.setdefault(f"{r['mk']} · {r['v']}", []).append(r)
+    ecols = {r["name"] for r in _q(c, "PRAGMA table_info(exp_preds)")}
+    bcol = "p_base" if "p_base" in ecols else "NULL"          # fj-bayes-v1: probabilidad del modelo actual en el mismo registro
+    for r in _q(c, f"SELECT model mk, key k, line ln, p pm, p_ref pin, p_close close, {bcol} base, y, created_at ts, version v FROM exp_preds WHERE y IS NOT NULL"):
+        name = f"{r['mk']} · {r['v']}"
+        if str(r["v"]).startswith("fj-"): r["mk"] = f"{r['k']} {r['ln']}"     # fútbol: promedio histórico por línea (0.5 / 1.5 / 2.5)
+        M.setdefault(name, []).append(r)
     return M
 
 

@@ -11,6 +11,14 @@ NFL (experimento 18, datos de server/nflverse.py):
   nfl-car-larga-v1  carrera más larga: igual con acarreos                                                    (+3.6 a +14.2 %)
   nfl-pase-largo-v1 pase completo más largo: igual con pases completos del QB                               (sin prueba propia aún:
                     se registra para medirlo contra Pinnacle directamente)
+Fútbol (experimento 27, lab/bayes_jugador.py, T107):
+  fj-bayes-v1       remates por jugador: Bayes jerárquico empírico Gamma–Poisson por posición (D, M, F). Tasa posterior
+                    (α + remates previos) / (β + minutos previos/90) × minutos esperados (EWMA vida media 4); P(Más) con la
+                    predictiva posterior (binomial negativa, r = α + remates previos). Hiperparámetros CONGELADOS abajo
+                    (entrenamiento del exp. 27). −14.3 % de devianza contra la media móvil en el laboratorio.
+                    Se registra antes de cada partido (próximas 48 h) para los mismos jugadores que proyecta el modelo actual
+                    (fj-2026-12-22), en líneas 0.5 / 1.5 / 2.5 y en cualquier línea real de props, con la probabilidad del
+                    modelo actual al lado (p_base) para compararlos en papel. Se califica con fut_jp. No reemplaza a nadie.
 Todo queda en simulación: sólo el registro contra Pinnacle dirá si alguna sirve.
 """
 from __future__ import annotations
@@ -28,6 +36,12 @@ MODELS = {
 }
 R_DISP = {"rush_att": 3, "tackles": 12}
 
+# fj-bayes-v1: hiperparámetros congelados del exp. 27 (lab/resultados/bayes_jugador.json). No se recalculan.
+FJB_VERSION = "fj-bayes-v1"
+FJB_MODEL = "Remates jugador fútbol (Bayes)"
+FJB_HYPER = {"D": (4.225, 7.505), "M": (3.317, 2.401), "F": (15.42, 6.091)}
+FJB_LINES = (0.5, 1.5, 2.5)
+
 
 def _c():
     c = history._open()
@@ -35,6 +49,8 @@ def _c():
     c.execute("""CREATE TABLE IF NOT EXISTS exp_preds(model TEXT, version TEXT, league TEXT, eid TEXT, pid TEXT, name TEXT, key TEXT, line REAL,
                  p REAL, mu REAL, p_ref REAL, price_over INTEGER, price_under INTEGER, p_close REAL, start_ts INTEGER, created_at INTEGER,
                  result REAL, y INTEGER, graded_at INTEGER, note TEXT, PRIMARY KEY(version, league, eid, pid, key, line))""")
+    if "p_base" not in {r[1] for r in c.execute("PRAGMA table_info(exp_preds)")}:
+        c.execute("ALTER TABLE exp_preds ADD COLUMN p_base REAL")       # probabilidad del modelo actual en el mismo registro
     return c
 
 
@@ -130,7 +146,8 @@ async def grade(now=None):
     now = int(now or time.time())
     with history._lock:
         c = _c()
-        pend = c.execute("SELECT rowid, league, eid, pid, key, line, start_ts FROM exp_preds WHERE graded_at IS NULL AND start_ts<?", (now - 5 * 3600,)).fetchall() if c else []
+        pend = c.execute("SELECT rowid, league, eid, pid, key, line, start_ts FROM exp_preds WHERE graded_at IS NULL AND start_ts<? AND version NOT LIKE 'fj-%'",
+                         (now - 5 * 3600,)).fetchall() if c else []
     logs, n = {}, 0
     for rid, lg, eid, aid, key, line, sts in pend:
         if (lg, aid) not in logs:
@@ -150,4 +167,117 @@ async def grade(now=None):
             else:
                 c.execute("UPDATE exp_preds SET result=?, y=?, graded_at=? WHERE rowid=?", (v, None if v == line else int(v > line), now, rid)); n += 1
             c.commit()
+    return n
+
+
+# ------------------------------------------------------------------ fj-bayes-v1 (fútbol, remates por jugador, exp. 27)
+def _fjb_grp(p):
+    """Posiciones de ESPN -> D / M / F, igual que lab/bayes_jugador.py (SUB y vacío: sin posición)."""
+    p = str(p or "").upper()
+    if p in ("SUB", ""): return None
+    if p.startswith("CD") or p in ("RB", "LB", "LWB", "RWB", "D", "SW"): return "D"
+    if p.startswith("CF") or p in ("F", "ST", "LW", "RW", "LF", "RF", "SS"): return "F"
+    return "M"
+
+
+def fj_bayes_predict(c, pid, before):
+    """-> dict(mu, r, pos, n) con sólo partidos anteriores a `before`, o None (portero, < 3 apariciones o sin posición)."""
+    H = c.execute("SELECT pos, mins, shots FROM fut_jp WHERE pid=? AND start_ts<? AND mins>0 ORDER BY start_ts", (str(pid), int(before))).fetchall()
+    if any(str(h[0] or "").upper() == "G" for h in H): return None
+    if len(H) < 3: return None
+    gs = [g for g in (_fjb_grp(h[0]) for h in H) if g]
+    if not gs: return None
+    pos = max(sorted(set(gs)), key=gs.count)                       # posición habitual (moda)
+    a, b = FJB_HYPER[pos]
+    cum_sh = sum(h[2] or 0 for h in H); cum_90 = sum(h[1] or 0 for h in H) / 90.0
+    em = (_ewm([h[1] or 0 for h in H], 4) or 0) / 90.0
+    ap, bp = a + cum_sh, b + cum_90
+    return dict(mu=round(ap / bp * em, 4), r=ap, pos=pos, n=len(H))
+
+
+def log_fj_bayes(league, eid, start_ts, fj_match, lines=None, now=None):
+    """Registra fj-bayes-v1 SÓLO antes del inicio, una vez por (jugador, línea), para los jugadores que proyecta el modelo
+    actual (FJ.match). Guarda al lado la probabilidad del modelo actual (p_base). Sin precio de Pinnacle: p_ref queda vacío."""
+    from . import futbol_jugadores as FJ
+    now = int(now or time.time())
+    if not fj_match or start_ts is None or int(start_ts) <= now: return 0
+    lines = tuple(lines or FJB_LINES); n = 0
+    with history._lock:
+        c = _c()
+        if c is None: return 0
+        for side in ("home", "away"):
+            for pl in ((fj_match.get("equipos") or {}).get(side) or {}).get("jugadores") or []:
+                pid = pl.get("pid")
+                if not pid: continue
+                pr = fj_bayes_predict(c, pid, start_ts)
+                if not pr: continue
+                base = (pl.get("stats") or {}).get("shots")
+                for ln in lines:
+                    pb = round(FJ.nb_sf(ln, base["mu"], base.get("r")), 4) if base else None
+                    cur = c.execute("INSERT OR IGNORE INTO exp_preds(model,version,league,eid,pid,name,key,line,p,mu,p_ref,p_close,start_ts,created_at,p_base,note) "
+                                    "VALUES(?,?,?,?,?,?,?,?,?,?,NULL,NULL,?,?,?,?)",
+                                    (FJB_MODEL, FJB_VERSION, league, str(eid), str(pid), pl.get("name"), "shots", float(ln),
+                                     round(FJ.nb_sf(ln, pr["mu"], pr["r"]), 4), pr["mu"], int(start_ts), now, pb,
+                                     "alineación confirmada" if pl.get("alineacion") is not None else None))
+                    n += cur.rowcount or 0
+        c.commit()
+    return n
+
+
+def log_fj_bayes_line(league, eid, start_ts, pid, name, line, p_base=None, price_over=None, price_under=None, now=None):
+    """Igual que log_fj_bayes para una línea real de props (antes del inicio); guarda el precio de la casa de ese momento."""
+    from . import futbol_jugadores as FJ
+    now = int(now or time.time())
+    if start_ts is None or int(start_ts) <= now or line is None: return 0
+    with history._lock:
+        c = _c()
+        if c is None: return 0
+        pr = fj_bayes_predict(c, pid, start_ts)
+        if not pr: return 0
+        cur = c.execute("INSERT OR IGNORE INTO exp_preds(model,version,league,eid,pid,name,key,line,p,mu,p_ref,price_over,price_under,p_close,start_ts,created_at,p_base) "
+                        "VALUES(?,?,?,?,?,?,?,?,?,?,NULL,?,?,NULL,?,?,?)",
+                        (FJB_MODEL, FJB_VERSION, league, str(eid), str(pid), name, "shots", float(line), round(FJ.nb_sf(float(line), pr["mu"], pr["r"]), 4),
+                         pr["mu"], price_over, price_under, int(start_ts), now, p_base))
+        c.commit()
+        return cur.rowcount or 0
+
+
+def price_fj_bayes(league, eid, pid, line, over, under, now=None):
+    """Precio de la casa (DraftKings vía ESPN) del MISMO momento en el registro fj-bayes-v1 de esa línea, una sola vez y antes
+    del inicio. No es Pinnacle: no se usa como p_ref."""
+    now = int(now or time.time())
+    if over is None or line is None: return 0
+    with history._lock:
+        c = _c()
+        if c is None: return 0
+        cur = c.execute("UPDATE exp_preds SET price_over=?, price_under=? WHERE version=? AND league=? AND eid=? AND pid=? AND key='shots' AND line=? "
+                        "AND price_over IS NULL AND y IS NULL AND start_ts>?",
+                        (int(over), (int(under) if under is not None else None), FJB_VERSION, league, str(eid), str(pid), float(line), now))
+        c.commit()
+        return cur.rowcount or 0
+
+
+def grade_fj_bayes(now=None):
+    """Califica fj-bayes-v1 con fut_jp (remates reales). No jugó (sin minutos o fuera del partido descargado): anulado."""
+    now = int(now or time.time()); n = 0
+    with history._lock:
+        c = _c()
+        if c is None: return 0
+        try:
+            pend = c.execute("SELECT rowid, league, eid, pid, line FROM exp_preds WHERE version=? AND graded_at IS NULL AND start_ts<?",
+                             (FJB_VERSION, now - 3 * 3600)).fetchall()
+        except Exception:
+            return 0
+        for rid, lg, eid, pid, line in pend:
+            try:
+                r = c.execute("SELECT mins, shots FROM fut_jp WHERE league=? AND eid=? AND pid=?", (lg, eid, pid)).fetchone()
+                done = c.execute("SELECT 1 FROM fut_partido WHERE league=? AND eid=?", (lg, eid)).fetchone()
+            except Exception:
+                return n
+            if r is None or not (r[0] or 0) > 0:
+                if not done: continue                                 # el partido aún no se descarga
+                c.execute("UPDATE exp_preds SET graded_at=?, note='no jugó' WHERE rowid=?", (now, rid)); continue
+            v = float(r[1] or 0)
+            c.execute("UPDATE exp_preds SET result=?, y=?, graded_at=? WHERE rowid=?", (v, int(v > line), now, rid)); n += 1
+        c.commit()
     return n

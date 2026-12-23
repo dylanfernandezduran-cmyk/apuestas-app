@@ -140,6 +140,11 @@ async def soccer_specialized(league, eid, aid, key, line):
         if not r: return None
         try: FJ.log(league, eid, st_ts, aid, None, key, line, r)
         except Exception: pass
+        if FJ.PROP_KEY[key] == "shots":      # T107: fj-bayes-v1 en la misma línea real (en papel; p_base = modelo actual)
+            try:
+                from . import experimentos as EXP
+                EXP.log_fj_bayes_line(league, eid, st_ts, aid, None, line, p_base=r["p_over"])
+            except Exception: pass
         import math as _m
         mu = r.get("mu") if r.get("mu") is not None else (-_m.log(max(1e-9, 1 - r["p_over"])) if line < 1 else None)
         return dict(mu=mu, r=(pr["stats"].get(FJ.PROP_KEY[key], {}).get("r") if r.get("mu") is not None else None), sd=None, p_over=r["p_over"], n=pr["apariciones"], kind="especializado", modelo=r["modelo"], validado=r["validado"],
