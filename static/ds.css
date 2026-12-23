@@ -394,3 +394,130 @@ html[data-theme] .pp-no{color:var(--red)!important;background:rgba(var(--red-rgb
 /* SGP Lab: resultado (en 400 px el rótulo se salía de su recuadro) */
 .sgp-out .gx-rt{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-top:var(--sp-3)}
 .sgp-out .gx-rt small{white-space:normal;line-height:1.2}
+
+/* =====================================================================================================
+   16. NEGRO + LIQUID GLASS (23-dic-2026)
+   - Fondo: negro puro, sin halos ni círculos.
+   - Cuadros: como detrás sólo hay negro, el vidrio se pinta con capas fijas (brillo arriba-izquierda, reflejo abajo-derecha y borde
+     de luz) en vez de backdrop-filter: se ve igual y no cuesta al desplazar listas largas.
+   - Lo que flota sobre contenido (barra, encabezado, pestañas fijas, ticket, chat) sí es vidrio de verdad: desenfoca lo que pasa debajo.
+     En Chromium la barra además lo refracta en la orilla (ui.js → lente); Safari usa el mismo vidrio sin esa refracción.
+   ===================================================================================================== */
+html[data-theme="dark"]{
+  --bg:#000;--bg-2:#000;
+  --lg-base:linear-gradient(180deg,#131315,#0c0c0d);
+  --lg-sheen:radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.11),rgba(255,255,255,0) 48%),radial-gradient(90% 80% at 100% 100%,rgba(255,255,255,.055),rgba(255,255,255,0) 55%);
+  --lg-rim:linear-gradient(145deg,rgba(255,255,255,.46),rgba(255,255,255,.1) 26%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.24));
+  --gcard:radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.11),rgba(255,255,255,0) 48%) padding-box,radial-gradient(90% 80% at 100% 100%,rgba(255,255,255,.055),rgba(255,255,255,0) 55%) padding-box,
+    linear-gradient(180deg,#131315,#0c0c0d) padding-box,linear-gradient(145deg,rgba(255,255,255,.46),rgba(255,255,255,.1) 26%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.24)) border-box,#000;
+  --gcard-2:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035));
+  --gcard-bd:transparent;--gcard-hi:rgba(255,255,255,.1);--gcard-sh:inset 0 14px 22px -20px rgba(255,255,255,.4),0 10px 28px rgba(0,0,0,.5);
+  --tile-bd:rgba(255,255,255,.1);
+  --glass:rgba(22,22,24,.46);--glass-strong:rgba(20,20,22,.72);--glass-hi:rgba(255,255,255,.34);--glass-bd:rgba(255,255,255,.16);
+}
+html[data-theme="light"]{--tile-bd:var(--gcard-bd)}
+html[data-theme="dark"] body.pzui::before{background:#000}
+html[data-theme="dark"] body.pzui::after{display:none}
+html[data-theme="dark"] :is(.card,.gx-card,.v4card,.pz-card,.mkb,.esc-card,.mt-card,.pz-row,.pz-glass,.pz-ap,.pz-cta,.pz-big,.ds-card,.ds-list,.hx-btn),html[data-theme="dark"] #app.gd .ds{
+  border:1px solid transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-theme="dark"] :is(a.card,a.gx-card,a.pz-row,a.ds-card):hover{filter:brightness(1.12)}
+html[data-theme] :is(.gx-rt>div,.gx-kpi,.gx-tile,.ds-odd,.ds-quick .ic,.pill,.pz-chip,.gx-pl,.gx-chip){border:.5px solid var(--tile-bd)!important}
+html[data-theme="dark"] :is(.pill,.pz-chip,.gx-pl,.gx-chip){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* encabezado */
+html[data-theme="dark"] body.pzui header.v4hd{background:linear-gradient(180deg,rgba(0,0,0,.86),rgba(0,0,0,.5))!important;border-bottom:0!important;box-shadow:0 .5px 0 rgba(255,255,255,.09)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+html[data-theme="dark"] body.pzui .v4hb{background:var(--gcard-2)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.22)!important}
+
+/* barra inferior: cápsula de vidrio; la gota que marca la sección se desliza */
+.ds-nav{border:0!important;isolation:isolate;overflow:visible;
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 38%,rgba(255,255,255,.02) 62%,rgba(255,255,255,.08)),var(--glass)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(200%) brightness(1.1);backdrop-filter:blur(14px) saturate(200%) brightness(1.1);
+  box-shadow:0 14px 40px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35),inset 0 0 14px rgba(255,255,255,.07),inset 0 -10px 18px -14px rgba(255,255,255,.35)!important}
+html.lg-lens .ds-nav{backdrop-filter:url(#lg-nav) blur(5px) saturate(190%) brightness(1.08)}
+.ds-nav::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(255,255,255,.14) 24%,rgba(255,255,255,.08) 58%,rgba(255,255,255,.5));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.ds-nav::before{content:"";position:absolute;z-index:-1;top:5px;bottom:5px;left:5px;width:calc((100% - 18px)/5);border-radius:var(--rad-pill);opacity:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.09));box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 .5px rgba(255,255,255,.18),inset 0 -8px 12px -10px rgba(255,255,255,.4),0 3px 10px rgba(0,0,0,.28);
+  transition:transform .5s cubic-bezier(.3,1.35,.5,1),opacity var(--dur-2)}
+.ds-nav:has(a.on)::before{opacity:1}
+.ds-nav:has(a:nth-child(2).on)::before{transform:translateX(calc(100% + 2px))}
+.ds-nav:has(a:nth-child(3).on)::before{transform:translateX(calc(200% + 4px))}
+.ds-nav:has(a:nth-child(4).on)::before{transform:translateX(calc(300% + 6px))}
+.ds-nav:has(a:nth-child(5).on)::before{transform:translateX(calc(400% + 8px))}
+.ds-nav a.on{color:var(--label)!important}
+@supports selector(:has(a)){.ds-nav a.on{background:transparent!important}}
+.ds-nav a{color:var(--label-2)!important}
+html[data-theme="dark"] .ds-nav a:not(.on){color:rgba(255,255,255,.72)!important}
+.ds-nav svg{width:23px;height:23px}
+html[data-theme="light"] .ds-nav{box-shadow:0 12px 34px rgba(20,30,60,.16),inset 0 0 14px rgba(255,255,255,.6)!important}
+html[data-theme="light"] .ds-nav::before{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.55));box-shadow:0 2px 8px rgba(20,30,60,.14),inset 0 1px 0 #fff}
+/* el contenido se apaga al llegar a la barra: los rótulos se leen aunque pase texto debajo */
+html[data-theme="dark"] body.pzui main#app::after{content:"";position:fixed;z-index:50;left:0;right:0;bottom:0;height:calc(var(--nav-h) + 54px + var(--safe-b));pointer-events:none;background:linear-gradient(180deg,transparent,rgba(0,0,0,.62) 55%,rgba(0,0,0,.9))}
+
+/* pestañas fijas, ticket y chat: mismo vidrio */
+html[data-theme="dark"] :is(.gx-tbar,#tkbar,#chb),html[data-theme="dark"] body.pzui #d-tabs .ds-tabs{border:0!important;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 45%,rgba(255,255,255,.07)),var(--glass)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(190%)!important;backdrop-filter:blur(16px) saturate(190%)!important;
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 14px -12px rgba(255,255,255,.4),0 10px 28px rgba(0,0,0,.5)!important}
+html[data-theme="dark"] #chb{color:var(--label)!important}
+html[data-theme="dark"] :is(.gx-tbar button.on),html[data-theme="dark"] body.pzui #d-tabs .ds-tabs button.on{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.1))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 8px rgba(0,0,0,.3)!important}
+html[data-theme="dark"] .ds-seg,html[data-theme="dark"] .gx-seg{background:rgba(255,255,255,.06)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),inset 0 1px 3px rgba(0,0,0,.5)!important;border:0!important}
+html[data-theme="dark"] .ds-seg button[aria-pressed="true"]{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 6px rgba(0,0,0,.35)}
+
+/* un solo color: chips, títulos e iconos de «Más» */
+html[data-theme] .pz-sports a{background:var(--gcard-2);border:.5px solid var(--tile-bd);box-shadow:none}
+html[data-theme] .pz-sports a.on{background:var(--label);color:var(--bg);border-color:transparent;box-shadow:none}
+html[data-theme] .gx-title em{background:none;-webkit-text-fill-color:currentColor;color:var(--label-2)}
+html[data-theme] .ds-li .ic{color:var(--label);background:var(--gcard-2);box-shadow:inset 0 0 0 .5px var(--tile-bd),inset 0 1px 0 var(--gcard-hi)}
+html[data-theme] .ds-li .ic svg{width:20px;height:20px}
+
+/* ---------- 17. Iconos de línea dentro de los textos (iconos.js) ---------- */
+/* !important: hay dibujos (cancha, gráficas) cuyo «svg{width:100%}» inflaría un icono que caiga dentro */
+.ei{display:inline-block!important;position:static;width:1.2em!important;height:1.2em!important;vertical-align:-.24em;flex:none;color:inherit;stroke-width:1.5}
+.ei-ok{color:var(--green)}.ei-no{color:var(--red)}.ei-am{color:var(--orange)}.ei-ye{color:#f7ce46}
+.pill.on .ei-ok,.pz-chip.on .ei-ok{color:inherit}
+
+/* aire: tarjetas que quedaban pegadas al bloque de arriba */
+html[data-theme] .pz-sports{padding-bottom:12px}
+
+/* detalle del partido: cuadros completos (antes eran franjas negras sin margen) */
+html[data-theme] body.pzui #app.gd :is(.card,.ds){background:var(--gcard)!important;border:1px solid transparent!important;border-radius:var(--rad-lg)!important;padding:16px!important;box-shadow:inset 0 1px 0 var(--gcard-hi),var(--gcard-sh)!important;margin-bottom:12px}
+html[data-theme] body.pzui #app.gd :is(.card,.ds) :is(.card,.ds){background:var(--gcard-2)!important;border:.5px solid var(--tile-bd)!important;box-shadow:none!important;padding:12px!important}
+html[data-theme="light"] body.pzui #app.gd :is(.card,.ds){border-color:var(--gcard-bd)!important}
+/* tiras de números (Movimientos, Fuentes, Errores, Sistemas) */
+html[data-theme] .pz-stats{background:var(--gcard);border:1px solid transparent;border-radius:var(--rad-lg);box-shadow:inset 0 1px 0 var(--gcard-hi),var(--gcard-sh);margin-bottom:14px;overflow:hidden}
+html[data-theme] .pz-stats>div,html[data-theme] .pz-stats>div:first-child{padding:14px 12px}
+/* separación uniforme: indicadores, cifra grande de Récord y tarjetas que se tocaban */
+html[data-theme] body.pzui .pz-big{padding:18px 16px 16px}
+html[data-theme] .gx-hero{margin-bottom:14px}
+html[data-theme] .gx-kpis{margin-bottom:14px;gap:8px}
+html[data-theme] .gx-kpi{display:flex;flex-direction:column;border-radius:var(--rad-md)!important}
+html[data-theme] .gx-kpi small{min-height:2.6em;line-height:1.3;letter-spacing:.05em}
+html[data-theme] .gx-kpi b{font-size:30px}
+/* calendario: el color del borde dice si el día se ganó o se perdió */
+html[data-theme] .cc{background:var(--gcard-2)}
+html[data-theme] .cc.up{border-color:rgba(var(--green-rgb),.5)}
+html[data-theme] .cc.dn{border-color:rgba(var(--red-rgb),.55)}
+html[data-theme] .pz-ayer{background:var(--gcard);border:1px solid transparent;border-radius:var(--rad-md);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 var(--gcard-hi)}
+html[data-theme="light"] .pz-ayer{border-color:var(--gcard-bd)}
+/* ajustes finos de espacio */
+html[data-theme] .srch{background:var(--gcard-2);border:.5px solid var(--tile-bd);box-shadow:inset 0 1px 0 var(--gcard-hi)}
+html[data-theme] .srch input[type=search]{background:transparent!important;padding-left:0}
+html[data-theme] .pz-ph{margin-bottom:12px}
+html[data-theme] main#app>h1{margin-bottom:12px}
+html[data-theme] :is(.gx-card,.pz-glass,.pz-ap) .pz-3{background:none;gap:8px}
+html[data-theme] .pz-ap .pz-3{margin-bottom:12px}
+html[data-theme] .pz-fld input[type=number]{background:transparent!important;border-radius:0!important}
+html[data-theme] :is(.gx-card,.pz-glass,.pz-ap) .pz-3>div{background:var(--gcard-2);border:.5px solid var(--tile-bd);border-radius:var(--rad-sm);padding:10px 12px}
+html[data-theme] #app .pills+.sub{margin:10px 2px}
+html[data-theme] .snav{margin-top:10px}
+.snav a .spi,.pill .spi{margin-right:3px}
+html[data-theme="light"] .gx-seg button.on{background:#fff;box-shadow:0 2px 6px rgba(20,30,60,.16)}
+/* hojas que suben desde abajo (chat y ticket) y sugerencias del chat */
+html[data-theme="dark"] :is(#chp,.tks-in){background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 90px),rgba(10,10,11,.86)!important;-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+  border:0!important;border-radius:28px 28px 0 0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 .5px rgba(255,255,255,.14),0 -18px 50px rgba(0,0,0,.6)!important}
+html[data-theme] #chp :is(.ch-sg,.ch-wel-g .ch-sg){background:var(--gcard-2)!important;border:.5px solid var(--tile-bd)!important;color:var(--label)!important;box-shadow:inset 0 1px 0 var(--gcard-hi)}
+/* botón «i»: círculo de 26 px; el área que se toca sigue siendo de 44 */
+html[data-theme] .ib{position:relative;width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;line-height:26px;background:var(--gcard-2);box-shadow:inset 0 0 0 .5px var(--tile-bd)}
+.ib::after{content:"";position:absolute;inset:-9px}

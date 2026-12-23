@@ -25,7 +25,8 @@ La base SQLite vive comprimida (`history.db.gz`) en la rama `estado`. El usuario
 - Revisa visualmente en modo claro y oscuro, móvil (400 px) y escritorio, antes de publicar cambios de interfaz.
 
 ## Diseño (ver `docs/diseno.md`)
-- Sistema de diseño: `static/ds.css` (tokens y Liquid Glass) y `static/ui.js` (tema, iconos, Inicio y Más).
+- Sistema de diseño: `static/ds.css` (tokens y Liquid Glass), `static/ui.js` (tema, lente de la barra, Inicio y Más) y `static/iconos.js` (iconos).
+- Fondo negro puro por omisión; claro y automático se eligen en «Más». Iconos: una sola familia de línea fina y un solo color. Un emoji escrito en la app o en el servidor se dibuja como icono al pintarse: si usas uno nuevo, agrégalo al mapa `EMO` (hay prueba que lo exige).
 - Colores funcionales: verde = positivo, rojo = negativo, azul = información/acción, naranja = advertencia. Fuente del sistema (SF Pro).
 - Logo: `static/brand/nrnm_ojo/` (imagen que dio el usuario: emoji 👁️ sobre triángulo blanco). No cambiarlo.
 

@@ -1047,7 +1047,7 @@ function gxConfMini(c){
 async function viewPrecios(){
   $app.innerHTML=`<div class="pz gx"><div class="gx-aura"></div>
     <div class="gx-hero"><span class="gx-kicker">Price shopping</span><h1 class="gx-title">Mejores <em>precios</em></h1>
-      <p class="gx-sub">El precio justo de Pinnacle contra lo que paga cada casa. La ventaja está en el precio, no en el pronóstico.</p></header>
+      <p class="gx-sub">El precio justo de Pinnacle contra lo que paga cada casa. La ventaja está en el precio, no en el pronóstico.</p></div>
     <div id="gxb"><div class="gx-card gx-skel">Cargando precios…</div></div></div>`;
   const b=await v4get('/api/precios',120000).catch(()=>null); if(!location.hash.startsWith('#/precios')) return;
   const el=document.getElementById('gxb');
