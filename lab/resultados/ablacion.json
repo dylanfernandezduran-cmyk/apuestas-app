@@ -1,0 +1,311 @@
+{
+ "experimento": 25,
+ "fecha": "2026-12-23",
+ "criterio": "una variable aporta si quitarla empeora la devianza ≥ 0.5 % con IC 95 % > 0 (bootstrap por partido)",
+ "nfl": {
+  "n_entrena": 2125,
+  "n_prueba": 532,
+  "objetivos": {
+   "rec_yds": {
+    "devianza_M0": 20.3036,
+    "devianza_completo": 22.102,
+    "devianza_lineal": 22.0328,
+    "mejora_vs_M0_pct": -8.86,
+    "ic95_vs_M0": [
+     -15.14,
+     -3.04
+    ],
+    "ablacion": {
+     "forma del jugador (yardas)": {
+      "empeora_pct": -0.28,
+      "ic95": [
+       -4.01,
+       3.53
+      ],
+      "aporta": false
+     },
+     "forma del jugador (recepciones)": {
+      "empeora_pct": -1.93,
+      "ic95": [
+       -4.39,
+       0.43
+      ],
+      "aporta": false
+     },
+     "objetivos del jugador": {
+      "empeora_pct": -2.18,
+      "ic95": [
+       -4.92,
+       0.62
+      ],
+      "aporta": false
+     },
+     "parte de objetivos del equipo": {
+      "empeora_pct": -2.32,
+      "ic95": [
+       -5.16,
+       0.63
+      ],
+      "aporta": false
+     },
+     "volumen de pase del equipo": {
+      "empeora_pct": -0.23,
+      "ic95": [
+       -2.38,
+       2.23
+      ],
+      "aporta": false
+     },
+     "defensa rival (yardas por recepción)": {
+      "empeora_pct": -1.49,
+      "ic95": [
+       -3.78,
+       0.76
+      ],
+      "aporta": false
+     },
+     "semana": {
+      "empeora_pct": 1.76,
+      "ic95": [
+       -0.41,
+       3.89
+      ],
+      "aporta": false
+     }
+    },
+    "permutacion": {
+     "p_yds": {
+      "empeora_pct": 19.78,
+      "sd_pct": 3.44
+     },
+     "p_rec": {
+      "empeora_pct": 0.66,
+      "sd_pct": 1.2
+     },
+     "p_tgt": {
+      "empeora_pct": 6.02,
+      "sd_pct": 1.62
+     },
+     "p_share": {
+      "empeora_pct": 31.9,
+      "sd_pct": 4.76
+     },
+     "t_vol": {
+      "empeora_pct": -0.32,
+      "sd_pct": 0.89
+     },
+     "o_ypr": {
+      "empeora_pct": -2.46,
+      "sd_pct": 0.29
+     },
+     "week": {
+      "empeora_pct": 0.0,
+      "sd_pct": 0.0
+     }
+    }
+   },
+   "receptions": {
+    "devianza_M0": 1.354,
+    "devianza_completo": 1.454,
+    "devianza_lineal": 1.5301,
+    "mejora_vs_M0_pct": -7.38,
+    "ic95_vs_M0": [
+     -13.94,
+     -1.12
+    ],
+    "ablacion": {
+     "forma del jugador (yardas)": {
+      "empeora_pct": -0.76,
+      "ic95": [
+       -3.24,
+       1.58
+      ],
+      "aporta": false
+     },
+     "forma del jugador (recepciones)": {
+      "empeora_pct": 2.26,
+      "ic95": [
+       -1.28,
+       5.68
+      ],
+      "aporta": false
+     },
+     "objetivos del jugador": {
+      "empeora_pct": -1.06,
+      "ic95": [
+       -2.92,
+       0.83
+      ],
+      "aporta": false
+     },
+     "parte de objetivos del equipo": {
+      "empeora_pct": 0.34,
+      "ic95": [
+       -2.41,
+       3.03
+      ],
+      "aporta": false
+     },
+     "volumen de pase del equipo": {
+      "empeora_pct": 1.07,
+      "ic95": [
+       -1.79,
+       3.92
+      ],
+      "aporta": false
+     },
+     "defensa rival (yardas por recepción)": {
+      "empeora_pct": 1.57,
+      "ic95": [
+       -1.25,
+       4.4
+      ],
+      "aporta": false
+     },
+     "semana": {
+      "empeora_pct": -0.09,
+      "ic95": [
+       -1.63,
+       1.7
+      ],
+      "aporta": false
+     }
+    },
+    "permutacion": {
+     "p_yds": {
+      "empeora_pct": 0.51,
+      "sd_pct": 0.8
+     },
+     "p_rec": {
+      "empeora_pct": 46.25,
+      "sd_pct": 4.92
+     },
+     "p_tgt": {
+      "empeora_pct": 0.13,
+      "sd_pct": 0.86
+     },
+     "p_share": {
+      "empeora_pct": 28.48,
+      "sd_pct": 3.54
+     },
+     "t_vol": {
+      "empeora_pct": 0.02,
+      "sd_pct": 0.82
+     },
+     "o_ypr": {
+      "empeora_pct": 0.15,
+      "sd_pct": 0.37
+     },
+     "week": {
+      "empeora_pct": 0.0,
+      "sd_pct": 0.0
+     }
+    }
+   }
+  }
+ },
+ "futbol": {
+  "n_entrena": 70760,
+  "n_prueba": 17691,
+  "objetivos": {
+   "shots": {
+    "devianza_M0": 1.4151,
+    "devianza_completo": 1.1707,
+    "devianza_lineal": 1.2103,
+    "mejora_vs_M0_pct": 17.28,
+    "ic95_vs_M0": [
+     15.37,
+     19.1
+    ],
+    "ablacion": {
+     "forma del jugador (remates)": {
+      "empeora_pct": 3.74,
+      "ic95": [
+       3.07,
+       4.35
+      ],
+      "aporta": true
+     },
+     "forma del jugador (a puerta)": {
+      "empeora_pct": 0.25,
+      "ic95": [
+       0.08,
+       0.41
+      ],
+      "aporta": false
+     },
+     "minutos recientes": {
+      "empeora_pct": 1.97,
+      "ic95": [
+       1.54,
+       2.41
+      ],
+      "aporta": true
+     },
+     "titular (alineación confirmada)": {
+      "empeora_pct": 8.86,
+      "ic95": [
+       7.99,
+       9.71
+      ],
+      "aporta": true
+     },
+     "remates del equipo": {
+      "empeora_pct": 0.12,
+      "ic95": [
+       0.01,
+       0.22
+      ],
+      "aporta": false
+     },
+     "remates que concede el rival": {
+      "empeora_pct": 0.7,
+      "ic95": [
+       0.39,
+       1.05
+      ],
+      "aporta": true
+     },
+     "local": {
+      "empeora_pct": 1.19,
+      "ic95": [
+       0.8,
+       1.56
+      ],
+      "aporta": true
+     }
+    },
+    "permutacion": {
+     "p_sh": {
+      "empeora_pct": 43.34,
+      "sd_pct": 0.65
+     },
+     "p_sot": {
+      "empeora_pct": 2.37,
+      "sd_pct": 0.11
+     },
+     "p_min": {
+      "empeora_pct": 4.43,
+      "sd_pct": 0.19
+     },
+     "starter": {
+      "empeora_pct": 21.81,
+      "sd_pct": 0.52
+     },
+     "t_sh": {
+      "empeora_pct": 0.14,
+      "sd_pct": 0.01
+     },
+     "o_conc": {
+      "empeora_pct": 1.46,
+      "sd_pct": 0.12
+     },
+     "home": {
+      "empeora_pct": 2.01,
+      "sd_pct": 0.13
+     }
+    }
+   }
+  }
+ }
+}

@@ -152,6 +152,15 @@ def summary():
             rows.append(dict(sport="futbol", market=f"ML · {k.replace('home', 'gana el local').replace('over', 'Más de 2.5')}", model=k.split(" · ")[1], n=v["n"],
                              mejora=vc["mejora_pct"], ic=vc["ic95"], ok_m0=False, ok_mkt=vc.get("supera"), con_precio=True,
                              mercado=v["logloss_cierre"], modelo=v["logloss_modelo"], nota="exp. 23 (GitHub Actions): contra el cierre de Pinnacle"))
+    AB = _j("ablacion.json")
+    if AB:
+        for sp in ("nfl", "futbol"):
+            for y, o in ((AB.get(sp) or {}).get("objetivos") or {}).items():
+                top = [k for k, v in o["ablacion"].items() if v.get("aporta")]
+                rows.append(dict(sport=sp, market=f"Ablación · {dict(rec_yds='yardas por recepción', receptions='recepciones', shots='remates del jugador').get(y, y)}",
+                                 model="árboles (Poisson)", n=AB[sp]["n_prueba"], mejora=o["mejora_vs_M0_pct"], ic=[x / 100 for x in o["ic95_vs_M0"]],
+                                 ok_m0=o["mejora_vs_M0_pct"] >= 0.5 and o["ic95_vs_M0"][0] > 0, ok_mkt=False, con_precio=False,
+                                 nota="exp. 25: aportan " + (", ".join(top) if top else "ninguna variable") + " · «mejora» vs media móvil del jugador"))
     for r in rows:
         r["estado"] = _st(r.get("ok_m0"), r.get("ok_mkt"), r.get("con_precio"))
         if r.get("ic"): r["ic"] = [round(x, 3) for x in r["ic"]]
@@ -167,4 +176,4 @@ def summary():
         nba_mercado=[dict(casa=k, **v) for k, v in mkt.items()],
         conclusion="Con datos públicos, ningún modelo propio le gana al precio sin margen de Pinnacle. El valor sigue en comparar el precio de cada casa contra Pinnacle.",
         criterios="Fijados antes de probar: mejora ≥ 0.5 % con IC 95 % que no cruza 0 (corrección BH) y, para generar picks, aportar información sobre el mercado recalibrado.",
-        fuente="lab/README.md · experimentos 9–23 (22-dic-2026)")
+        fuente="lab/README.md · experimentos 9–25 (23-dic-2026)")
