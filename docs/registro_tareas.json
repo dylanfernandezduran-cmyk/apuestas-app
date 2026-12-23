@@ -928,11 +928,11 @@
   "sec": 5,
   "tarea": "Alineaciones confirmadas y proyectadas",
   "estado": "✅",
-  "pct": 80,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Usarlas dentro de los modelos",
-  "excepcion": "ejecutable"
+  "pct": 90,
+  "pr": "#88",
+  "evidencia": "Exp. 25: la alineación confirmada (titular) es la variable que más aporta al modelo de remates (−8.9 % de devianza sin ella); el modelo de fútbol por jugador ya la usa",
+  "falta": "Alineaciones proyectadas en NBA/NFL dentro de los modelos",
+  "excepcion": "externa"
  },
  {
   "id": "T086",
@@ -1719,23 +1719,23 @@
   "id": "T157",
   "sec": 9,
   "tarea": "Ablation testing",
-  "estado": "🟡",
-  "pct": 60,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Sistemático por variable",
-  "excepcion": "ejecutable"
+  "estado": "✅",
+  "pct": 90,
+  "pr": "#88",
+  "evidencia": "Exp. 25 (lab/ablacion.py): ablación por grupo de variables con IC bootstrap en NFL y fútbol",
+  "falta": "Repetir en NBA cuando haya bitácoras guardadas",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T158",
   "sec": 9,
   "tarea": "Permutation Importance",
   "estado": "✅",
-  "pct": 80,
-  "pr": "sin cambio",
-  "evidencia": "",
-  "falta": "Otros deportes",
-  "excepcion": "ejecutable"
+  "pct": 90,
+  "pr": "#88",
+  "evidencia": "Exp. 25: permutation importance en NFL (yardas, recepciones) y fútbol (remates)",
+  "falta": "NBA y NHL con más datos",
+  "excepcion": "datos futuros"
  },
  {
   "id": "T159",
