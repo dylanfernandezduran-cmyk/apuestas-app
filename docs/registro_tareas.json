@@ -1171,9 +1171,9 @@
   "tarea": "Modelos bayesianos",
   "estado": "🧪",
   "pct": 85,
-  "pr": "#90",
-  "evidencia": "Exp. 27 (−14.3 % de devianza) registrado como versión prospectiva aparte fj-bayes-v1 (exp_preds): se guarda antes de cada partido (48 h) en líneas 0.5/1.5/2.5 y en líneas reales, con el modelo actual al lado (p_base); se califica solo con fut_jp y entra en evaluacion.py. Modelo actual intacto",
-  "falta": "Acumular registros (revisión automática a 150); contra Pinnacle no hay precio de remates por jugador de fútbol en las fuentes autorizadas. MCMC completo no disponible sin costo",
+  "pr": "#90, #94",
+  "evidencia": "Exp. 27 registrado como versión prospectiva aparte fj-bayes-v1 (exp_preds): se guarda antes de cada partido (48 h) en líneas 0.5/1.5/2.5 y en líneas reales, con el modelo actual al lado (p_base); se califica solo con fut_jp y se evalúa por partido y por jugador, no por línea (#94). Honesto: el −14.3 % es contra la media móvil; contra el modelo actual salió 1.1 % peor en 118 partidos ya jugados (IC 95 % −2.0 a −0.3). Modelo actual intacto",
+  "falta": "Acumular registros (revisión automática a 150 jugadores calificados); contra Pinnacle no hay precio de remates por jugador de fútbol en las fuentes autorizadas. MCMC completo no disponible sin costo",
   "excepcion": "datos futuros"
  },
  {
@@ -1368,11 +1368,11 @@
   "sec": 7,
   "tarea": "Correlación entre mercados",
   "estado": "✅",
-  "pct": 95,
-  "pr": "#91",
-  "evidencia": "Exp. 26 medido (lift 1.03 a 1.74) y usado en el SGP Lab: patas «anota» y «remata 2+» de jugador de fútbol con el lift del entrenamiento en vez de multiplicar; marcadas EXPERIMENTAL",
-  "falta": "Precios SGP para medir EV; relación entre dos jugadores y con otras patas no medida (se multiplica y se avisa)",
-  "excepcion": "externa (sin fuente gratis)"
+  "pct": 90,
+  "pr": "#91, #95",
+  "evidencia": "Exp. 26 y 28: dependencia jugador–equipo medida y usada en el SGP Lab (patas «anota» y «remata 2+» de un jugador de fútbol, EXPERIMENTAL) como razón de momios: en «anota + su equipo 2+» con equipos favoritos da 14.2 % cuando pasó 14.1 % (lift directo 15.8 %, multiplicar 10.8 %). Lo no medido no se calcula",
+  "falta": "Medir la relación entre dos jugadores del mismo partido (se puede con fut_jp). Precios SGP para medir EV: sin fuente gratis",
+  "excepcion": "ejecutable"
  },
  {
   "id": "T126",
@@ -2117,8 +2117,8 @@
   "tarea": "Filtros (deporte, liga, mercado, jugador, prob., EV)",
   "estado": "✅",
   "pct": 95,
-  "pr": "#92",
-  "evidencia": "Chips de deporte y liga del sistema de diseño en el Escáner (con conteo); revisado claro/oscuro, 400 px y escritorio",
+  "pr": "#92, #96",
+  "evidencia": "Chips de deporte y liga del sistema de diseño en el Escáner; el número de cada chip es lo que se lista al tocarlo (#96); revisado claro/oscuro, 400 px y escritorio",
   "falta": "—",
   "excepcion": "ninguna"
  },

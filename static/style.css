@@ -1731,4 +1731,5 @@ body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:var(--font)}
 .esc-r.experimental{opacity:.85}
 .esc-r .gx-rt{grid-template-columns:repeat(4,minmax(0,1fr))}
 .esc-r .gx-rt b{font-size:14px;overflow-wrap:anywhere;line-height:1.15}
+@media(max-width:520px){.esc-r .gx-rt{grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr))}.esc-r .gx-rt b{font-size:13px}}
 .esc-r .gx-rt small,.esc-r .gx-rt em{font-size:10px}
