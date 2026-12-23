@@ -1,5 +1,17 @@
 # Progreso de NRNM — archivo para retomar sin repetir trabajo
 
+## Ronda 23-dic-2026 (PR #90, #91, #92, #93 — integrados con squash al pasar «NRNM Pruebas»)
+- **T107 · fj-bayes-v1 (#90).** El Bayes jerárquico empírico de remates (exp. 27, Gamma–Poisson por posición, hiperparámetros congelados) quedó como versión prospectiva APARTE en `exp_preds` (`server/experimentos.py`). Se registra antes de cada partido de fútbol de las próximas 48 h (detalle del juego) para los jugadores que proyecta el modelo actual, en líneas 0.5/1.5/2.5 y en cualquier línea real de props (con precio de DraftKings si existe); guarda `p_base` = modelo actual `fj-2026-12-22`. Se califica sola con `fut_jp` (`grade_fj_bayes` en `build_static.py`) y aparece en Récord → Métricas («Remates jugador fútbol (Bayes) · fj-bayes-v1», columna «Modelo base»). El modelo actual no cambió.
+  - Honesto: `fj_preds` está **vacía en producción** (no han llegado props de remates de fútbol con precio), y no hay precio de Pinnacle para remates por jugador en las fuentes autorizadas: la comparación contra Pinnacle quedará «sin precio» hasta que exista; la comparación útil por ahora es contra el modelo actual y el promedio histórico por línea. Revisión automática a 150/300/600/1200.
+- **T125 · SGP Lab con jugadores (#91).** Patas «anota» y «remata 2+» (4 jugadores por equipo) en Simulación → SGP Lab, marcadas 🧪 EXPERIMENTAL. Con patas del equipo usa el lift de entrenamiento del exp. 26 (equipo anota 2+, equipo gana, 3+ goles) en vez de multiplicar; el par no aceptado (remata 2+ con 3+ goles) y las relaciones no medidas (dos jugadores, otras patas) se multiplican y se avisa. «Anota» = 0 si las patas exigen que su equipo no anote. Sin EV (no hay precio SGP).
+- **Escáner (#92).** Chips de deporte y liga (`.pill` del sistema de diseño) con conteo; `/api/escaner` trae `filtros`. Revisado en claro/oscuro, 400 px y escritorio.
+- Registro de tareas: T107 85 % (datos futuros), T125 95 % (precios SGP: externa), T193 95 %. `registro_tareas.md` se regeneró desde el `.json`.
+
+### Pendiente después de esta ronda
+1. fj-bayes-v1: esperar registros calificados (primer corte a 150). Si alguna vez hay precio de remates por jugador de Pinnacle, guardarlo en `p_ref`.
+2. Las patas de jugador del SGP Lab dependen de `fut_jugadores`, que sólo existe para partidos de fútbol de las próximas 48 h (en fechas sin fútbol, como Navidad, no aparecen).
+3. T085 (minutos NBA en una versión nueva) y lo demás de «Pendientes ejecutables» abajo sigue igual.
+
 Última actualización: 22-dic-2026 · rama `fase14-ejecucion` · PR #77 (se apila sobre #72 → #76).
 
 ## Estado de integración

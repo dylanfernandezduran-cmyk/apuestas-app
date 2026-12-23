@@ -1,28 +1,29 @@
 # Registro de tareas NRNM (210, con identificador único)
 
-Actualizado: 22-dic-2026 (rama `fase14-ejecucion`, PR #77). Desarrollo técnico promedio: **78.0 %**.
+Actualizado: 23-dic-2026 (PR #90–#93; generado desde `registro_tareas.json`). Desarrollo técnico promedio: **79.4 %**.
 
 | Estado | Tareas |
 |---|---|
-| ✅ | 122 |
-| 🧪 | 57 |
-| 🟡 | 21 |
+| ✅ | 124 |
+| 🧪 | 61 |
+| 🟡 | 15 |
 | ⛔ | 9 |
 | 🔴 | 1 |
 
 | Qué falta (tipo) | Tareas |
 |---|---|
 | ninguna | 134 |
-| datos futuros | 35 |
-| externa (sin fuente gratis) | 21 |
-| ejecutable | 10 |
+| datos futuros | 42 |
+| externa (sin fuente gratis) | 22 |
 | científico | 8 |
+| externa | 1 |
 | externa (recursos) | 1 |
+| — | 1 |
 | merge pendiente (usuario) | 1 |
 
 «datos futuros» = la infraestructura ya registra y califica sola; falta que pasen partidos. «externa» = no existe fuente gratuita y autorizada (comprobado). «ejecutable» = trabajo que todavía se puede hacer con lo disponible.
 
-| ID | Sección | Tarea | Estado | % | PR | Evidencia de esta ronda | Falta | Tipo |
+| ID | Sección | Tarea | Estado | % | PR | Evidencia | Falta | Tipo |
 |---|---|---|---|---|---|---|---|---|
 | T001 | 1 | Moneyline (1X2) | ✅ | 90 % | sin cambio | — | — | ninguna |
 | T002 | 1 | Doble oportunidad | ✅ | 85 % | #77 | Rendimiento por mercado extra en Métricas (doble oportunidad, DNB…) | Significancia: datos futuros | datos futuros |
@@ -108,7 +109,7 @@ Actualizado: 22-dic-2026 (rama `fase14-ejecucion`, PR #77). Desarrollo técnico 
 | T082 | 5 | Rendimiento durante la temporada | ✅ | 90 % | sin cambio | — | — | ninguna |
 | T083 | 5 | Rendimiento local y visitante | ✅ | 85 % | sin cambio | — | — | ninguna |
 | T084 | 5 | Calidad de los rivales | ✅ | 75 % | sin cambio | — | — | ninguna |
-| T085 | 5 | Alineaciones confirmadas y proyectadas | ✅ | 80 % | sin cambio | — | Usarlas dentro de los modelos | ejecutable |
+| T085 | 5 | Alineaciones confirmadas y proyectadas | ✅ | 90 % | #88 | Exp. 25: la alineación confirmada (titular) es la variable que más aporta al modelo de remates (−8.9 % de devianza sin ella); el modelo de fútbol por jugador ya la usa | Alineaciones proyectadas en NBA/NFL dentro de los modelos | externa |
 | T086 | 5 | Lesiones y suspensiones | ✅ | 80 % | sin cambio | — | Suspensiones de fútbol | externa (sin fuente gratis) |
 | T087 | 5 | Descanso y fatiga | ✅ | 80 % | sin cambio | — | — | ninguna |
 | T088 | 5 | Cambios tácticos | ⛔ | 0 % | sin cambio | — | — | externa (recursos) |
@@ -130,7 +131,7 @@ Actualizado: 22-dic-2026 (rama `fase14-ejecucion`, PR #77). Desarrollo técnico 
 | T104 | 6 | Beta-binomial | ⛔ | 100 % | sin cambio | — | — | científico |
 | T105 | 6 | Regresión logística | ✅ | 100 % | #77 | Logística M5 integrada en la app (#72) | — | ninguna |
 | T106 | 6 | Regresión regularizada | 🧪 | 100 % | sin cambio | — | — | ninguna |
-| T107 | 6 | Modelos bayesianos | 🟡 | 50 % | sin cambio | — | Bayes completo | ejecutable |
+| T107 | 6 | Modelos bayesianos | 🧪 | 85 % | #90 | Exp. 27 (−14.3 % de devianza) registrado como versión prospectiva aparte fj-bayes-v1 (exp_preds): se guarda antes de cada partido (48 h) en líneas 0.5/1.5/2.5 y en líneas reales, con el modelo actual al lado (p_base); se califica solo con fut_jp y entra en evaluacion.py. Modelo actual intacto | Acumular registros (revisión automática a 150); contra Pinnacle no hay precio de remates por jugador de fútbol en las fuentes autorizadas. MCMC completo no disponible sin costo | datos futuros |
 | T108 | 6 | XGBoost | ✅ | 100 % | #77 | Habilitado gratis en GitHub Actions (lab-ml.yml). Exp. 23: peor que Pinnacle (−1.0 % log-loss) | — | ninguna |
 | T109 | 6 | LightGBM | ✅ | 100 % | #77 | Habilitado en Actions. Exp. 23: peor que Pinnacle (−1.6 %) | — | ninguna |
 | T110 | 6 | Modelos multivariados | 🧪 | 100 % | #74 | — | — | ninguna |
@@ -140,20 +141,20 @@ Actualizado: 22-dic-2026 (rama `fase14-ejecucion`, PR #77). Desarrollo técnico 
 | T114 | 6 | Platt Scaling | ⛔ | 100 % | sin cambio | — | — | científico |
 | T115 | 7 | Simulación de marcadores | ✅ | 90 % | sin cambio | — | — | ninguna |
 | T116 | 7 | Simulación de goles | ✅ | 90 % | sin cambio | — | — | ninguna |
-| T117 | 7 | Simulación de córners | 🟡 | 45 % | — | — | Llevar al motor | ejecutable |
-| T118 | 7 | Simulación de tarjetas | 🟡 | 40 % | sin cambio | — | Igual | ejecutable |
+| T117 | 7 | Simulación de córners | 🧪 | 80 % | #86 | Córners (total, por equipo, hándicap) y tarjetas en la pestaña Simulación de cada partido de fútbol, con el modelo cc-v1 sobre cc_games | Validación prospectiva cc-v1 (≥150 calificadas) | datos futuros |
+| T118 | 7 | Simulación de tarjetas | 🧪 | 80 % | #86 | Córners (total, por equipo, hándicap) y tarjetas en la pestaña Simulación de cada partido de fútbol, con el modelo cc-v1 sobre cc_games | Validación prospectiva cc-v1 (≥150 calificadas) | datos futuros |
 | T119 | 7 | Simulación de remates | 🧪 | 60 % | #72 | — | — | ninguna |
 | T120 | 7 | Simulación de minutos de jugadores | 🟡 | 35 % | #77 | Historia de minutos proyectados de NBA guardándose | Acumular partidos (datos futuros) | datos futuros |
-| T121 | 7 | Simulación de puntos, rebotes y asistencias | 🟡 | 30 % | sin cambio | — | Llevar a la app | ejecutable |
-| T122 | 7 | Simulación de yardas, recepciones y TD | 🟡 | 50 % | #77 | Distribuciones por jugador (acarreos, más larga) desde nflverse en la app | Yardas por jugador conjuntas (ejecutable) | ejecutable |
+| T121 | 7 | Simulación de puntos, rebotes y asistencias | 🧪 | 80 % | #87 | Simulación conjunta por jugador (cópula gaussiana: marginales de playermodel + correlación de rangos de sus juegos) en la pantalla de cada prop: líneas, combos, doble-doble | Validación prospectiva contra el mercado | datos futuros |
+| T122 | 7 | Simulación de yardas, recepciones y TD | 🧪 | 80 % | #87 | Simulación conjunta por jugador (cópula gaussiana: marginales de playermodel + correlación de rangos de sus juegos) en la pantalla de cada prop: líneas, combos, doble-doble | Validación prospectiva contra el mercado | datos futuros |
 | T123 | 7 | Simulación por mitades y cuartos | 🧪 | 85 % | #72, #73 | — | Calificar | datos futuros |
 | T124 | 7 | Escenarios alternativos de alineaciones | 🔴 | 0 % | sin cambio | — | — | ninguna |
-| T125 | 7 | Correlación entre mercados | 🧪 | 75 % | #74 | — | Medir dependencia jugador-equipo | ejecutable |
+| T125 | 7 | Correlación entre mercados | ✅ | 95 % | #91 | Exp. 26 medido (lift 1.03 a 1.74) y usado en el SGP Lab: patas «anota» y «remata 2+» de jugador de fútbol con el lift del entrenamiento en vez de multiplicar; marcadas EXPERIMENTAL | Precios SGP para medir EV; relación entre dos jugadores y con otras patas no medida (se multiplica y se avisa) | externa (sin fuente gratis) |
 | T126 | 7 | Probabilidades conjuntas para SGP | 🧪 | 70 % | #74 | — | Precios SGP | externa (sin fuente gratis) |
 | T127 | 7 | Pruebas de convergencia | ✅ | 100 % | sin cambio | — | — | ninguna |
 | T128 | 7 | Incertidumbre de parámetros | ✅ | 90 % | #77 | Monte Carlo re-muestrea las desviaciones según su n (χ²) | — | ninguna |
 | T129 | 8 | Probabilidad estimada | ✅ | 95 % | sin cambio | — | — | ninguna |
-| T130 | 8 | Intervalo de incertidumbre | ✅ | 85 % | sin cambio | — | Props y mercados extra | ejecutable |
+| T130 | 8 | Intervalo de incertidumbre | ✅ | 95 % | #87 | Intervalo del 80 % (p10–p90) por estadística en la simulación del jugador (#87); córners y tarjetas con distribución (#86) | — | — |
 | T131 | 8 | Probabilidad implícita | ✅ | 95 % | sin cambio | — | — | ninguna |
 | T132 | 8 | Probabilidad sin margen | ✅ | 95 % | sin cambio | — | — | ninguna |
 | T133 | 8 | Cuota justa | ✅ | 95 % | sin cambio | — | — | ninguna |
@@ -180,8 +181,8 @@ Actualizado: 22-dic-2026 (rama `fase14-ejecucion`, PR #77). Desarrollo técnico 
 | T154 | 9 | Predicciones congeladas antes del partido | ✅ | 95 % | sin cambio | — | — | ninguna |
 | T155 | 9 | Prevención de data leakage | ✅ | 95 % | sin cambio | — | — | ninguna |
 | T156 | 9 | Prevención de sobreajuste | ✅ | 90 % | sin cambio | — | — | ninguna |
-| T157 | 9 | Ablation testing | 🟡 | 60 % | sin cambio | — | Sistemático por variable | ejecutable |
-| T158 | 9 | Permutation Importance | ✅ | 80 % | sin cambio | — | Otros deportes | ejecutable |
+| T157 | 9 | Ablation testing | ✅ | 90 % | #88 | Exp. 25 (lab/ablacion.py): ablación por grupo de variables con IC bootstrap en NFL y fútbol | Repetir en NBA cuando haya bitácoras guardadas | datos futuros |
+| T158 | 9 | Permutation Importance | ✅ | 90 % | #88 | Exp. 25: permutation importance en NFL (yardas, recepciones) y fútbol (remates) | NBA y NHL con más datos | datos futuros |
 | T159 | 9 | SHAP | ✅ | 100 % | #77 | Habilitado en Actions. Exp. 23: la variable dominante es la apertura de Pinnacle | — | ninguna |
 | T160 | 9 | Calibración de probabilidades | ✅ | 90 % | sin cambio | — | — | ninguna |
 | T161 | 9 | Corrección por comparaciones múltiples | ✅ | 100 % | sin cambio | — | — | ninguna |
@@ -216,7 +217,7 @@ Actualizado: 22-dic-2026 (rama `fase14-ejecucion`, PR #77). Desarrollo técnico 
 | T190 | 11 | Récord histórico | ✅ | 95 % | sin cambio | — | — | ninguna |
 | T191 | 11 | Rendimiento por mercado | ✅ | 80 % | sin cambio | — | — | ninguna |
 | T192 | 11 | Comparador de momios entre casas | ✅ | 90 % | sin cambio | — | — | ninguna |
-| T193 | 11 | Filtros (deporte, liga, mercado, jugador, prob., EV) | ✅ | 90 % | #76 | — | — | ninguna |
+| T193 | 11 | Filtros (deporte, liga, mercado, jugador, prob., EV) | ✅ | 95 % | #92 | Chips de deporte y liga del sistema de diseño en el Escáner (con conteo); revisado claro/oscuro, 400 px y escritorio | — | ninguna |
 | T194 | 11 | Ordenar por probabilidad de acierto | ✅ | 90 % | #76 | — | — | ninguna |
 | T195 | 11 | Ordenar por valor esperado | ✅ | 90 % | #76 | — | — | ninguna |
 | T196 | 11 | Mercado mejor evaluado de cada partido | ✅ | 90 % | sin cambio | — | — | ninguna |
