@@ -40,7 +40,7 @@ Nunca la pongas en el repositorio, en la página ni en un chat.
 | `MAX_POR_PERSONA` | 80 al día | Llamadas al modelo por persona (una pregunta usa de 1 a 6) |
 | `MAX_NEURONAS` | 9 000 al día | Se detiene antes de las 10 000 gratuitas de Workers AI |
 
-Con esos topes caben unas 60 a 120 preguntas al día entre todos los usuarios (estimación: 60–80 neuronas por llamada, de 1 a 2 llamadas por pregunta).
+Con esos topes caben unas 60 a 120 preguntas al día entre todos los usuarios (estimación: unas 32 neuronas como mínimo y de 60 a 100 cuando el modelo pide más datos; un tercio de las preguntas ni siquiera lo usa).
 Al agotarse, la app avisa y contesta con el motor propio hasta las 00:00 UTC. En el plan gratuito, Cloudflare rechaza el exceso; no lo cobra.
 
 El control de origen evita que otras páginas usen el puente desde un navegador, pero no detiene a quien falsifique la cabecera; para eso están los topes.
