@@ -179,7 +179,7 @@ def test_chat_system_has_sections_and_no_certainty():
 # ---- UI acceptance (spec §3, §4, §8)
 def test_screens_nav_footer_tokens_and_copy():
     html, css, app = src("static", "index.html"), src("static", "style.css"), src("static", "app.js")
-    rec, ch, tk, det = src("static","recdia.js"), src("static","chat.js"), src("static","ticket.js"), src("static","detalle.js")
+    rec, ch, tk, det = src("static","recdia.js"), src("static","ia","ui.js"), src("static","ticket.js"), src("static","detalle.js")
     blob = html + app + rec + ch + tk + det
     ds, ui = src("static", "ds.css"), src("static", "ui.js")
     bnav = html.split('id="bnav"',1)[1].split("</nav>",1)[0]
@@ -213,9 +213,9 @@ def test_screens_nav_footer_tokens_and_copy():
     # Deportes
     assert "En vivo ahora" in app
     # IA
-    ch = src("static", "chat.js")
-    assert "Analista NRNM · datos reales" in ch
-    assert "Props NBA" in ch and "Alineaciones" in ch and "Movimientos de línea" in ch   # parlays/tickets se quitaron
+    ch = src("static", "ia", "ui.js")
+    assert "NRNM Intelligence" in ch and "no garantías" in ch and "nrnm_ia_v1" in ch
+    assert "bankroll" not in ch.lower() and "innerHTML=q" not in ch   # sin campos de banca fijos en el asistente
     # Método
     assert "Probabilidad final" in app and "Edge y EV" in app and "Casas y consenso" in app
     assert "RLM y dinero" in app and "Confianza" in app

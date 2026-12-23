@@ -178,7 +178,7 @@ const MORE=[
     ['shield','Confianza','Calidad de cada lectura','#/confianza'],
     ['layers','Sistemas','Reglas históricas NFL y fútbol','#/sistemas'],
     ['bolt','Retos','Retos y rachas','#/retos'],
-    ['sparkle','Asistente','Pregunta por un juego','#/ia']]],
+    ['sparkle','NRNM Intelligence','Pregunta con datos reales','#/ia']]],
   ['Alertas y cuenta',[
     ['bell','Alertas','Cambios de línea vigilados','#/alertas'],
     ['bell','Avisos','Notificaciones de la app','#/avisos'],

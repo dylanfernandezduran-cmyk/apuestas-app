@@ -3,7 +3,7 @@
 const fs=require('fs'), zlib=require('zlib'), path=require('path'), vm=require('vm');
 const RAIZ=path.resolve(__dirname,'..','..'), S=f=>path.join(RAIZ,'static',f);
 const clave=r=>{ let [p,q]=r.split('?'); p=p.replace(/^\/api\//,''); if(q) p+='@'+q.split('&').filter(Boolean).sort().join('&').replace(/[^A-Za-z0-9._-]/g,'_'); return p+'.json'; };   // misma regla que staticUrl() y key_for()
-const IA_JS=['calc','datos','entidades','herramientas','herramientas_datos','motor','llm','vision'];
+const IA_JS=['calc','datos','entidades','herramientas','herramientas_datos','motor','bloques','llm','vision'];
 let _foto=null; const FOTO=()=>_foto||(_foto=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'foto.json.gz'))).toString('utf8')));
 function crear(dir,o){ // dir: carpeta con data/, o null para usar la foto incluida
   o=o||{}; const lee=n=>{ if(!dir) return n in FOTO()?JSON.stringify(FOTO()[n]):null; const f=path.join(dir,n); return fs.existsSync(f)?fs.readFileSync(f,'utf8'):null; }; const nada=()=>{}, el=()=>({addEventListener:nada,appendChild:nada,classList:{add:nada,remove:nada,toggle:nada},style:{},dataset:{},setAttribute:nada,querySelector:()=>null,querySelectorAll:()=>[]});

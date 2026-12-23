@@ -1,6 +1,6 @@
 # Auditoría de la IA anterior y diseño de NRNM Intelligence
 
-Fecha: 23 de diciembre de 2026. Código revisado: `static/chat.js` (609 líneas), `server/chat.py` (157) y los endpoints `/api/chat*`.
+Fecha: 23 de diciembre de 2026. Código revisado: `static/chat.js` (609 líneas; retirado, copia para comparar en `tests/ia/anterior/chat.js`), `server/chat.py` (157) y los endpoints `/api/chat*`.
 
 ## Qué era la IA anterior
 
