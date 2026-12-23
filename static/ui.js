@@ -119,7 +119,7 @@ async function viewInicio(){
   const [home,picks,esc,ev,day]=await Promise.all([settle(api('/api/home')),settle(api('/api/picks?scope=hoy')),settle(api('/api/escaner')),settle(api('/api/evaluacion')),settle(api('/api/record/day'))]);
   if(typeof ROUTE_SEQ!=='undefined' && seq!==ROUTE_SEQ) return;
   if(!home && !picks){ app.innerHTML=(typeof errBox==='function'?errBox('No se pudieron cargar los datos.'):'<div class="err">No se pudieron cargar los datos.</div>'); const b=document.getElementById('retry'); if(b) b.onclick=()=>route(); return; }
-  const rm=(home&&home.record_main)||{}, today=(home&&home.today)||[], live=(home&&home.live)||[], items=(picks&&picks.items)||[];
+  const rm=(home&&(home.record_all||home.record_main))||{}, today=(home&&home.today)||[], live=(home&&home.live)||[], items=(picks&&picks.items)||[];
   const nMk=esc&&esc.rows?esc.rows.length:null, nMod=ev&&ev.modelos?Object.keys(ev.modelos).length:null;
   const d=new Date(), fecha=(x=>x.charAt(0).toUpperCase()+x.slice(1))(d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}));
   // rendimiento 30 días: récord diario publicado (todos los picks registrados), sólo días ya pasados

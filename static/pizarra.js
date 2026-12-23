@@ -86,7 +86,7 @@ async function viewRadar(scope, sp){
   t.innerHTML = val.length ? `<em class="pz-num">${val.length}</em> ${val.length===1?'pick':'picks'} con valor` : 'Sin picks con valor';
   pzCount(t.querySelector('.pz-num'), val.length);
   const tv = rec && rec.tiers && rec.tiers.valor;
-  document.getElementById('pzs').innerHTML = (rolled?'<span class="pos">Ya no quedan juegos hoy</span> · ':'')+`${f.length} ${f.length===1?'juego':'juegos'}${tv&&tv.graded?` · con valor <span class="${tv.units>0?'pos':'neg'}">${pzSg(tv.units,1,'u')}</span>${tv.clv_avg!=null?` · CLV <span class="${tv.clv_avg>0?'pos':'neg'}">${pzSg(tv.clv_avg,1)}</span>`:''}`:''}`;
+  document.getElementById('pzs').innerHTML = (rolled?'<span class="pos">Ya no quedan juegos hoy</span> · ':'')+`${allG.length} ${allG.length===1?'juego':'juegos'}${tv&&tv.graded?` · con valor <span class="${tv.units>0?'pos':'neg'}">${pzSg(tv.units,1,'u')}</span>${tv.clv_avg!=null?` · CLV <span class="${tv.clv_avg>0?'pos':'neg'}">${pzSg(tv.clv_avg,1)}</span>`:''}`:''}`;
   const row = it => { const g=it.game, s=sides(g), sg=(it.suggestions||[])[0], rc=(!it.published&&it.recorded&&it.recorded.tier==='valor')?it.recorded:null;
     // pick ya registrado (cuenta en el récord) cuyo precio cambió: se muestra como se registró, con aviso
     const l = rc ? Object.assign({}, it.lean||{}, {label:rc.label, price:rc.odds, book:rc.book, line:rc.line, ev:null, units:null, why_short:[{k:'info', t:`Registrado a ${pzAm(rc.odds)} en ${rc.book||'—'}: cuenta en el récord. El precio ya cambió; hoy ya no pasa los filtros.`}]}) : it.lean;
@@ -640,7 +640,7 @@ if(typeof dAnalisis==='function') dAnalisis = () => '';
 // ---------- Juegos (cartelera)
 async function viewPartidos(sp, scope){
   sp=sp||PZ.sp||'todos'; scope=scope==='manana'?'manana':'hoy';
-  $app.innerHTML=`<div class="pz"><header class="pz-ph"><h1>Juegos</h1><p>Todos los partidos con su proyección y el pick del modelo.</p></header>
+  $app.innerHTML=`<div class="pz"><header class="pz-ph"><h1>Juegos</h1><p>Todos los partidos con su proyección. «Pick» sólo aparece cuando hay valor; lo demás es inclinación.</p></header>
     <nav class="pz-tabs" aria-label="Día"><a href="#/partidos/${sp}/hoy" class="${scope==='hoy'?'on':''}">Hoy</a><a href="#/partidos/${sp}/manana" class="${scope==='manana'?'on':''}">Mañana</a></nav>
     ${pzSportChips(sp, k=>`#/partidos/${k}/${scope}`)}
     <div id="pzl"><div class="skel">Cargando partidos…</div></div></div>`;
@@ -651,7 +651,7 @@ async function viewPartidos(sp, scope){
     return `<a class="pz-row" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}">
       <div class="pz-meta m" style="display:flex;justify-content:space-between"><span>${pzLg(g)} · ${esc(pzTime(g.date))}</span>${l.price!=null?`<span class="${ok?'pos':''}">${ok?'CON VALOR':'INCLINACIÓN'}</span>`:''}</div>
       <div class="pz-gm">${tm(s[0])}${tm(s[1])}</div>
-      ${l.price!=null?`<div class="pz-gp"><span>Pick <b class="${ok?'pos':''}">${pzPickName(l,g)}</b></span><span class="m">${pzAm(l.price)}${l.book?' '+esc(l.book.toUpperCase()):''}<em> EV ${pzSg(l.ev,1,'%')}</em></span></div>`:''}
+      ${l.price!=null?`<div class="pz-gp"><span>${ok?'Pick ':''}<b class="${ok?'pos':''}">${pzPickName(l,g)}</b></span><span class="m">${pzAm(l.price)}${l.book?' '+esc(l.book.toUpperCase()):''}<em> EV ${pzSg(l.ev,1,'%')}</em></span></div>`:''}
     </a>`; };
   document.getElementById('pzl').innerHTML=f.length?f.map(row).join(''):`<div class="pz-empty">No hay partidos pendientes con análisis para este filtro.</div>`;
 }
@@ -743,7 +743,7 @@ setTimeout(()=>{ if(typeof pzBellDot==='function') pzBellDot(); }, 3500);
   window.addEventListener('scroll',()=>{ const n=window.scrollY; if(Math.abs(n-y)<6) return;
     document.body.classList.toggle('pz-down', n>y && n>120); y=n; clearTimeout(t); t=setTimeout(()=>document.body.classList.remove('pz-down'),1200); },{passive:true}); })();
 // ---------- Fuentes de datos: panel de proveedores (sólo lectura; las llaves nunca llegan a la app)
-const PZ_PST={ok:['pos','● Activo'],tope:['pos','● Activo · tope del día'],error:['neg','● Con error'],viejo:['neg','● Sin respuesta reciente'],sin_datos:['mut','○ Sin datos'],sin_llave:['mut','○ Sin llave'],no_conectado:['mut','○ No conectado']};
+const PZ_PST={ok:['pos','● Activo'],tope:['pos','● Activo · tope del día'],sin_cupo:['neg','● Sin créditos'],error:['neg','● Con error'],viejo:['neg','● Sin respuesta reciente'],sin_datos:['mut','○ Sin datos'],sin_llave:['mut','○ Sin llave'],no_conectado:['mut','○ No conectado']};
 const pzAgo=ts=>{ if(!ts) return '—'; const m=Math.round((Date.now()/1000-ts)/60); return m<1?'ahora':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`; };
 async function viewFuentes(){
   $app.innerHTML=`<div class="pz"><header class="pz-ph pz-row0"><h1>Fuentes de datos</h1><a class="m" href="#/rendimiento">RÉCORD ›</a></header>
@@ -1072,7 +1072,7 @@ async function viewPrecios(){
         <div><small>Sin valor por debajo de</small><b class="m">${pzAm(o.min_price)}</b></div>
         <div class="${mvc}"><small>Pinnacle desde que abrió</small><b class="m">${mv==null?'—':(mv>0?'▲ ':mv<0?'▼ ':'')+gxSign(mv)+' pp'}</b>${o.against?'<em>en contra</em>':''}</div>
       </div>
-      <div class="gx-books">${o.books.map(x=>`<span class="gx-bk ${x.ev>=o.need?'v':x.ev>0?'c':'n'}"><b>${esc(x.book)}</b><span class="m">${pzAm(x.price)}</span><em class="m">${gxSign(x.ev)}%</em></span>`).join('')}</div></a>`; };
+      <div class="gx-books">${o.books.map(x=>`<span class="gx-bk ${x.ev>=o.need?'v':x.ev>0?'c':'n'}"><b>${esc(x.book)}</b><span class="m">${pzAm(x.price)}</span><em class="m">${gxSign(x.ev)}%</em></span>`).join('')}</div>${(o.por_confirmar||[]).length?`<p class="gx-duda">Por confirmar: ${o.por_confirmar.map(x=>`${esc(x.book)} ${pzAm(x.price)}`).join(' · ')}. Paga mucho más que las demás casas; no cuenta como valor.</p>`:''}</a>`; };
   const pkc=x=>`<a class="gx-card gx-pk ${x.still?'ok':'bad'}" href="#/juego/${encodeURIComponent(x.league)}/${encodeURIComponent(x.eid)}">
       <div class="gx-pkh"><span class="gx-dot"></span><b>${esc(x.label||'')}</b><span class="gx-tag">${x.still?'Sigue con valor':'Ya sin valor'}</span></div>
       <div class="gx-pkg"><div><small>Tomado</small><b class="m">${pzAm(x.odds)}</b><span>${esc(x.book||'—')}</span></div>
@@ -1095,7 +1095,7 @@ async function viewPrecios(){
       <div><b style="color:var(--green)">EV</b><span>Cuánto rinde por cada 100 a largo plazo a la cuota de esa casa.</span></div>
       <div><b style="color:var(--yellow)">Mínimo</b><span>Si la cuota baja de ahí, ya no conviene.</span></div>
       <div><b style="color:var(--red)">En contra</b><span>Pinnacle movió 2 pp o más contra esa selección.</span></div>
-      <p>Casas a más de 12 pp del justo se ignoran: casi siempre es un dato cruzado.</p></div>`]],'ops')}`;
+      <p>Sólo cuentan precios vistos en las últimas 2 h. Si una casa paga más de 5 % sobre la segunda mejor queda «por confirmar» y no cuenta como valor. A más de 12 pp del justo se ignora: casi siempre es un dato cruzado.</p></div>`]],'ops')}`;
   const draw=(k,lim=6)=>{ const A=ops.filter(o=>k==='todas'||o.status===k), L=A.slice(0,lim), box=document.getElementById('gxops');
     box.innerHTML=L.map(card).join('')+(A.length>lim?`<button type="button" class="gx-btn" id="gxmore">Ver ${Math.min(6,A.length-lim)} más · quedan ${A.length-lim}</button>`:'');
     const mb=document.getElementById('gxmore'); if(mb) mb.onclick=()=>draw(k,lim+6);

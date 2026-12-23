@@ -16,7 +16,7 @@ LEAGUES = ("nba", "nfl", "nhl", "mlb")
 
 PROV = {
     "theoddsapi": dict(name="The Odds API", env="THE_ODDS_API_KEY", host="api.the-odds-api.com",
-                       every_h=12, max_day=12, max_month=420, free_month=500, unit="créditos"),
+                       every_h=12, max_day=12, max_month=420, free_month=500, unit="créditos", cost=3),
     "therundown": dict(name="TheRundown", env="RUNDOWN_API_KEY", host="therundown.io",
                        every_h=3, max_day=40, max_month=1000, free_month=None, unit="consultas"),
     "propline": dict(name="PropLine", env="PROPLINE_API_KEY", host="api.prop-line.com",
@@ -144,7 +144,7 @@ async def run_propline(now=None, getter=None):
             pass
         _meta(f"{pid}:{lg}:matched", dict(events=len(evs or []), games=len(games), matched=len(idmap)))
         if not idmap: continue
-        ins = []
+        ins, vistos = [], []
         mk_props = ",".join(PL_PROPS[lg])
         for per in [None] + PL_PERIODS[lg]:
             # partido completo: líneas Y props de TODOS los partidos en una sola consulta (recomendación de PropLine)
@@ -158,6 +158,7 @@ async def run_propline(now=None, getter=None):
                 for r in main_lines(rows, pin_lines(lg, eid)):
                     kk = (pid, lg, eid, r["book"], r["market"], r["side"], r["line"])
                     val = r["price"]
+                    vistos.append((lg, eid, r["book"], r["market"], r["side"], r["line"]))
                     if _last.get(kk) == val: continue
                     _last[kk] = val
                     ins.append((pid, lg, eid, r["book"], r["market"], r["side"], r["line"], r["price"], int(now)))
@@ -165,9 +166,9 @@ async def run_propline(now=None, getter=None):
                 for ev in pl or []:
                     eid = idmap.get(str((ev or {}).get("id")))
                     if eid: n += nbanhl.store(lg, eid, "propline", main_prop_lines(parse_propline_props(ev, lg), nbanhl.pin_prop_lines(lg, eid)), now)
-        if ins:
+        if ins or vistos:
             with history._lock:
-                c = _c(); c.executemany("INSERT INTO ext_odds VALUES(?,?,?,?,?,?,?,?,?)", ins); c.commit()
+                c = _c(); c.executemany("INSERT INTO ext_odds VALUES(?,?,?,?,?,?,?,?,?)", ins); history.mark_seen(c, pid, vistos, now); c.commit()
             n += len(ins)
     return n
 
@@ -232,6 +233,12 @@ def _spend(pid, n=1, now=None):
     with history._lock:
         c = _c()
         c.execute("INSERT INTO ext_calls VALUES(?,?,?) ON CONFLICT(provider, day) DO UPDATE SET n = n + excluded.n", (pid, d, n)); c.commit()
+
+
+def sin_creditos(pid):
+    """True si el proveedor dice que ya no quedan créditos para otra consulta (se conserva una reserva de 20)."""
+    rem = _meta(f"{pid}:remaining")
+    return rem is not None and rem < PROV[pid].get("cost", 1) + 20
 
 
 def can_spend(pid, cost=1, now=None):
@@ -531,7 +538,7 @@ def store(pid, league, games, parsed, now=None):
     from . import data
     now = int(now or time.time())
     evs = [dict(home=e["home"], away=e["away"], start=e["start"], rows=r) for e, r in parsed]
-    ins = []
+    ins, vistos = [], []
     for g in games or []:
         st = data.parse_dt(g.get("date"))
         ev, flip = match_event(evs, g["home"]["name"], g["away"]["name"], st)
@@ -543,12 +550,13 @@ def store(pid, league, games, parsed, now=None):
                 side = "away" if side == "home" else "home"
             k = (pid, league, str(g["id"]), r["book"], r["market"], side, line)
             val = round(r["price"], 3)
+            vistos.append((league, g["id"], r["book"], r["market"], side, line))
             if _last.get(k) == val: continue
             _last[k] = val
             ins.append((pid, league, str(g["id"]), r["book"], r["market"], side, line, round(r["price"], 3), now))
-    if ins:
+    if ins or vistos:
         with history._lock:
-            c = _c(); c.executemany("INSERT INTO ext_odds VALUES(?,?,?,?,?,?,?,?,?)", ins); c.commit()
+            c = _c(); c.executemany("INSERT INTO ext_odds VALUES(?,?,?,?,?,?,?,?,?)", ins); history.mark_seen(c, pid, vistos, now); c.commit()
     return len(ins)
 
 
@@ -696,7 +704,7 @@ def status(now=None):
     for pid, p in PROV.items():
         u = usage(pid, now)
         res[pid] = dict(key_ok=bool(key(pid)), used_day=u["day"], cap_day=p["max_day"], used_month=u["month"], cap_month=p["max_month"],
-                        free_month=p["free_month"], unit=p["unit"], remaining=_meta(f"{pid}:remaining"),
+                        free_month=p["free_month"], unit=p["unit"], remaining=_meta(f"{pid}:remaining"), sin_creditos=sin_creditos(pid),
                         blocked_until=_meta(f"{pid}:blocked_until"), last_run=_meta(f"{pid}:last_run"), shape=_meta(f"{pid}:shape"),
                         matched=({lg: _meta(f"{pid}:{lg}:matched") for lg in ("nba", "nhl")} if pid == "propline" else None))
     return res

@@ -3,10 +3,12 @@ Sólo se listan movimientos de consenso de al menos MIN_MOVE_PP puntos porcentua
 Sin inventar datos: si falta historial o % tickets, no se fabrica la etiqueta."""
 from . import history
 from . import core as CORE
+from .market import BOOK_NAMES
 
 MIN_MOVE_PP = 3.0
 WINDOW_MIN = 180
 SHARP = "Pinnacle"
+NO_CASA = ("an15", "an30")
 
 def _snaps(pts):
     """pts: [[ts_s, line, price], ...] → [{book set later, t_ms, odds, line}]"""
@@ -44,12 +46,13 @@ def detect(series, min_pp=MIN_MOVE_PP):
             open_odds = now_odds = None
             last_t = 0
             for book, sd in books.items():
+                if book in NO_CASA: continue          # consenso y apertura no son casas: ahí no se apuesta
                 pts = sd.get(side) or []
                 ss = _snaps(pts)
                 if not ss:
                     continue
                 for s in ss:
-                    s["book"] = book
+                    s["book"] = BOOK_NAMES.get(book, book)
                     snaps.append(s)
                 if open_odds is None:
                     open_odds, open_line = ss[0]["odds"], ss[0].get("line")

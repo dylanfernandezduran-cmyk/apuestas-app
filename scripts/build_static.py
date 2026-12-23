@@ -86,7 +86,7 @@ async def main_():
                 except Exception: lan = {}
                 break
         lan_js = json.dumps(lan, ensure_ascii=False) if lan else "null"
-        html = html.replace("<head>", f"<head><script>window.NRNM_STATIC={{built:'{built}',lan:{lan_js}}};</script>", 1)
+        html = html.replace("<head>", f"<head><script>window.NRNM_STATIC={{built:'{built}',hours:{HOURS:g},lan:{lan_js}}};</script>", 1)
         open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(html)
         if lan:
             os.makedirs(os.path.join(OUT, "data"), exist_ok=True)

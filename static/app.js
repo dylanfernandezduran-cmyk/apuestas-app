@@ -101,7 +101,7 @@ async function api(path, ms){
     if(STATIC && NOSTATIC.some(r=>r.test(path))) throw new Error('Esto necesita el servidor: no está disponible en la versión en línea (GitHub). Ábrelo en el link local '+LOCAL_URL+' con la PC encendida.');
     const r = await fetch(STATIC ? staticUrl(path) : path, {signal: ac.signal, cache: STATIC ? 'no-store' : 'default'});
     if(STATIC && r.status===404 && /^\/api\/prop\//.test(path)) throw new Error('Este prop todavía no tiene su detalle publicado (se genera cada ~10 min). Regresa a la lista e intenta en unos minutos.');
-    if(STATIC && r.status===404) throw new Error('Sin datos publicados para esto todavía en la versión en línea (se refresca sola en GitHub; mira «actualizado hace»). Para datos al momento usa el link local '+LOCAL_URL+'.');
+    if(STATIC && r.status===404) throw Object.assign(new Error('Sin datos publicados para esto todavía en la versión en línea (se refresca sola en GitHub; mira «actualizado hace»). Para datos al momento usa el link local '+LOCAL_URL+'.'), {status:404});
     if(!r.ok) throw new Error((await r.json().catch(()=>({detail:r.statusText}))).detail||r.statusText);
     return await r.json();
   }catch(e){
@@ -574,12 +574,35 @@ function injHeroTags(d){
   }
   return tags.join(' ');
 }
+// La versión en línea sólo publica el análisis completo de los juegos cercanos. Para los demás se enseña lo que sí existe
+// (la ficha de la lista: equipos, hora, sede y cuotas) y cuándo sale el resto, en vez de un error.
+async function gamePreview(league, id){
+  let g=null; try{ g=((await api('/api/games?league='+encodeURIComponent(league))).games||[]).find(x=>String(x.id)===String(id)); }catch(e){}
+  if(!g||!g.home||!g.away) return '';
+  const H=(STATIC&&STATIC.hours)||48, from=new Date(Date.parse(g.date)-H*36e5), o=g.odds||{}, ml=o.ml||{}, sp=o.spread||{}, tt=o.total||{};
+  const sub=[g.note&&g.note!==g.league_name?g.note:'', g.venue, g.venue_city].filter(Boolean).map(esc).join(' · ');
+  const am=v=>v==null?SD:(v>0?'+':'')+v, ln=v=>v==null?'':(v>0?'+':'')+v+' ';
+  const row=(t,cells)=>cells.some(c=>c[1]!=null)?`<div class="gpv-r"><small>${t}</small>${cells.map(([n,p,l])=>`<span><i>${n}</i><b class="mono">${l||''}${am(p)}</b></span>`).join('')}</div>`:'';
+  const S=sides(g), nm=k=>esc(g[k].abbr||g[k].short||g[k].name);
+  const odds=row('Ganador',[...S.map(k=>[nm(k),ml[k]]),...(ml.draw!=null?[['Empate',ml.draw]]:[])])
+    +row('Hándicap',S.map(k=>[nm(k),(sp[k]||{}).price,ln((sp[k]||{}).line)]))
+    +row('Total',[['Más',(tt.over||{}).price,tt.over?tt.over.line+' ':''],['Menos',(tt.under||{}).price,tt.under?tt.under.line+' ':'']]);
+  const msg=g.state==='pre'?(from>Date.now()?`El análisis completo (probabilidades, casas y jugadores) se publica ${H} h antes: a partir del <b>${esc(fmtShort(from.toISOString()))}, ${esc(fmtTime(from.toISOString()))}</b> (CDMX).`
+      :'El análisis completo se publica en la próxima actualización, en unos minutos.')
+    :g.state==='post'?'El partido ya terminó y su análisis completo ya no se publica en línea.':'El análisis en vivo se publica en la próxima actualización.';
+  return `<a class="back" href="#/deporte/${g.sport}/${encodeURIComponent(league)}">← ${esc(g.league_name)}</a>
+    <div class="card gh2"><div class="gh2-t"><span>${esc(g.league_name)}</span>${stBadge(g)}</div>
+      <div class="hero">${heroSide(g,{},S[0])}<div class="hmid">${heroMid(g,{})}</div>${heroSide(g,{},S[1])}</div>${sub?`<div class="sub hsub">${sub}</div>`:''}</div>
+    <div class="card gpv"><h2>Falta para el análisis</h2><p>${msg}</p></div>
+    ${g.state==='pre'&&odds?`<div class="card gpv"><h2>Cuotas de ${esc(o.book||'la casa')}</h2>${odds}<p class="sub">Sólo informan: todavía no hay comparación contra Pinnacle ni pick.</p></div>`:''}`;
+}
 async function viewGame(league, id, silent){
   if(!silent) $app.innerHTML = gameSkel();
   let d;
   try{ d = await api(`/api/game/${encodeURIComponent(league)}/${id}`); }
   catch(e){
     if(!silent && location.hash.startsWith('#/juego/')){
+      if(e.status===404){ const h=await gamePreview(league,id); if(!location.hash.startsWith('#/juego/')) return; if(h){ $app.classList.add('gd'); $app.innerHTML=h; return; } }
       $app.innerHTML = errBox(e.message||'No se pudo analizar el partido.');
       const b=document.getElementById('retry'); if(b) b.onclick=()=>viewGame(league,id);
       return;

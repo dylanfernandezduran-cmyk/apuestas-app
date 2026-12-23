@@ -10,11 +10,11 @@ Por juego próximo (o en las últimas 3 h) y por mercado (ganador, hándicap, to
 Si algo no existe, no se inventa: el campo queda en None."""
 import time
 from . import history
+from .market import BOOK_NAMES as _BOOKS
 from .odds import am_to_prob
 
 SHARP, CONS, OPEN = "pin", "an15", "an30"
-BOOK_NAMES = {"pin": "Pinnacle", "an15": "Consenso", "an30": "Apertura", "an68": "DraftKings", "an69": "FanDuel", "an75": "BetMGM",
-              "an71": "BetRivers", "an79": "bet365", "an123": "Caesars", "an247": "Fanatics", "an2988": "Unibet"}
+BOOK_NAMES = {**_BOOKS, "an15": "Consenso", "an30": "Apertura"}
 STRONG_PP = 3.0
 STEAM_PP, STEAM_WIN = 2.0, 3600     # STEAM: la prob. sin vig de Pinnacle cambia ≥ 2 pp en ≤ 1 hora (dinero fuerte y rápido)
 LINE_STRONG = {"nba": 1.5, "nfl": 1.5, "nhl": 0.5, "mlb": 0.5, "futbol": 0.5, "tenis": 1.5}   # movimiento de línea «fuerte»
