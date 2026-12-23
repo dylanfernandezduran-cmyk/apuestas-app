@@ -1024,8 +1024,8 @@ table.cal th,table.cal td{padding:5px 4px}
 .ofh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .ofk{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin:6px 0 4px}
 .dn-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-.dn{display:flex;flex-direction:column;align-items:center;min-width:96px;text-align:center}
-.dn b{font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}.dn small{font-size:10.5px;color:var(--accent)}
+.dn-row .dn{display:flex;flex-direction:column;align-items:center;min-width:96px;text-align:center;color:inherit}
+.dn-row .dn b{font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}.dn-row .dn small{font-size:10.5px;color:var(--accent)}
 .dn-s{width:84px;height:84px;filter:drop-shadow(0 0 6px rgba(212,255,58,.55))}
 .dn-bg{fill:none;stroke:#1d1d22;stroke-width:8}
 .dn-fg{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round}

@@ -1,62 +1,28 @@
 /* NRNM · capa de interfaz del sistema de diseño (dic-2026, estilo Apple / Liquid Glass).
-   - Tema: automático / claro / oscuro (se guarda en localStorage «nrnm_theme»).
-   - Iconos tipo SF Symbols (SVG de trazo, sin emojis en la navegación).
+   - Tema: negro por omisión; claro y automático siguen en «Más» (se guarda en localStorage «nrnm_theme_v2»;
+     la llave anterior no se lee, para que el negro llegue también a quien tenía «automático»).
+   - Iconos: iconos.js.
    - Inicio (panel estilo Fitness/Salud) y «Más» (acceso a todas las herramientas).
    Sólo presenta datos reales que ya publica la app: no calcula probabilidades ni toca modelos. */
 (function(){
 'use strict';
-const KEY='nrnm_theme';
+const KEY='nrnm_theme_v2';
 const mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
-function pref(){ try{ return localStorage.getItem(KEY)||'auto'; }catch(e){ return 'auto'; } }
+function pref(){ try{ return localStorage.getItem(KEY)||'dark'; }catch(e){ return 'dark'; } }
 function resolved(p){ p=p||pref(); return p==='auto' ? (mq&&mq.matches?'light':'dark') : p; }
 function applyTheme(p){
   const t=resolved(p), h=document.documentElement;
   h.dataset.theme=t; h.dataset.themePref=p||pref();
   const bg=t==='light'?'#f2f2f7':'#000000';
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{ if(!m.media) m.content=bg; });
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{ m.content=bg; });
 }
 function setTheme(p){ try{ localStorage.setItem(KEY,p); }catch(e){} applyTheme(p); }
 if(mq){ const on=()=>{ if(pref()==='auto') applyTheme('auto'); }; mq.addEventListener?mq.addEventListener('change',on):mq.addListener(on); }
 applyTheme();
 window.NRNMTheme={get:pref, set:setTheme, resolved};
 
-/* ---------- iconos (trazo 1.8, esquinas redondeadas, 24×24) ---------- */
-const P={
-  home:'<path d="M3.5 10.5 12 3.8l8.5 6.7"/><path d="M5.5 9.2V20h4.6v-5.6h3.8V20h4.6V9.2"/>',
-  games:'<rect x="3" y="4.5" width="18" height="16" rx="3.2"/><path d="M3 9.5h18M8 3v3.2M16 3v3.2"/><path d="M7.5 13.5h3M7.5 16.8h3M13.5 13.5h3"/>',
-  scan:'<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/><path d="M8 11.8l1.8-2.4 1.8 1.6 2.2-3"/>',
-  picks:'<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
-  more:'<circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
-  chart:'<path d="M4 20V4"/><path d="M4 20h16"/><path d="M7.5 15.5 11 11.5l3 2.5 5-6"/>',
-  bars:'<path d="M5 20v-6M10 20V9M15 20v-9M20 20V5"/>',
-  arrows:'<path d="M7 4v16M7 4 4 7M7 4l3 3"/><path d="M17 20V4M17 20l-3-3M17 20l3-3"/>',
-  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4"/><path d="M12 13v3.5M8.5 20h7M9.5 20l.6-3.5h3.8l.6 3.5"/>',
-  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
-  bolt:'<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
-  person:'<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/>',
-  flask:'<path d="M9.5 3.5h5M10.5 3.5v5.2L5 18.2A1.8 1.8 0 0 0 6.6 21h10.8a1.8 1.8 0 0 0 1.6-2.8l-5.5-9.5V3.5"/><path d="M7.5 15h9"/>',
-  tag:'<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1l8 8a1.4 1.4 0 0 1 0 2l-7 7a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.4"/>',
-  shield:'<path d="M12 3 5 5.8v5.4c0 4.4 3 8.2 7 9.8 4-1.6 7-5.4 7-9.8V5.8z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
-  layers:'<path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/>',
-  db:'<ellipse cx="12" cy="5.8" rx="7" ry="2.8"/><path d="M5 5.8v12.4c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V5.8"/><path d="M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>',
-  warn:'<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
-  ball:'<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4c-2.5 2.4-3.8 5.3-3.8 8.6s1.3 6.2 3.8 8.6M12 3.4c2.5 2.4 3.8 5.3 3.8 8.6s-1.3 6.2-3.8 8.6M3.4 12h17.2"/>',
-  cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/><path d="M8 14h2M12 14h2M16 14h.1M8 17.3h2M12 17.3h2"/>',
-  list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.8" cy="6" r="1" fill="currentColor"/><circle cx="4.8" cy="12" r="1" fill="currentColor"/><circle cx="4.8" cy="18" r="1" fill="currentColor"/>',
-  book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>',
-  sparkle:'<path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5z"/><path d="M18.5 15.5c.3 1.6 1 2.3 2.5 2.5-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.2 2.2-.9 2.5-2.5z"/>',
-  moon:'<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
-  clock:'<circle cx="12" cy="12" r="8.6"/><path d="M12 7.5V12l3 2"/>',
-  live:'<circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
-  search:'<circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.8 15.8 4.7 4.7"/>',
-  target:'<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.4"/><path d="M12 12 19 5M16 5h3v3"/>',
-  chip:'<rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/>',
-  trend:'<path d="m3.5 16.5 5.5-5.5 4 4 7.5-7.5"/><path d="M15.5 7.5h5v5"/>',
-  frame:'<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5M7.5 12h9"/>',
-  up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
-  chev:'<path d="m1.5 1.5 5 5.5-5 5.5"/>'
-};
-function ic(n, cls){ return `<svg class="${cls||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]||''}</svg>`; }
+/* ---------- iconos: familia única de línea fina (iconos.js) ---------- */
+const {P, ic}=window.NRNMIcons;
 const CHEV='<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P.chev+'</svg>';
 window.dsIcon=ic;
 
@@ -65,7 +31,29 @@ function decorateNav(){
   const nav=document.getElementById('bnav'); if(!nav) return;
   nav.querySelectorAll('a[data-ic]').forEach(a=>{ if(!a.querySelector('svg')) a.insertAdjacentHTML('afterbegin', ic(a.dataset.ic)); });
 }
-if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',decorateNav); else decorateNav();
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{ decorateNav(); lens(); }); else { decorateNav(); lens(); };
+
+/* ---------- lente de la barra: el vidrio desvía lo que pasa por su orilla (sólo Chromium; Safari no admite url() en backdrop-filter) ---------- */
+function lens(){
+  const nav=document.getElementById('bnav'), root=document.documentElement;
+  if(!nav||!(window.chrome||navigator.userAgentData)||(window.matchMedia&&matchMedia('(prefers-reduced-transparency: reduce)').matches)) return;
+  let last='';
+  const build=()=>{
+    const w=nav.offsetWidth, h=nav.offsetHeight; if(!w||!h||last===w+'x'+h) return; last=w+'x'+h;
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const cx=cv.getContext('2d'); if(!cx) return;
+    const im=cx.createImageData(w,h), r=h/2, D=Math.min(18,h*.32);            // D = ancho de la orilla curva
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const px=x+.5, py=y+.5, qx=px<r?r:px>w-r?w-r:px, dx=px-qx, dy=py-r, len=Math.hypot(dx,dy)||1, d=r-len;   // distancia a la orilla de la cápsula
+      const t=d<D?1-Math.max(0,d)/D:0, m=t?1-Math.sqrt(1-t*t):0, i=(y*w+x)*4;                                  // perfil de media caña
+      im.data[i]=128-127*m*dx/len; im.data[i+1]=128-127*m*dy/len; im.data[i+2]=128; im.data[i+3]=255;
+    }
+    cx.putImageData(im,0,0);
+    let s=document.getElementById('lg-defs'); if(!s){ s=document.createElement('div'); s.id='lg-defs'; s.setAttribute('aria-hidden','true'); s.style.cssText='position:absolute;width:0;height:0;overflow:hidden'; document.body.append(s); }
+    s.innerHTML=`<svg width="0" height="0"><filter id="lg-nav" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${cv.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="46" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
+    root.classList.add('lg-lens');
+  };
+  build(); if(window.ResizeObserver) new ResizeObserver(build).observe(nav); else addEventListener('resize',build);
+}
 
 /* ---------- utilidades ---------- */
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -176,36 +164,36 @@ window.viewInicio=viewInicio;
 /* ---------- Más: todas las herramientas ---------- */
 const MORE=[
   ['Seguimiento',[
-    ['trophy','Récord','Rendimiento de los picks','#/rendimiento','var(--green)'],
-    ['chart','Métricas','Acierto, ROI, CLV y calibración','#/record/metricas','var(--blue)'],
-    ['cal','Calendario','Récord día por día','#/record/cal','var(--red)'],
-    ['list','Récord completo','Todos los picks calificados','#/record/total','var(--graphite)'],
-    ['arrows','Movimientos','Líneas y momios que se mueven','#/movimientos','var(--orange)'],
-    ['flask','Laboratorio','Experimentos y modelos en prueba','#/laboratorio','var(--purple)']]],
+    ['trophy','Récord','Rendimiento de los picks','#/rendimiento'],
+    ['chart','Métricas','Acierto, ROI, CLV y calibración','#/record/metricas'],
+    ['cal','Calendario','Récord día por día','#/record/cal'],
+    ['list','Récord completo','Todos los picks calificados','#/record/total'],
+    ['arrows','Movimientos','Líneas y momios que se mueven','#/movimientos'],
+    ['flask','Laboratorio','Experimentos y modelos en prueba','#/laboratorio']]],
   ['Herramientas',[
-    ['scan','Escáner','Todos los mercados contra Pinnacle','#/escaner','var(--blue)'],
-    ['games','Partidos','Juegos de hoy y próximos','#/partidos','var(--teal)'],
-    ['ball','Deportes','Ligas y búsqueda','#/deportes','var(--green)'],
-    ['tag','Precios','Comparador de casas','#/precios','var(--orange)'],
-    ['shield','Confianza','Calidad de cada lectura','#/confianza','var(--graphite)'],
-    ['layers','Sistemas','Reglas históricas NFL y fútbol','#/sistemas','var(--purple)'],
-    ['bolt','Retos','Retos y rachas','#/retos','var(--yellow)'],
-    ['sparkle','Asistente','Pregunta por un juego','#/ia','var(--pink)']]],
+    ['scan','Escáner','Todos los mercados contra Pinnacle','#/escaner'],
+    ['games','Partidos','Juegos de hoy y próximos','#/partidos'],
+    ['ball','Deportes','Ligas y búsqueda','#/deportes'],
+    ['tag','Precios','Comparador de casas','#/precios'],
+    ['shield','Confianza','Calidad de cada lectura','#/confianza'],
+    ['layers','Sistemas','Reglas históricas NFL y fútbol','#/sistemas'],
+    ['bolt','Retos','Retos y rachas','#/retos'],
+    ['sparkle','Asistente','Pregunta por un juego','#/ia']]],
   ['Alertas y cuenta',[
-    ['bell','Alertas','Cambios de línea vigilados','#/alertas','var(--red)'],
-    ['bell','Avisos','Notificaciones de la app','#/avisos','var(--orange)'],
-    ['person','Mi banca','Banca y tamaño de apuesta','#/cuenta','var(--blue)']]],
+    ['bell','Alertas','Cambios de línea vigilados','#/alertas'],
+    ['bell','Avisos','Notificaciones de la app','#/avisos'],
+    ['person','Mi banca','Banca y tamaño de apuesta','#/cuenta']]],
   ['Transparencia',[
-    ['db','Fuentes','De dónde sale cada dato','#/fuentes','var(--graphite)'],
-    ['warn','Errores','Fallos y datos faltantes','#/errores','var(--orange)'],
-    ['book','Método','Cómo se calcula todo','#/info','var(--graphite)']]]
+    ['db','Fuentes','De dónde sale cada dato','#/fuentes'],
+    ['warn','Errores','Fallos y datos faltantes','#/errores'],
+    ['book','Método','Cómo se calcula todo','#/info']]]
 ];
 function viewMas(){
   const app=document.getElementById('app'), p=pref();
-  const seg=`<div class="ds-seg" role="group" aria-label="Apariencia">${[['auto','Automático'],['light','Claro'],['dark','Oscuro']].map(([k,t])=>`<button type="button" data-th="${k}" aria-pressed="${p===k}">${t}</button>`).join('')}</div>`;
+  const seg=`<div class="ds-seg" role="group" aria-label="Apariencia">${[['dark','Negro'],['light','Claro'],['auto','Automático']].map(([k,t])=>`<button type="button" data-th="${k}" aria-pressed="${p===k}">${t}</button>`).join('')}</div>`;
   app.innerHTML=`<div class="ds-page ds-fade"><h1 class="ds-large">Más</h1><p class="ds-eyebrow">Todas las secciones de NRNM</p>
     <div class="ds-sec" style="margin-top:14px"><h2>Apariencia</h2></div><div class="ds-card">${seg}<div class="ds-f" style="margin-top:8px">Automático sigue el modo del sistema.</div></div>
-    ${MORE.map(([h,rows])=>`<div class="ds-sec"><h2>${E(h)}</h2></div><div class="ds-list">${rows.map(([i,t,dd,href,col])=>`<a class="ds-li" href="${href}"><span class="ic" style="background:${col}">${ic(i)}</span><div class="tx"><div class="t">${E(t)}</div><div class="d">${E(dd)}</div></div>${CHEV}</a>`).join('')}</div>`).join('')}
+    ${MORE.map(([h,rows])=>`<div class="ds-sec"><h2>${E(h)}</h2></div><div class="ds-list">${rows.map(([i,t,dd,href])=>`<a class="ds-li" href="${href}"><span class="ic">${ic(i)}</span><div class="tx"><div class="t">${E(t)}</div><div class="d">${E(dd)}</div></div>${CHEV}</a>`).join('')}</div>`).join('')}
     <p class="ds-foot">NRNM · estimaciones, no garantía. Juega con responsabilidad.</p></div>`;
   app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{ setTheme(b.dataset.th); app.querySelectorAll('[data-th]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); });
 }

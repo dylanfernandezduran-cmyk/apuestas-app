@@ -621,7 +621,7 @@ async function viewGame(league, id, silent){
   REC_MAP = {}; (d.record||[]).forEach(r=>{ const k=r.market+'.'+r.selection; if(!REC_MAP[k]||REC_MAP[k].status==='ANULADO') REC_MAP[k]=r; }); PROV = d.prov||{};
   let html = back + hero + courtLive(d) + liveSection(d) + marketBlocks(d) + detailSections(d);
   // conserva scroll y acordeón de «En vivo» al refrescar en vivo; el estado de secciones/ⓘ/pestañas vive en DST
-  const keyOf=c=>c.querySelector(':scope > h2').textContent.trim().slice(0,24);
+  const keyOf=c=>c.querySelector(':scope > h2').textContent.replace(/[^\p{L}\p{N} ]/gu,'').trim().slice(0,24);
   const st = silent ? {y:window.scrollY, open:[...document.querySelectorAll('#app > .fold')].map(c=>[keyOf(c), !c.classList.contains('closed')])} : null;
   $app.classList.add('gd');
   $app.innerHTML = html;
