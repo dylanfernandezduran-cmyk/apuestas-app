@@ -19,6 +19,9 @@ Fútbol (experimento 27, lab/bayes_jugador.py, T107):
                     Se registra antes de cada partido (próximas 48 h) para los mismos jugadores que proyecta el modelo actual
                     (fj-2026-12-22), en líneas 0.5 / 1.5 / 2.5 y en cualquier línea real de props, con la probabilidad del
                     modelo actual al lado (p_base) para compararlos en papel. Se califica con fut_jp. No reemplaza a nadie.
+                    Aviso: el 14.3 % es contra la media móvil. Contra el modelo ACTUAL, en 118 partidos ya jugados (3,053 jugadores,
+                    23-dic-2026) salió algo peor: devianza −1.1 % (IC 95 % −2.0 a −0.3). Pinnacle no publica remates por jugador en
+                    la fuente de la app (revisado el 23-dic-2026): p_ref queda vacío, no se estima.
 Todo queda en simulación: sólo el registro contra Pinnacle dirá si alguna sirve.
 """
 from __future__ import annotations
@@ -28,6 +31,7 @@ import math
 import time
 
 from . import history
+from .futbol_datos import LIGAS
 
 MODELS = {
     "rush_att": ("Acarreos NFL", "nfl-acarreos-v2"), "tackles": ("Tackles NFL", "nfl-tackles-v1"),
@@ -200,7 +204,7 @@ def log_fj_bayes(league, eid, start_ts, fj_match, lines=None, now=None):
     actual (FJ.match). Guarda al lado la probabilidad del modelo actual (p_base). Sin precio de Pinnacle: p_ref queda vacío."""
     from . import futbol_jugadores as FJ
     now = int(now or time.time())
-    if not fj_match or start_ts is None or int(start_ts) <= now: return 0
+    if not fj_match or start_ts is None or int(start_ts) <= now or league not in LIGAS: return 0      # liga sin historial: no se podría calificar
     lines = tuple(lines or FJB_LINES); n = 0
     with history._lock:
         c = _c()
@@ -228,7 +232,7 @@ def log_fj_bayes_line(league, eid, start_ts, pid, name, line, p_base=None, price
     """Igual que log_fj_bayes para una línea real de props (antes del inicio); guarda el precio de la casa de ese momento."""
     from . import futbol_jugadores as FJ
     now = int(now or time.time())
-    if start_ts is None or int(start_ts) <= now or line is None: return 0
+    if start_ts is None or int(start_ts) <= now or line is None or league not in LIGAS: return 0
     with history._lock:
         c = _c()
         if c is None: return 0

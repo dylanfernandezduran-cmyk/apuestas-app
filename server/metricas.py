@@ -129,12 +129,14 @@ def prospectivo():
         summ("Props NFL (modelo genérico)", _q("SELECT p_model pm, p_pin pp, CASE result WHEN 'over' THEN 1 WHEN 'under' THEN 0 END y, close_p - p_pin clv FROM pm_preds WHERE status='CALIFICADO'"), "pm-v1")
         summ("Anotador de TD (oportunidades, congelado)", _q("SELECT p_model2 pm, p_pin pp, CASE result WHEN 'over' THEN 1 WHEN 'under' THEN 0 END y FROM pm_preds WHERE status='CALIFICADO' AND key='td' AND p_model2 IS NOT NULL"), "pm-td-#70")
     if "fj_preds" in T:
-        rows = _q("SELECT p_over pm, price_over po, price_under pu, y FROM fj_preds WHERE y IS NOT NULL")
+        rows = _q("SELECT p_over pm, price_over po, price_under pu, book, y FROM fj_preds WHERE y IS NOT NULL")
         for r in rows:
             r["pp"] = None
-            if r["po"] is not None and r["pu"] is not None:
+            if r["book"] == "Pinnacle" and r["po"] is not None and r["pu"] is not None:      # hoy se guarda el de DraftKings: no es Pinnacle
                 a, b = am_to_prob(int(r["po"])), am_to_prob(int(r["pu"])); r["pp"] = a / (a + b)
         summ("Jugadores de fútbol (especializados)", rows, "fj-2026-12-22")
+        if rows and not out["Jugadores de fútbol (especializados)"]["n"]:
+            out["Jugadores de fútbol (especializados)"]["estado"] = f"{len(rows)} calificados, sin precio de Pinnacle para comparar"
     if "sim_preds" in T:
         rows = _q("""SELECT s.market, s.line, s.p pm, p.final_home fh, p.final_away fa FROM sim_preds s JOIN predictions p ON p.league=s.league AND p.eid=s.eid
                      WHERE p.status='GRADED' AND p.final_home IS NOT NULL AND s.ts < s.start_ts""")
