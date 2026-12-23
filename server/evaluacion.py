@@ -51,17 +51,34 @@ def fuentes(c):
         M.setdefault("Props NFL · pm-v1", []).append(r)
         if r.get("pm2") is not None:
             M.setdefault("Anotar TD (oportunidades) · pm-td-#70", []).append(dict(r, pm=r["pm2"], base=r["pm"]))
-    for r in _q(c, "SELECT stat mk, p_over pm, price_over po, price_under pu, y, created_at ts, version v FROM fj_preds WHERE y IS NOT NULL"):
-        if r.get("po") is not None and r.get("pu") is not None:
+    for r in _q(c, "SELECT stat mk, p_over pm, price_over po, price_under pu, book, y, created_at ts, version v FROM fj_preds WHERE y IS NOT NULL"):
+        if r.get("book") == "Pinnacle" and r.get("po") is not None and r.get("pu") is not None:
+            # el precio que hoy se guarda aquí es de DraftKings: no cuenta como Pinnacle
             a, b = _imp(r["po"]), _imp(r["pu"]); r["pin"] = a / (a + b)
         M.setdefault(f"Jugadores de fútbol · {r['v']}", []).append(r)
     ecols = {r["name"] for r in _q(c, "PRAGMA table_info(exp_preds)")}
     bcol = "p_base" if "p_base" in ecols else "NULL"          # fj-bayes-v1: probabilidad del modelo actual en el mismo registro
-    for r in _q(c, f"SELECT model mk, key k, line ln, p pm, p_ref pin, p_close close, {bcol} base, y, created_at ts, version v FROM exp_preds WHERE y IS NOT NULL"):
+    for r in _q(c, f"SELECT model mk, key k, line ln, eid, pid, p pm, p_ref pin, p_close close, {bcol} base, y, created_at ts, version v FROM exp_preds WHERE y IS NOT NULL"):
         name = f"{r['mk']} · {r['v']}"
-        if str(r["v"]).startswith("fj-"): r["mk"] = f"{r['k']} {r['ln']}"     # fútbol: promedio histórico por línea (0.5 / 1.5 / 2.5)
+        if str(r["v"]).startswith("fj-"):
+            r["mk"] = f"{r['k']} {r['ln']}"                       # fútbol: promedio histórico por línea (0.5 / 1.5 / 2.5)
+            r["g"], r["u"] = r["eid"], (r["eid"], r["pid"])       # 3 líneas del mismo jugador y 22 jugadores del mismo partido no son datos independientes
         M.setdefault(name, []).append(r)
     return M
+
+
+def pendientes(c):
+    """Predicciones experimentales ya registradas que esperan resultado, por modelo y versión."""
+    return {f"{r['m']} · {r['v']}": dict(n=r["n"], partidos=r["g"], con_pinnacle=r["pin"]) for r in
+            _q(c, "SELECT model m, version v, COUNT(*) n, COUNT(DISTINCT eid) g, COUNT(p_ref) pin FROM exp_preds WHERE graded_at IS NULL GROUP BY 1,2")}
+
+
+def _por_grupo(d, g):
+    """Suma las diferencias de cada partido (divididas entre el tamaño medio): la media es la misma y cada partido cuenta como un solo dato."""
+    s = {}
+    for x, k in zip(d, g): s[k] = s.get(k, 0.0) + x
+    m = len(d) / len(s)
+    return [v / m for v in s.values()]
 
 
 def _boot(d, n=1000, seed=5):
@@ -88,6 +105,8 @@ def comparar(rows):
     rows = sorted([r for r in rows if r.get("pm") is not None and r.get("y") is not None], key=lambda r: r.get("ts") or 0)
     out = dict(n=len(rows), comparaciones={})
     if not rows: return out
+    por_partido = rows[0].get("g") is not None
+    if por_partido: out["jugadores"], out["partidos"] = len({r["u"] for r in rows}), len({r["g"] for r in rows})
     # promedio histórico walk-forward: tasa previa del mismo mercado (con prior 0.5 y peso 10)
     seen = {}
     for r in rows:
@@ -97,6 +116,9 @@ def comparar(rows):
         R = [r for r in rows if r.get(key) is not None]
         if len(R) < 15: out["comparaciones"][name] = dict(n=len(R), nota="sin datos suficientes" if R else "no guardado para estos registros"); continue
         d = [(r["pm"] - r["y"]) ** 2 - (r[key] - r["y"]) ** 2 for r in R]
+        if por_partido:
+            d = _por_grupo(d, [r["g"] for r in R])
+            if len(d) < 5: out["comparaciones"][name] = dict(n=len(R), nota=f"sólo {len(d)} partido{'s' if len(d) > 1 else ''}: faltan para un intervalo"); continue
         lo, hi = _boot(d); bm = sum((r["pm"] - r["y"]) ** 2 for r in R) / len(R); br = sum((r[key] - r["y"]) ** 2 for r in R) / len(R)
         out["comparaciones"][name] = dict(n=len(R), brier_modelo=round(bm, 4), brier_ref=round(br, 4), mejora_pct=round((br - bm) / br * 100, 2) if br else None,
                                           logloss_modelo=round(sum(_ll(r["pm"], r["y"]) for r in R) / len(R), 4),
@@ -112,7 +134,7 @@ def run(now=None, write_reviews=True):
     with history._lock:
         c = history._open()
         if c is None: return {}
-        M = fuentes(c)
+        M = fuentes(c); pend = pendientes(c)
     res = {k: comparar(v) for k, v in M.items()}
     tests = [(k, ref, x["p"]) for k, r in res.items() for ref, x in r["comparaciones"].items() if "p" in x]
     t = sorted(tests, key=lambda z: z[2]); kmax = 0
@@ -128,7 +150,7 @@ def run(now=None, write_reviews=True):
                           "peor que Pinnacle" if pin.get("ic95") and pin["ic95"][0] > 0 else
                           "sin diferencia demostrada con Pinnacle" if pin.get("n") else
                           "sin precio de Pinnacle para comparar")
-        r["siguiente_revision"] = next((u for u in UMBRALES if u > r["n"]), None)
+        r["siguiente_revision"] = next((u for u in UMBRALES if u > r.get("jugadores", r["n"])), None)      # fútbol: cuenta jugadores, no líneas
     nuevas = []
     if write_reviews:
         with history._lock:
@@ -136,7 +158,7 @@ def run(now=None, write_reviews=True):
             c.execute("CREATE TABLE IF NOT EXISTS revisiones(modelo TEXT, umbral INTEGER, ts INTEGER, n INTEGER, veredicto TEXT, detalle TEXT, PRIMARY KEY(modelo, umbral))")
             for k, r in res.items():
                 for u in UMBRALES:
-                    if r["n"] >= u and not c.execute("SELECT 1 FROM revisiones WHERE modelo=? AND umbral=?", (k, u)).fetchone():
+                    if r.get("jugadores", r["n"]) >= u and not c.execute("SELECT 1 FROM revisiones WHERE modelo=? AND umbral=?", (k, u)).fetchone():
                         c.execute("INSERT INTO revisiones VALUES(?,?,?,?,?,?)", (k, u, now, r["n"], r["veredicto"], json.dumps(r["comparaciones"], ensure_ascii=False)))
                         nuevas.append(dict(modelo=k, umbral=u, n=r["n"], veredicto=r["veredicto"]))
             c.commit()
@@ -147,5 +169,5 @@ def run(now=None, write_reviews=True):
             except Exception: pass
     else:
         hist = []
-    return dict(modelos=res, revisiones=hist, nuevas=nuevas, umbrales=list(UMBRALES), now=now,
+    return dict(modelos=res, pendientes=pend, revisiones=hist, nuevas=nuevas, umbrales=list(UMBRALES), now=now,
                 criterio="Un modelo sólo «supera» si mejora a Pinnacle con Benjamini-Hochberg (q=0.10) e IC 95 % sin cruzar 0. Superar al promedio histórico no basta.")
