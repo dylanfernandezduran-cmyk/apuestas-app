@@ -544,6 +544,18 @@ async def lectura(league, eid, aid, key, info, log, vals, line, prop):
         if len(mins) >= 5:
             m5, m20 = sum(mins[:5]) / 5, sum(mins) / len(mins)
             out["minutes"] = dict(l5=round(m5, 1), l20=round(m20, 1), diff=round(m5 - m20, 1))
+    # simulación conjunta del jugador (T121/T122): estadísticas principales y combos con su correlación real
+    if fam in ("basketball", "football"):
+        try:
+            from . import simjug as SJ
+            sj = SJ.simulate(fam, log, seed=abs(hash((league, str(aid)))) % (2 ** 32), want=(key, line))
+            if sj:
+                out["sim"] = sj
+                if line is not None:
+                    pj = SJ.p_over(sj, key, line)
+                    if pj is not None: out["sim"]["esta_linea"] = dict(key=key, linea=line, mas=pj)
+        except Exception:
+            pass
     # modelo por jugador y mercado (DraftKings sin margen)
     try:
         from . import playermodel as PM
