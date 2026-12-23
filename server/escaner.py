@@ -31,6 +31,14 @@ def _sport(league):
     return (LEAGUES.get(league) or {}).get("sport") or league
 
 
+def _hace(now, ts):
+    """Minutos desde que se registró el precio (None si no se sabe). Los picks de props y mercados extra guardan el precio de ese momento."""
+    try:
+        return max(0, round((now - float(ts)) / 60))
+    except (TypeError, ValueError):
+        return None
+
+
 def _record_extra(c):
     """Récord vivo de los mercados extra (la misma cuenta que mercados.board, a 1u por apuesta), no un texto fijo."""
     r = _q(c, "SELECT SUM(status='GANADO') w, SUM(status='PERDIDO') l, SUM(CASE WHEN status='PERDIDO' THEN -1.0 WHEN status<>'GANADO' THEN 0 "
@@ -57,17 +65,17 @@ def build(now=None, hours=36):
                                  validacion="precio vs Pinnacle (único método con ganancia en el récord)",
                                  tipo="mercado principal"))
         # 2) props con valor registradas (operativas)
-        for r in _q(c, "SELECT league, eid, player, team, label, side, line, price, book, p_pin, ev, start_ts, home, away FROM prop_picks WHERE status='PENDIENTE' AND start_ts>?", (now,)):
+        for r in _q(c, "SELECT league, eid, player, team, label, side, line, price, book, p_pin, ev, start_ts, home, away, created_at FROM prop_picks WHERE status='PENDIENTE' AND start_ts>?", (now,)):
             rows.append(dict(sport=_sport(r["league"]), league=r["league"], eid=str(r["eid"]), start_ts=r["start_ts"], home=r["home"], away=r["away"], team=r["team"],
                              player=r["player"], market=f"Prop · {r['label']}", label=f"{r['player']} {'Más' if r['side'] == 'over' else 'Menos'} de {r['line']}",
                              book=r["book"], odds=r["price"], p=r["p_pin"], p_src="Pinnacle sin margen", ev=r["ev"], calidad=None, estado="operativo",
-                             validacion="precio vs Pinnacle", tipo="prop"))
+                             reg_min=_hace(now, r["created_at"]), validacion="precio vs Pinnacle", tipo="prop"))
         # 3) mercados extra (experimental: récord propio aún negativo)
         val_extra = _record_extra(c)
-        for r in _q(c, "SELECT league, eid, home, away, start_ts, label, price, book, p_fair, ev, code FROM extra_picks WHERE status='PENDIENTE' AND start_ts>?", (now,)):
+        for r in _q(c, "SELECT league, eid, home, away, start_ts, label, price, book, p_fair, ev, code, created_at FROM extra_picks WHERE status='PENDIENTE' AND start_ts>?", (now,)):
             rows.append(dict(sport=_sport(r["league"]), league=r["league"], eid=str(r["eid"]), start_ts=r["start_ts"], home=r["home"], away=r["away"], team=None,
                              player=None, market=f"Extra · {r['code']}", label=r["label"], book=r["book"], odds=r["price"], p=r["p_fair"], p_src="Pinnacle sin margen",
-                             ev=r["ev"], calidad=None, estado="experimental", validacion=val_extra, tipo="mercado extra"))
+                             ev=r["ev"], calidad=None, reg_min=_hace(now, r["created_at"]), estado="experimental", validacion=val_extra, tipo="mercado extra"))
         # 4) modelos propios contra Pinnacle (sin precio de casa: sólo seguimiento)
         for r in _q(c, "SELECT league, eid, home, away, start_ts, kind, mkt, line, p_model, p_pin FROM cc_preds WHERE status='PENDIENTE' AND start_ts>?", (now,)):
             nm = {"corners": "Córners", "cards": "Tarjetas"}.get(r["kind"], r["kind"])
