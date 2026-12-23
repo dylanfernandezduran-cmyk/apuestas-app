@@ -1,0 +1,21 @@
+{
+  // NRNM Intelligence: puente entre la app publicada y los modelos de lenguaje. Plan gratuito de Cloudflare.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nrnm-ia",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [{ "name": "CUPO", "class_name": "Cupo" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cupo"] }],
+  "ratelimits": [{ "name": "RAFAGA", "namespace_id": "7301", "simple": { "limit": 15, "period": 60 } }],
+  "vars": {
+    "ORIGENES": "https://dylanfernandezduran-cmyk.github.io",
+    "ORDEN": "gemma,glm,groq",
+    "MAX_POR_PERSONA": "80",
+    "MAX_NEURONAS": "9000",
+    "GROQ_MODELO": "openai/gpt-oss-120b"
+  },
+  // sin registros: las preguntas no se guardan
+  "observability": { "enabled": false }
+}

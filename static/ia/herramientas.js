@@ -237,5 +237,5 @@ def('simular_combinacion','Probabilidad conjunta de 2 a 5 resultados del MISMO p
   r.avisos.push('Motor EXPERIMENTAL: en las pruebas no se ha validado contra precios reales de combinadas.','Cada resultado extra baja la probabilidad de acertar todo.'); r.bloques=[{t:'prob',titulo:'Cada resultado y todos juntos',items:legs.map((l,i)=>({x:nm(l),p:q.mg[i]})).concat([{x:'Todos juntos',p:q.pj}]),c:'experimental'}]; return r;
 }));
 
-Object.assign(IA,{T,def,validar,indice,equiposDe,jugadoresDe,conJuego,herr:{bajasDe,dia:fdia,base,nada,href,hora,vs,nom,nS,LADO,NMK,LIGA,EID,STAT,TXT,MERC,clavesJ,etiqueta,favorito,PATAS}});
+Object.assign(IA,{T,def,validar,indice,equiposDe,jugadoresDe,conJuego,herr:{NOCASA,bajasDe,dia:fdia,base,nada,href,hora,vs,nom,nS,LADO,NMK,LIGA,EID,STAT,TXT,MERC,clavesJ,etiqueta,favorito,PATAS}});
 })(typeof globalThis!=='undefined'?globalThis:this);

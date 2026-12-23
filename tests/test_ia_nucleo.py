@@ -96,3 +96,13 @@ def test_entidad_antes_que_la_lista_general_y_lesionados():
     assert r[1][0] == ["lesiones"] and "Cade Cunningham" in r[1][2]
     assert r[2][0] == [] and "No armo parlays" in r[2][2]
     assert r[3][0] == [] and "No encuentro" in r[3][2]
+
+
+def test_no_confunde_personas_que_comparten_nombre_o_apellido():
+    r = js("""const o={}; for(const q of ['¿Juega Jalen Green?','Lesión de Jayson Smith','puntos de Cade Williams','¿Juega Jalen Green contra Atlanta Hawks?','¿Cómo afecta la baja de Jalen Green a los Hawks?','¿Está lesionado Trae Young?','Analiza Green Bay','¿Juega Jalen Johnson?']){ const R=await IA.responder(q,{cx,ctx:{},modo:'rapido'}); o[q]=IA.textoPlano(R); } return o""")
+    for q in ("¿Juega Jalen Green?", "Lesión de Jayson Smith", "puntos de Cade Williams"):
+        assert r[q].startswith("No encuentro «"), r[q][:200]
+    for q in ("¿Juega Jalen Green contra Atlanta Hawks?", "¿Cómo afecta la baja de Jalen Green a los Hawks?"):
+        assert r[q].startswith("No encuentro a «Jalen Green»") and "Green Bay" not in r[q] and "Jalen Johnson (" not in r[q] and "se espera que juegue" not in r[q]
+    assert r["¿Está lesionado Trae Young?"].startswith("Trae Young no aparece en el reporte")
+    assert "Green Bay Packers" in r["Analiza Green Bay"] and "Jalen Johnson" in r["¿Juega Jalen Johnson?"]
