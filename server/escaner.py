@@ -13,9 +13,8 @@ import time
 
 from . import history
 from . import precios as PR
+from .market import BOOK_NAMES
 
-BOOK_NAMES = {"pin": "Pinnacle", "an15": "Consenso AN", "an68": "DraftKings", "an69": "FanDuel", "an75": "BetMGM", "an71": "Caesars",
-              "an79": "BetRivers", "an247": "ESPN Bet", "an123": "Fanatics", "an2988": "Hard Rock", "an30": "Apertura AN"}
 
 
 def _q(c, sql, a=()):
@@ -32,6 +31,14 @@ def _sport(league):
     return (LEAGUES.get(league) or {}).get("sport") or league
 
 
+def _record_extra(c):
+    """Récord vivo de los mercados extra (la misma cuenta que mercados.board, a 1u por apuesta), no un texto fijo."""
+    r = _q(c, "SELECT SUM(status='GANADO') w, SUM(status='PERDIDO') l, SUM(CASE WHEN status='PERDIDO' THEN -1.0 WHEN status<>'GANADO' THEN 0 "
+              "WHEN price>0 THEN price/100.0 ELSE -100.0/price END) u FROM extra_picks WHERE status IN ('GANADO','PERDIDO','PUSH')")
+    if not r or not (r[0]["w"] or r[0]["l"]): return "mercados extra: en seguimiento"
+    return f"mercados extra: {r[0]['w']}-{r[0]['l']}, {'−' if r[0]['u'] < 0 else '+'}{abs(r[0]['u']):.1f}u"
+
+
 def build(now=None, hours=36):
     now = int(now or time.time()); end = now + hours * 3600
     rows = []
@@ -46,7 +53,8 @@ def build(now=None, hours=36):
                 rows.append(dict(sport=g["sport"], league=g["league"], eid=str(g["eid"]), start_ts=g["start_ts"], home=g["home"], away=g["away"],
                                  team=(g["home"] if o["side"] == "home" else g["away"] if o["side"] == "away" else None), player=None,
                                  market=o["market_es"], label=o["label"], book=bb.get("book"), odds=bb.get("price"), p=o["p_fair"], p_src="Pinnacle sin margen",
-                                 ev=bb.get("ev"), calidad=None, estado="operativo", validacion="precio vs Pinnacle (único método con ganancia en el récord)",
+                                 ev=bb.get("ev"), calidad=None, estado="operativo", visto_min=bb.get("age_min"), por_confirmar=(o.get("por_confirmar") or [None])[0],
+                                 validacion="precio vs Pinnacle (único método con ganancia en el récord)",
                                  tipo="mercado principal"))
         # 2) props con valor registradas (operativas)
         for r in _q(c, "SELECT league, eid, player, team, label, side, line, price, book, p_pin, ev, start_ts, home, away FROM prop_picks WHERE status='PENDIENTE' AND start_ts>?", (now,)):
@@ -55,10 +63,11 @@ def build(now=None, hours=36):
                              book=r["book"], odds=r["price"], p=r["p_pin"], p_src="Pinnacle sin margen", ev=r["ev"], calidad=None, estado="operativo",
                              validacion="precio vs Pinnacle", tipo="prop"))
         # 3) mercados extra (experimental: récord propio aún negativo)
+        val_extra = _record_extra(c)
         for r in _q(c, "SELECT league, eid, home, away, start_ts, label, price, book, p_fair, ev, code FROM extra_picks WHERE status='PENDIENTE' AND start_ts>?", (now,)):
             rows.append(dict(sport=_sport(r["league"]), league=r["league"], eid=str(r["eid"]), start_ts=r["start_ts"], home=r["home"], away=r["away"], team=None,
                              player=None, market=f"Extra · {r['code']}", label=r["label"], book=r["book"], odds=r["price"], p=r["p_fair"], p_src="Pinnacle sin margen",
-                             ev=r["ev"], calidad=None, estado="experimental", validacion="mercados extra: 69-72, −2.1u", tipo="mercado extra"))
+                             ev=r["ev"], calidad=None, estado="experimental", validacion=val_extra, tipo="mercado extra"))
         # 4) modelos propios contra Pinnacle (sin precio de casa: sólo seguimiento)
         for r in _q(c, "SELECT league, eid, home, away, start_ts, kind, mkt, line, p_model, p_pin FROM cc_preds WHERE status='PENDIENTE' AND start_ts>?", (now,)):
             nm = {"corners": "Córners", "cards": "Tarjetas"}.get(r["kind"], r["kind"])
@@ -73,7 +82,7 @@ def build(now=None, hours=36):
         # calidad de la evidencia (si se calculó para ese mercado)
         conf = {(r["league"], str(r["eid"]), r["market"], r["side"]): r["score"] for r in _q(c, "SELECT league, eid, market, side, MAX(score) score FROM conf_log WHERE start_ts>? GROUP BY 1,2,3,4", (now,))}
         # frescura por fuente
-        fuentes = [dict(fuente=BOOK_NAMES.get(r["book"], r["book"]), ultima=r["t"], hace_min=round((now - r["t"]) / 60)) for r in _q(c, "SELECT book, MAX(ts) t FROM lines WHERE ts>? GROUP BY book", (now - 7 * 86400,))]
+        fuentes = [dict(fuente=BOOK_NAMES.get(r["book"], r["book"]), ultima=r["t"], hace_min=round((now - r["t"]) / 60)) for r in _q(c, "SELECT book, MAX(ts) t FROM lines WHERE ts>? AND book<>'an30' GROUP BY book", (now - 7 * 86400,))]
         fuentes += [dict(fuente=f"{r['provider']} (API)", ultima=r["t"], hace_min=round((now - r["t"]) / 60)) for r in _q(c, "SELECT provider, MAX(ts) t FROM ext_odds WHERE ts>? GROUP BY provider", (now - 7 * 86400,))]
         fuentes += [dict(fuente=f"Props · {r['src']}", ultima=r["t"], hace_min=round((now - r["t"]) / 60)) for r in _q(c, "SELECT src, MAX(ts) t FROM prop_odds WHERE ts>? GROUP BY src", (now - 7 * 86400,))]
         fuentes += [dict(fuente="Alineaciones", ultima=r["t"], hace_min=round((now - r["t"]) / 60)) for r in _q(c, "SELECT MAX(ts) t FROM lineup_snap") if r["t"]]

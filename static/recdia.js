@@ -112,7 +112,7 @@ async function viewRecordCal(ym){
   for(let k=1;k<=nd;k++){ const s=`${ym}-${String(k).padStart(2,'0')}`, a=byDay[s];
     cells+=`<a class="cc ${a?rdCls(a):'nn'} ${s===today?'td':''}" href="#/record/dia/${s}"><span class="n">${k}</span>${a?`<span class="r mono">${rdWL(a)}</span>${a.n_priced?`<span class="u mono">${units(a.units)}</span>`:''}`:''}</a>`; }
   const wins=mrows.filter(x=>x.W>x.L).length, loss=mrows.filter(x=>x.L>x.W).length;
-  $app.innerHTML = `<h1>📒 Récord</h1>${rdTabs('cal')}${rdCumBlock(d.cumulative)}
+  $app.innerHTML = `<h1>📒 Récord</h1>${rdTabs('cal')}${rdCumBlock(d.cumulative_all,'Todos acumulado')}
    <div class="rdnav"><a class="rdar" href="#/record/cal/${prev}" aria-label="Mes anterior">‹</a><div class="rdt"><b>${RD_MES[m-1][0].toUpperCase()+RD_MES[m-1].slice(1)} ${y}</b><span class="sub">${M.W+M.L+M.P?`Mes ${rdN(M.W)}-${rdN(M.L)}-${rdN(M.P)} · ${units(Math.round(M.units*100)/100)} · días ganadores ${wins}, perdedores ${loss}`:'Sin picks calificados este mes'}</span></div><a class="rdar" href="#/record/cal/${next}" aria-label="Mes siguiente">›</a></div>
    <div class="cal"><span class="ch">L</span><span class="ch">M</span><span class="ch">M</span><span class="ch">J</span><span class="ch">V</span><span class="ch">S</span><span class="ch">D</span>${cells}</div>
    <div class="sub" style="margin-top:8px"><span class="dot up"></span> día ganador (más G que P) · <span class="dot dn"></span> día perdedor · <span class="dot eq"></span> empate · ⏳ = sólo pendientes. Toca un día para ver sus picks. Fecha del juego en hora CDMX.</div>`;

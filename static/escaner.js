@@ -43,7 +43,7 @@ function escDraw(){
       <div><b>${esc(escLbl(r))}</b> <small class="m">${esc(r.market)}</small></div><div class="sub">${esc(r.away||'')} @ ${esc(r.home||'')}</div>
       <div class="gx-rt"><div><small>Casa</small><b class="m">${esc(t(r.book))}</b><em>${r.odds==null?'—':pzAm(r.odds)}</em></div><div><small>Prob.</small><b class="m">${pc(r.p)}</b><em>${esc(r.p_src==='Pinnacle sin margen'?'Pinnacle':'modelo')}${r.p_ref!=null?` · Pin ${pc(r.p_ref)}`:''}</em></div>
         <div><small>EV</small><b class="m ${r.ev>0?'pos':r.ev<0?'neg':''}">${r.ev==null?'—':(r.ev>0?'+':'')+r.ev.toFixed(1)+'%'}</b></div><div><small>Calidad</small><b class="m">${t(r.calidad)}</b></div></div>
-      <p class="gx-hint">${esc(r.validacion||'')}</p></div>`).join('')}`;
+      <p class="gx-hint">${r.visto_min!=null?`precio visto hace ${r.visto_min<60?r.visto_min+' min':(r.visto_min/60).toFixed(1)+' h'} · `:''}${esc(r.validacion||'')}</p>${r.por_confirmar?`<p class="gx-duda">Por confirmar: ${esc(r.por_confirmar.book)} ${pzAm(r.por_confirmar.price)}. Paga mucho más que las demás casas; no cuenta como valor.</p>`:''}</div>`).join('')}`;
 }
 async function viewEscaner(){
   loading('Cargando escáner…');

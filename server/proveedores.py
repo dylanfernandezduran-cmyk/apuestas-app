@@ -130,6 +130,8 @@ def _state(p, agg, hist, now, extra=None):
         return "sin_llave", "Sin llave: se agrega como secreto del repo en GitHub."
     if p.get("pending"):
         return "no_conectado", "Llave lista, falta conectar el adaptador." if has_key(p.get("key")) else "Opcional: no configurado."
+    if extra and extra.get("sin_creditos"):
+        return "sin_cupo", "Créditos gratis agotados: no trae cuotas nuevas hasta que el proveedor los renueve. Sus precios viejos no se usan."
     if extra and extra.get("cap_reached"):
         return "tope", "Tope del día alcanzado a propósito; vuelve a revisar mañana."
     last_ok = max(agg["last_ok"] or 0, hist["last_ok"] or 0) or None
@@ -250,7 +252,7 @@ def panel(now=None):
                 from . import cuotas_ext as CX
                 u = CX.status(now)[p["id"]]
                 extra = dict(used_day=u["used_day"], cap_day=u["cap_day"], used_month=u["used_month"], cap_month=u["cap_month"],
-                             free_month=u["free_month"] or u["cap_month"], unit=u["unit"], remaining=u["remaining"],
+                             free_month=u["free_month"] or u["cap_month"], unit=u["unit"], remaining=u["remaining"], sin_creditos=u["sin_creditos"],
                              cap_reached=u["used_day"] >= u["cap_day"] and not agg["fail"])
             except Exception:
                 extra = {}

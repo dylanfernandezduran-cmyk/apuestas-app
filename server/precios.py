@@ -3,7 +3,11 @@ precio justo de Pinnacle sin margen, cuota de CADA casa a la misma línea, EV po
 cuota mínima con valor («deja de tener valor por debajo de…»), y si Pinnacle se movió en contra desde que abrió.
 También revisa los picks registrados que siguen pendientes: ¿todavía hay una casa que pague lo mínimo, o ya no?
 Datos: tabla común `lines` (Pinnacle + casas de Action Network) y fuentes con llave (`ext_odds`). Nada se inventa:
-una casa a más de 12 pp del precio justo se descarta (dato cruzado o roto), igual que en los picks."""
+una casa a más de 12 pp del precio justo se descarta (dato cruzado o roto), igual que en los picks.
+Dos filtros más para no anunciar valor donde no lo hay:
+  · vigencia: sólo cuentan precios que la casa seguía publicando hace 2 h o menos (tabla `seen`; si no hay registro, la hora del último cambio)
+  · por confirmar: si la mejor casa paga más de 5 % sobre la segunda, nadie más respalda ese precio; se enseña aparte y no cuenta como valor.
+    El 5 % sale de los datos (20–23 dic 2026, 7,354 cortes de PropLine): la separación mediana es 0.5 %, y sólo 2.4 % de las veces pasa de 5 %."""
 from __future__ import annotations
 
 import time
@@ -17,6 +21,9 @@ NICE = {"draftkings": "DraftKings", "fanduel": "FanDuel", "betmgm": "BetMGM", "c
 PROV = {"theoddsapi": "The Odds API", "betstack": "BetStack", "bettingdata": "Betting Data", "propline": "PropLine", "therundown": "TheRundown"}
 SKIP_EXT = ("pinnacle", "betstack")      # Pinnacle es la referencia; «betstack» es consenso, no una casa
 MOVE_PP = 2.0
+MAX_AGE = 2 * 3600       # s: después de esto el precio ya no se usa
+SOLO_GAP = 0.05         # cuánto puede pagar de más la mejor casa sobre la segunda sin quedar «por confirmar»
+SOLO_MIN = 5            # con menos casas no hay con qué comparar
 MK_ES = {"ml": "Ganador", "spread": "Hándicap", "total": "Total"}
 
 
@@ -37,6 +44,17 @@ def _need(league, mk, side):
         return 2.0
 
 
+def _separar(books):
+    """books ordenados de mejor a peor -> (confirmados, por_confirmar). La misma casa por dos fuentes no se respalda sola."""
+    casa = lambda b: b["book"].split(" (")[0]
+    ok, dud = list(books), []
+    while len({casa(b) for b in ok}) >= SOLO_MIN:
+        otra = next(b for b in ok if casa(b) != casa(ok[0]))
+        if _dec(ok[0]["price"]) <= _dec(otra["price"]) * (1 + SOLO_GAP): break
+        dud.append(ok.pop(0))
+    return ok, dud
+
+
 def game_prices(c, league, eid, sport, now):
     rows = c.execute("SELECT book, market, side, line, price, ts FROM lines WHERE league=? AND eid=? AND market IN ('ml','spread','total') ORDER BY ts",
                      (league, str(eid))).fetchall()
@@ -52,12 +70,20 @@ def game_prices(c, league, eid, sport, now):
     for prov, book, mk, side, line, price, ts in ext:
         if book in SKIP_EXT: continue
         extl[(f"{book}·{prov}", mk, side)] = (line, _am(price), ts)
+    seen = history.seen_map(c, league, eid)
+
+    def visto(bk, mk, side, line, ts):
+        b0, _, pv = bk.partition("·")
+        return max(ts, seen.get((pv or "lines", b0, mk, side, float(line or 0)), 0))
+
     out = []
     for mk, s1, s2 in (("ml", "home", "away"), ("spread", "home", "away"), ("total", "over", "under")):
         a, b = last.get(("pin", mk, s1)), last.get(("pin", mk, s2))
         if not a or not b: continue
         dr = last.get(("pin", "ml", "draw")) if mk == "ml" else None
         if mk == "ml" and sport == "futbol" and not dr: continue
+        ref = [visto("pin", mk, sd, x[0], x[2]) for sd, x in ((s1, a), (s2, b), ("draw", dr)) if x]
+        if now - min(ref) > MAX_AGE: continue            # sin Pinnacle vigente no hay precio justo
         tot = 1 / _dec(a[1]) + 1 / _dec(b[1]) + (1 / _dec(dr[1]) if dr else 0)
         for side, mine in ((s1, a), (s2, b)):
             p = (1 / _dec(mine[1])) / tot
@@ -69,14 +95,17 @@ def game_prices(c, league, eid, sport, now):
                 if bk not in BOOKS and "·" not in bk: continue
                 if mk != "ml" and (ln is None or abs(ln - line) > 1e-9): continue
                 if abs(1 / _dec(pr) - p) > MAX_GAP: continue
+                t = visto(bk, mk, side, ln, ts)
+                if now - t > MAX_AGE: continue
                 ev = (p * _dec(pr) - 1) * 100
                 if "·" in bk:
                     b0, pv = bk.split("·", 1); name = f"{NICE.get(b0, b0)} ({PROV.get(pv, pv)})"
                 else:
                     name = BOOKS.get(bk, bk)
-                books.append(dict(book=name, price=int(pr), ev=round(ev, 2), age_min=round((now - ts) / 60)))
+                books.append(dict(book=name, price=int(pr), ev=round(ev, 2), age_min=round((now - t) / 60)))
             if not books: continue
             books.sort(key=lambda x: -x["ev"])
+            books, dudosos = _separar(books)
             best = books[0]
             dmin = (1 + need / 100) / p
             o0 = first.get(("pin", mk, side)); o1 = first.get(("pin", mk, s2 if side == s1 else s1))
@@ -87,8 +116,8 @@ def game_prices(c, league, eid, sport, now):
             label = (f"{'Local' if side == 'home' else 'Visitante'}" if mk == "ml" else
                      f"{'Local' if side == 'home' else 'Visitante'} {line:+g}" if mk == "spread" else f"{'Más' if side == 'over' else 'Menos'} de {line:g}")
             out.append(dict(market=mk, market_es=MK_ES[mk], side=side, line=line if mk != "ml" else None, label=label,
-                            p_fair=round(p, 4), fair=_am(1 / p), pin_price=int(mine[1]), pin_age_min=round((now - mine[2]) / 60),
-                            best=best, books=books[:8], gap_pp=round((p - 1 / _dec(best["price"])) * 100, 2), need=need,
+                            p_fair=round(p, 4), fair=_am(1 / p), pin_price=int(mine[1]), pin_age_min=round((now - min(ref)) / 60),
+                            best=best, books=books[:8], por_confirmar=dudosos[:3], gap_pp=round((p - 1 / _dec(best["price"])) * 100, 2), need=need,
                             min_price=_am(dmin), status=("valor" if best["ev"] >= need else "cerca" if best["ev"] > 0 else "sin_valor"),
                             pin_move_pp=move, against=bool(move is not None and move <= -MOVE_PP)))
     return out

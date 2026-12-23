@@ -19,6 +19,7 @@ AN_URL = "https://api.actionnetwork.com/web/v2/scoreboard/publicbetting/{slug}"
 AN_BOOKS = {15: ("Consenso AN", "consensus"), 30: ("Apertura AN", "open"), 68: ("DraftKings", "book"), 69: ("FanDuel", "book"), 75: ("BetMGM", "book"),
             123: ("Caesars", "book"), 71: ("BetRivers", "book"), 79: ("bet365", "book"), 2988: ("Fanatics", "book"), 247: ("Unibet", "book")}
 AN_SLUG = {"mlb": "mlb", "nfl": "nfl", "nba": "nba", "nhl": "nhl", "eng.1": "soccer", "esp.1": "soccer", "ita.1": "soccer", "ger.1": "soccer", "uefa.champions": "soccer", "fra.1": "soccer", "usa.1": "soccer", "uefa.europa": "soccer", "uefa.europa.conf": "soccer", "uefa.nations": "soccer", "concacaf.nations.league": "soccer", "fifa.friendly": "soccer", "fra.coupe_de_france": "soccer", "esp.copa_del_rey": "soccer", "eng.fa": "soccer", "eng.league_cup": "soccer", "ita.coppa_italia": "soccer", "ger.dfb_pokal": "soccer"}
+BOOK_NAMES = {"pin": "Pinnacle", **{f"an{k}": v[0] for k, v in AN_BOOKS.items()}}      # única lista de nombres de casa
 SPLIT_ORDER = [15, 68, 69, 75, 123, 71, 79, 2988, 247]
 
 # ---------------------------------------------------------------- Pinnacle (guest API pública)

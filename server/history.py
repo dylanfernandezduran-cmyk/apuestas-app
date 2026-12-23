@@ -7,6 +7,30 @@ _conn = None
 _last_line = {}    # (league,eid,book,market,side) -> (line, price)
 _last_split = {}   # (league,eid,market,side) -> (tickets, money)
 PATH = None
+# `lines` y `ext_odds` sólo guardan CAMBIOS: su hora es la del último cambio, no la de la última vez que la casa publicó el precio.
+# `seen` guarda eso último (una fila por precio vigente), para no confundir «no ha cambiado» con «ya no existe».
+SEEN_SQL = ("CREATE TABLE IF NOT EXISTS seen(src TEXT, league TEXT, eid TEXT, book TEXT, market TEXT, side TEXT, line REAL, ts INTEGER, "
+            "PRIMARY KEY(src, league, eid, book, market, side, line)) WITHOUT ROWID")
+SEEN_KEEP = 3 * 86400
+SEEN_MARKETS = ("ml", "spread", "total")
+
+
+def mark_seen(c, src, rows, ts):
+    """rows = [(liga, partido, casa, mercado, lado, línea o None)] publicados en esta consulta. Se llama con la base ya bloqueada."""
+    rows = [(src, r[0], str(r[1]), r[2], r[3], r[4], float(r[5] or 0), int(ts)) for r in rows if r[3] in SEEN_MARKETS]
+    if not rows: return 0
+    c.execute(SEEN_SQL)
+    c.executemany("INSERT INTO seen VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET ts=MAX(ts, excluded.ts)", rows)
+    return len(rows)
+
+
+def seen_map(c, league, eid):
+    """{(fuente, casa, mercado, lado, línea): hora} de un partido; vacío si la base todavía no tiene la tabla."""
+    try:
+        return {tuple(r[:5]): r[5] for r in c.execute("SELECT src, book, market, side, line, ts FROM seen WHERE league=? AND eid=?", (league, str(eid)))}
+    except sqlite3.Error:
+        return {}
+
 
 def _open():
     global _conn, PATH
@@ -25,6 +49,7 @@ def _open():
             c.execute("CREATE TABLE IF NOT EXISTS splits(league TEXT, eid TEXT, ts INTEGER, market TEXT, side TEXT, tickets INTEGER, money INTEGER)")
             c.execute("CREATE INDEX IF NOT EXISTS ix_splits ON splits(league, eid, market)")
             c.execute("CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)")
+            c.execute(SEEN_SQL); c.execute("DELETE FROM seen WHERE ts<?", (int(time.time()) - SEEN_KEEP,))
             if not c.execute("SELECT 1 FROM meta WHERE k='tennis_games_v1'").fetchone():
                 # antes del fix, spread/total de tenis guardaban SETS (±1.5 / 2.5) bajo el mismo nombre que ahora usa JUEGOS: se descartan para no mezclar unidades
                 c.execute("DELETE FROM lines WHERE league IN ('atp','wta') AND market IN ('spread','total')")
@@ -75,7 +100,8 @@ def record(league, eid, books, splits, ts=None):
                     _last_split[k] = val; rows_s.append((league, eid, ts, mk, side, val[0], val[1]))
         if ins_l: c.executemany("INSERT INTO lines VALUES (?,?,?,?,?,?,?,?)", ins_l)
         if rows_s: c.executemany("INSERT INTO splits VALUES (?,?,?,?,?,?,?)", rows_s)
-        if ins_l or rows_s: c.commit()
+        n_seen = mark_seen(c, "lines", [(r[0], r[1], r[2], r[3], r[4], r[5]) for r in rows_l], ts)
+        if ins_l or rows_s or n_seen: c.commit()
         return len(ins_l) + len(rows_s)
 
 def series(league, eid):
