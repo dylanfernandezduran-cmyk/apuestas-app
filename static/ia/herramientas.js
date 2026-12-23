@@ -44,6 +44,9 @@ function equiposDe(ind){ const m=new Map(); ind.forEach(g=>['local','visita'].fo
 const leerJuego=(cx,l,e)=>cx.datos.get(`/api/game/${l}/${e}`);
 const nom=(d,s)=>((d.game||{})[s]||{}).name||(s==='home'?'Local':'Visitante');
 const LADO={local:'home',visita:'away',home:'home',away:'away'};
+// bajas y dudas de un equipo: reporte de ESPN + las que sólo traen RotoWire o CBS (con su fuente)
+function bajasDe(d,s){ const L=((d.injuries||{})[(((d.game||{})[s])||{}).id]||[]).map(x=>({name:x.name,pos:x.pos,kind:x.kind,status:x.status,detail:x.detail,ret:x.ret,date:x.date,fu:'ESPN'})), ya=new Set(L.map(x=>E.norm(x.name)));
+  (((((d.intel||{}).sides)||{})[s]||{}).players||[]).forEach(p=>{ if(!p||!p.name||ya.has(E.norm(p.name))||!/^(out|doubt)$/.test(p.bucket||'')) return; const f=Object.entries(p.srcs||{}); L.push({name:p.name,kind:p.bucket==='out'?'confirmado':'por_confirmar',status:p.label,detail:f.length?String(f[0][1]).replace(/\.$/,''):null,fu:f.map(x=>x[0]).join('/')||'otra fuente'}); }); return L; }
 async function conJuego(cx,a,titulo,fn){
   const r=await leerJuego(cx,a.liga,a.eid); if(r.ok&&r.d&&r.d.game) return fn(r.d,base(titulo(r.d)),(n,o)=>IA.fuente(cx.datos,n,r.ruta,Object.assign({enlace:href(a.liga,a.eid),ts:r.d.updated||(r.d.market||{}).now},o)));
   const ind=await indice(cx,null), g=ind.find(x=>x.liga===a.liga&&x.eid===a.eid);
@@ -90,7 +93,7 @@ const nS=(d,s)=>s==='draw'?'Empate':nom(d,s);
 def('partido','Resumen de un partido: probabilidades de referencia, líneas, forma, descanso, bajas y calidad de los datos.',{liga:LIGA,eid:EID},['liga','eid'],(a,cx)=>conJuego(cx,a,d=>`${nom(d,'away')} @ ${nom(d,'home')}`,(d,r,fu)=>{
   const g=d.game, H=nom(d,'home'), A=nom(d,'away'), of=(d.official||{}).markets||{}, fv=favorito(d), q=d.data_quality, th=(d.teams||{})[g.home.id]||{}, ta=(d.teams||{})[g.away.id]||{}, inj=d.injuries||{};
   r.titulo=g.sport==='futbol'||g.sport==='tenis'?`${H} vs ${A}`:r.titulo; r.fuentes=[fu('Detalle del partido',{tipo:'cuotas',clase:'mercado'})];
-  const ts=Date.parse(g.date)/1000, sal=(id,k)=>(inj[id]||[]).filter(x=>x.kind===k).length;
+  const ts=Date.parse(g.date)/1000, sal=(id,k)=>bajasDe(d,String(id)===String(g.home.id)?'home':'away').filter(x=>x.kind===k).length;
   r.datos={liga:g.league,eid:g.id,local:H,visita:A,inicio:hora(ts),estado:g.state,sede:g.venue||null,prob_oficial_pct:of.ml?Object.fromEntries(Object.entries(of.ml).map(([k,v])=>[k==='home'?'local':k==='away'?'visita':'empate',+(v*100).toFixed(1)])):null,
     handicap_local:of.spread?of.spread.line:null,total:of.total?of.total.line:null,registro_local:(th.overall||{}).text||null,registro_visita:(ta.overall||{}).text||null,ultimos10_local:(th.last10||{}).text||null,ultimos10_visita:(ta.last10||{}).text||null,
     descanso_dias:d.rest?{local:(d.rest.home||{}).days,visita:(d.rest.away||{}).days}:null,bajas_confirmadas:{local:sal(g.home.id,'confirmado'),visita:sal(g.away.id,'confirmado')},en_duda:{local:sal(g.home.id,'por_confirmar'),visita:sal(g.away.id,'por_confirmar')},calidad_datos:q?q.score:null,faltantes:q?q.missing:null,origen_probabilidad:(d.official||{}).w_model===0?'Pinnacle sin margen':'mezcla del mercado y el modelo'};
@@ -98,7 +101,7 @@ def('partido','Resumen de un partido: probabilidades de referencia, líneas, for
   if(fv) r.hechos.push({x:`Favorito: ${nS(d,fv.s)} con ${F.p(fv.p)} de probabilidad de referencia (${r.datos.origen_probabilidad}).`,c:'mercado',f:0}); else r.faltan.push('probabilidad de referencia (sin precio de Pinnacle)');
   if(th.last10&&ta.last10) r.hechos.push({x:`Últimos 10: ${H} ${th.last10.text}, ${A} ${ta.last10.text}.`,c:'real',f:0}); else r.faltan.push('forma reciente de los equipos');
   if(d.rest&&d.rest.home&&d.rest.away&&d.rest.home.days!=null) r.hechos.push({x:`Descanso: ${H} ${d.rest.home.days} día${d.rest.home.days===1?'':'s'}, ${A} ${d.rest.away.days} día${d.rest.away.days===1?'':'s'}.`,c:'real',f:0});
-  if(d.injuries) r.hechos.push({x:`Bajas confirmadas: ${H} ${sal(g.home.id,'confirmado')}, ${A} ${sal(g.away.id,'confirmado')}. En duda: ${sal(g.home.id,'por_confirmar')} y ${sal(g.away.id,'por_confirmar')}.`,c:'real',f:0}); else r.faltan.push('reporte de lesiones');
+  if(d.injuries) r.hechos.push({x:`Bajas confirmadas: ${H} ${sal(g.home.id,'confirmado')}, ${A} ${sal(g.away.id,'confirmado')}. ${sal(g.home.id,'por_confirmar')||sal(g.away.id,'por_confirmar')?` En duda: ${sal(g.home.id,'por_confirmar')} y ${sal(g.away.id,'por_confirmar')}.`:''}`,c:'real',f:0}); else r.faltan.push('reporte de lesiones');
   if(of.ml) r.bloques.push({t:'prob',titulo:'Quién gana',items:['home','draw','away'].filter(k=>of.ml[k]!=null).map(k=>({x:nS(d,k),p:of.ml[k]})),c:'mercado',nota:r.datos.origen_probabilidad});
   r.bloques.push({t:'tarjetas',items:[of.spread&&{k:'Hándicap '+(g.home.abbr||'local'),v:F.l(of.spread.line),s:F.p(of.spread.home)+' lo cubre'},of.total&&{k:'Total',v:String(of.total.line),s:F.p(of.total.over)+' más'},q&&{k:'Calidad de datos',v:q.score+'/100',s:q.level||''}].filter(Boolean)});
   if(q&&(q.missing||[]).length) r.faltan.push(...q.missing.map(String)); (d.gaps||[]).slice(0,3).forEach(x=>r.faltan.push(String(x)));
@@ -134,13 +137,13 @@ def('comparar_equipos','Compara a los dos equipos de un partido: estadísticas d
 
 // ---- 6. lesiones y alineaciones
 def('lesiones','Lesionados y dudas de los dos equipos de un partido, con fecha del reporte.',{liga:LIGA,eid:EID,lado:{type:'string',enum:['local','visita']}},['liga','eid'],(a,cx)=>conJuego(cx,a,d=>`Lesiones · ${nom(d,'away')} @ ${nom(d,'home')}`,(d,r,fu)=>{
-  const lados=a.lado?[LADO[a.lado]]:['home','away'], src=d.injuries; if(!src) return nada(r.titulo,'reporte de lesiones de este partido');
-  const full=d.injuries_full, fil=[]; let ult=0; r.datos={}; lados.forEach(s=>{ const id=d.game[s].id, L=(src[id]||[]), N=nom(d,s); r.datos[N]=L.map(x=>({jugador:x.name,pos:x.pos,estado:x.status,detalle:x.detail,regreso_estimado:x.ret,reporte:x.date}));
-    L.forEach(x=>{ ult=Math.max(ult,Date.parse(x.date)/1000||0); fil.push([x.name+(x.pos?` (${x.pos})`:''),d.game[s].abbr||N,x.kind==='confirmado'?'Fuera':'En duda',x.detail||'—',x.ret||'—']); });
-    const o=L.filter(x=>x.kind==='confirmado').map(x=>x.name), q=L.filter(x=>x.kind!=='confirmado').map(x=>x.name); r.hechos.push({x:L.length?`${N}: ${o.length?'fuera '+o.join(', '):'sin bajas confirmadas'}${q.length?`; en duda ${q.join(', ')}`:''}.`:`${N}: sin lesionados en el reporte publicado.`,c:'real',f:0}); });
-  r.fuentes=[fu('Reporte de lesiones (ESPN)',{tipo:'lesiones'})]; const ki=(d.model||{}).key_injuries||[]; if(ki.length) r.hechos.push({x:`Jugadores que la app marca como clave: ${ki.join(', ')}.`,c:'real',f:0});
-  (((d.intel||{}).conflicts)||[]).slice(0,2).forEach(c=>r.avisos.push('Las fuentes no coinciden: '+c)); if(fil.some(f=>f[2]==='En duda')) r.avisos.push('Los «en duda» se resuelven cerca del inicio: vuelve a consultar antes del partido.');
-  if(fil.length) r.bloques=[{t:'tabla',titulo:'Reporte de lesiones',cols:['Jugador','Equipo','Estado','Detalle','Regreso est.'],filas:fil}]; void full; return r;
+  const lados=a.lado?[LADO[a.lado]]:['home','away'], src=d.injuries||(d.intel||{}).sides; if(!src) return nada(r.titulo,'reporte de lesiones de este partido');
+  const fil=[], fs=new Set(); r.datos={}; lados.forEach(s=>{ const L=bajasDe(d,s), N=nom(d,s); L.forEach(x=>x.fu.split('/').forEach(z=>fs.add(z))); r.datos[N]=L.map(x=>({jugador:x.name,pos:x.pos,estado:x.status,detalle:x.detail,regreso_estimado:x.ret,reporte:x.date,fuente:x.fu}));
+    L.forEach(x=>fil.push([x.name+(x.pos?` (${x.pos})`:''),d.game[s].abbr||N,x.kind==='confirmado'?'Fuera':'En duda',x.detail||'—',x.ret||'—',x.fu]));
+    const cor=z=>z.length>9?z.slice(0,8).join(', ')+` y ${z.length-8} más`:z.join(', '), o=L.filter(x=>x.kind==='confirmado').map(x=>x.name), q=L.filter(x=>x.kind!=='confirmado').map(x=>x.name); r.hechos.push({x:L.length?`${N}: ${o.length?'fuera '+cor(o):'sin bajas confirmadas'}${q.length?`; en duda ${cor(q)}`:''}.`:`${N}: sin lesionados en el reporte publicado.`,c:'real',f:0}); });
+  r.fuentes=[fu(`Reporte de lesiones (${[...fs].join(', ')||'ESPN'})`,{tipo:'lesiones'})]; const ki=(d.model||{}).key_injuries||[]; if(ki.length) r.hechos.push({x:`Jugadores que la app marca como clave: ${ki.join(', ')}.`,c:'real',f:0});
+  (((d.intel||{}).conflicts)||[]).filter(c=>lados.some(s=>String(c).includes(nom(d,s)))).slice(0,2).forEach(c=>r.avisos.push('Las fuentes no coinciden: '+c)); if(fil.some(f=>f[2]==='En duda')) r.avisos.push('Los «en duda» se resuelven cerca del inicio: vuelve a consultar antes del partido.');
+  if(fil.length) r.bloques=[{t:'tabla',titulo:'Reporte de lesiones',cols:['Jugador','Equipo','Estado','Detalle','Regreso est.','Fuente'],filas:fil}]; return r;
 }));
 def('clima','Pronóstico del clima a la hora del partido (sólo estadios abiertos): temperatura, viento, ráfagas y lluvia.',{liga:LIGA,eid:EID},['liga','eid'],(a,cx)=>conJuego(cx,a,d=>'Clima · '+nom(d,'away')+' @ '+nom(d,'home'),async(d,r,f)=>{
   const w=d.weather||{}, v=((d.previa||{}).venue||{}).weather, sp=d.game.sport; if(['nba','nhl','tenis'].includes(sp)) return Object.assign(nada(r.titulo,'pronóstico del clima: se juega bajo techo')); if(w.status!=='ok'||w.wind_kmh==null&&w.temp_c==null){ if(w.roof&&!/open|outdoor/i.test(w.roof)) return nada(r.titulo,'pronóstico del clima: el estadio tiene techo'); if(!v||v.wind_kmh==null) return nada(r.titulo,'pronóstico del clima de ese estadio'); }
@@ -191,7 +194,9 @@ def('movimiento','Cómo se movió la línea o el momio desde la apertura y dónd
 def('movimientos_dia','Partidos con los movimientos de línea más fuertes en este momento.',{liga:LIGA,n:{type:'integer',minimum:1,maximum:15}},[],async(a,cx)=>{
   const q=await cx.datos.get('/api/movimientos'); if(!q.ok) return nada('Movimientos','movimientos de línea publicados'); const r=base('Movimientos más fuertes'), fil=[]; (q.d.games||[]).forEach(g=>{ if(a.liga&&g.league!==a.liga) return; Object.values(g.markets||{}).forEach(m=>{ if(m.d_nv_pp==null&&m.d_line==null) return; fil.push({g,m}); }); });
   if(!fil.length) return nada('Movimientos',`movimientos de línea${a.liga?' de '+E.nombreLiga(a.liga):''} en este momento`); fil.sort((x,y)=>(y.m.strength||0)-(x.m.strength||0)); const top=fil.slice(0,a.n||8), dir=(g,m)=>m.market==='total'?(m.to==='over'?'Más':'Menos'):m.to==='home'?g.home:m.to==='away'?g.away:'—';
-  const camb=m=>m.d_nv_pp!=null?F.pp(m.d_nv_pp):`${F.s(m.d_line)} pts`, de=m=>m.market==='ml'?`${F.p((m.open||{}).nv)} → ${F.p((m.now||{}).nv)}`:`${(m.open||{}).line} → ${(m.now||{}).line}`;
+  /* siempre desde el lado hacia el que se movió: la probabilidad sube, el hándicap baja */
+  const inv=m=>m.to==='away'&&m.market!=='total', pr=(m,o)=>{ const v=(o||{}).nv; return v==null?null:inv(m)?1-v:v; }, li=(m,o)=>{ const v=(o||{}).line; return v==null?'—':m.market==='total'?String(v):F.s(inv(m)?-v:v)||'0'; };
+  const camb=m=>m.d_nv_pp!=null?F.pp(Math.abs(m.d_nv_pp)):`${Math.abs(m.d_line)} pts`, de=m=>m.market==='ml'?`${F.p(pr(m,m.open))} → ${F.p(pr(m,m.now))}`:`${li(m,m.open)} → ${li(m,m.now)}`;
   r.fuentes=[IA.fuente(cx.datos,'Movimientos de Pinnacle',q.ruta,{ts:q.d.now,tipo:'cuotas',clase:'mercado',enlace:'#/movimientos'})]; r.datos={umbral_fuerte_pp:q.d.strong_pp,items:top.map(({g,m})=>({partido:`${g.away} @ ${g.home}`,liga:g.league,eid:g.eid,mercado:NMK[m.market]||m.market,hacia:dir(g,m),cambio:camb(m),de:de(m)}))};
   r.hechos=[{x:`El mayor movimiento es ${NMK[top[0].m.market]||top[0].m.market} de ${top[0].g.away} @ ${top[0].g.home}: ${camb(top[0].m)} hacia ${dir(top[0].g,top[0].m)}.`,c:'mercado',f:0}]; r.bloques=[{t:'tabla',titulo:'Movimientos',cols:['Partido','Mercado','Hacia','Apertura → actual','Cambio'],filas:top.map(({g,m})=>[{x:`${g.away} @ ${g.home}`,h:href(g.league,g.eid)},NMK[m.market]||m.market,dir(g,m),de(m),camb(m)]),c:'mercado'}];
   r.avisos.push('Que una línea se mueva no significa que quede valor en el precio nuevo.'); return r;
@@ -229,5 +234,5 @@ def('simular_combinacion','Probabilidad conjunta de 2 a 5 resultados del MISMO p
   r.avisos.push('Motor EXPERIMENTAL: en las pruebas no se ha validado contra precios reales de combinadas.','Cada resultado extra baja la probabilidad de acertar todo.'); r.bloques=[{t:'prob',titulo:'Cada resultado y todos juntos',items:legs.map((l,i)=>({x:nm(l),p:q.mg[i]})).concat([{x:'Todos juntos',p:q.pj}]),c:'experimental'}]; return r;
 }));
 
-Object.assign(IA,{T,def,validar,indice,equiposDe,jugadoresDe,conJuego,herr:{dia:fdia,base,nada,href,hora,vs,nom,nS,LADO,NMK,LIGA,EID,STAT,TXT,MERC,clavesJ,etiqueta,favorito,PATAS}});
+Object.assign(IA,{T,def,validar,indice,equiposDe,jugadoresDe,conJuego,herr:{bajasDe,dia:fdia,base,nada,href,hora,vs,nom,nS,LADO,NMK,LIGA,EID,STAT,TXT,MERC,clavesJ,etiqueta,favorito,PATAS}});
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -175,7 +175,7 @@ async function route(){
   try{ document.body.dataset.r = h[0]||'picks'; }catch(e){}
   window.scrollTo(0,0); $app.classList.remove('gd');
   try{
-    if(h[0]!=='ia' && typeof chOpen==='function') chOpen(false);
+    if(window.NRNMIA&&NRNMIA.alNavegar) NRNMIA.alNavegar(h[0]);
     if(!h[0]||h[0]===''||h[0]==='inicio'){ setNav('inicio'); refreshNavDots(); return await viewHome(); }
     if(h[0]==='mas'&&typeof viewMas==='function'){ setNav('mas'); return viewMas(); }
     if(h[0]==='picks'){ setNav('picks'); if(h[1]==='clasica') return await viewPicks(h[2]||'hoy'); return await viewRadar(h[1]==='radar'?'hoy':h[1], h[1]==='radar'?h[2]:h[2]); }
@@ -194,7 +194,7 @@ async function route(){
     if(h[0]==='lineas'){ location.replace('#/movimientos/todos/alertas'); return; }
     if(h[0]==='avisos'&&typeof viewAvisos==='function'){ setNav('mas'); return await viewAvisos(); }
     if(h[0]==='cuenta'&&typeof viewCuenta==='function'){ setNav('mas'); return viewCuenta(); }
-    if(h[0]==='ia'){ /* ruta #/ia: abre el chat del FAB */ if(typeof chOpen==='function') chOpen(true); setNav('inicio'); refreshNavDots(); return await viewHome(); }
+    if(h[0]==='ia'){ setNav('inicio'); $app.innerHTML=''; return; }   // NRNM Intelligence se abre encima, a pantalla completa
     if(h[0]==='deportes'){ setNav('sports'); return await viewSports(); }
     if(h[0]==='deporte'){ setNav('sports'); return await viewSport(h[1], h[2]); }
     if(h[0]==='juego'){ setNav('sports'); return await viewGame(h[1], h[2]); }

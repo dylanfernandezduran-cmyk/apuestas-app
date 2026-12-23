@@ -10,7 +10,8 @@ OMITIR = ("nbanhl/", "chat/", "live.json", "lineas", "mas_casas.json", "cuotas_e
 
 def recorta(ruta, d):
     if ruta.startswith("picks") and isinstance(d, dict) and "items" in d:
-        d["items"] = [{k: v for k, v in i.items() if k not in QUITAR_PICK} for i in d["items"]]
+        lesiones = lambda i: {"analysis": {"signals": s}} if (s := [x for x in ((i.get("analysis") or {}).get("signals") or []) if x.get("key") == "lesiones"]) else {}
+        d["items"] = [{**{k: v for k, v in i.items() if k not in QUITAR_PICK}, **lesiones(i)} for i in d["items"]]
     if ruta.startswith("game/"):
         d = {k: v for k, v in d.items() if k not in QUITAR_JUEGO}
     return d

@@ -515,9 +515,8 @@ html[data-theme] .snav{margin-top:10px}
 .snav a .spi,.pill .spi{margin-right:3px}
 html[data-theme="light"] .gx-seg button.on{background:#fff;box-shadow:0 2px 6px rgba(20,30,60,.16)}
 /* hojas que suben desde abajo (chat y ticket) y sugerencias del chat */
-html[data-theme="dark"] :is(#chp,.tks-in){background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 90px),rgba(10,10,11,.86)!important;-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+html[data-theme="dark"] :is(.tks-in){background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.02) 90px),rgba(10,10,11,.86)!important;-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
   border:0!important;border-radius:28px 28px 0 0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 .5px rgba(255,255,255,.14),0 -18px 50px rgba(0,0,0,.6)!important}
-html[data-theme] #chp :is(.ch-sg,.ch-wel-g .ch-sg){background:var(--gcard-2)!important;border:.5px solid var(--tile-bd)!important;color:var(--label)!important;box-shadow:inset 0 1px 0 var(--gcard-hi)}
 /* botón «i»: círculo de 26 px; el área que se toca sigue siendo de 44 */
 html[data-theme] .ib{position:relative;width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;line-height:26px;background:var(--gcard-2);box-shadow:inset 0 0 0 .5px var(--tile-bd)}
 .ib::after{content:"";position:absolute;inset:-9px}

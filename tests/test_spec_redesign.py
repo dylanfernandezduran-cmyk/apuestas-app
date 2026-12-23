@@ -204,7 +204,7 @@ def test_screens_nav_footer_tokens_and_copy():
     assert "🔥" in app and "🎟️" in src("static", "ticket.js")
     # rutas
     for frag in ("#/picks", "#/deportes", "'lineas'", "#/record", "#/ia", "#/metodo", "viewPicks"):
-        assert frag in blob
+        assert frag in blob + ui
     # chips
     assert "Alta confianza" in app and "Mejor pick de hoy" in app
     assert "Hoy no hay pick" in app
