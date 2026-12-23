@@ -19,6 +19,8 @@ UNITS = {
     "football": {"Receiving Yards": "rec_yds", "Receptions": "rec", "Touchdowns": "td", "Rushing Yards": "rush_yds", "Rush Attempts": "rush_att",
                  "Passing Yards": "pass_yds", "Pass Attempts": "pass_att", "Touchdown Passes": "pass_td", "Pass Completions": "pass_cmp", "Interceptions": "int",
                  "Longest Reception": "long_rec", "Rushing + Receiving Yards": "rush_rec_yds", "Rush + Rec Yards": "rush_rec_yds", "Longest Rush": "long_rush", "Longest Pass Completion": "long_pass", "Tackles + Assists": "tackles"},
+    # fútbol: sólo para el registro en papel de fj-bayes-v1 (no está en PROP_LEAGUES). Pinnacle no los publica hoy en esta fuente.
+    "soccer": {"Shots": "shots", "Total Shots": "shots"},
 }
 EV_MIN = 0.03            # props: más ruido que los mercados principales -> umbral más alto
 PRICE_MIN, PRICE_MAX = -200, 150

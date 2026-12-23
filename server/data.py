@@ -584,6 +584,11 @@ async def _analyze(league, eid):
                 if st0 and 0 < st0.timestamp() - time.time() < 48 * 3600:
                     from . import futbol_jugadores as FJ
                     out["fut_jugadores"] = FJ.match(league, eid, g0["home"]["id"], g0["away"]["id"], int(st0.timestamp()))
+                    try:   # versión prospectiva fj-bayes-v1 (exp. 27): sólo se registra en papel, no cambia lo que se muestra
+                        from . import experimentos as EX
+                        await EX.registrar_futbol(league, g0, out["fut_jugadores"])
+                    except Exception:
+                        pass
         except Exception:
             out["fut_jugadores"] = None
         try:   # Monte Carlo experimental: mercados derivados del precio de Pinnacle; se congela antes del inicio (no es pick)

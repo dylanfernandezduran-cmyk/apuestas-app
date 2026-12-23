@@ -170,7 +170,7 @@ def summary():
     if BY:
         for k, v in BY["modelos"].items():
             rows.append(dict(sport="futbol", market=f"Remates por jugador · {k}", model=k, n=BY["n_prueba"], mejora=v["mejora_vs_M0_pct"], ic=[x / 100 for x in v["ic95"]],
-                             ok_m0=v.get("acepta"), ok_mkt=False, con_precio=False, nota="exp. 27: contra la media móvil del jugador"))
+                             ok_m0=v.get("acepta"), ok_mkt=False, con_precio=False, nota="exp. 27: contra la media móvil del jugador" + (" · en registro prospectivo como fj-bayes-v1" if k.startswith("Bayes") else "")))
     for r in rows:
         r["estado"] = _st(r.get("ok_m0"), r.get("ok_mkt"), r.get("con_precio"))
         if r.get("ic"): r["ic"] = [round(x, 3) for x in r["ic"]]

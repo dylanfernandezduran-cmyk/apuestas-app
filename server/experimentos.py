@@ -11,6 +11,13 @@ NFL (experimento 18, datos de server/nflverse.py):
   nfl-car-larga-v1  carrera más larga: igual con acarreos                                                    (+3.6 a +14.2 %)
   nfl-pase-largo-v1 pase completo más largo: igual con pases completos del QB                               (sin prueba propia aún:
                     se registra para medirlo contra Pinnacle directamente)
+Fútbol (experimento 27, datos de server/futbol_datos.py):
+  fj-bayes-v1       remates del jugador: Bayes jerárquico empírico (Gamma–Poisson por posición)               (−14.3 % de devianza vs media móvil)
+                    Hiperparámetros CONGELADOS (los de lab/resultados/bayes_jugador.json): volver a correr el laboratorio no los mueve.
+                    Se registra junto a la predicción del modelo actual (futbol_jugadores.py) del MISMO momento, línea y jugador
+                    (filas «~control»), para compararlos en papel sin tocar el registro propio del modelo actual (fj_preds).
+                    Aviso: el 14.3 % es contra la media móvil. Contra el modelo ACTUAL, en 118 partidos ya jugados (3,053 jugadores, 23-dic-2026),
+                    salió algo peor: devianza −1.1 % (IC 95 % −2.0 a −0.3). Por eso no lo reemplaza: el registro prospectivo lo confirmará o no.
 Todo queda en simulación: sólo el registro contra Pinnacle dirá si alguna sirve.
 """
 from __future__ import annotations
@@ -27,6 +34,13 @@ MODELS = {
     "long_pass": ("Pase completo más largo NFL", "nfl-pase-largo-v1"),
 }
 R_DISP = {"rush_att": 3, "tackles": 12}
+
+# ---- fj-bayes-v1 (exp. 27): congelado el 23-dic-2026. Cambiar cualquier valor exige una versión nueva, no editar ésta.
+FJB, FJB_MODEL = "fj-bayes-v1", "Remates por jugador (Bayes)"
+FJB_HYPER = {"D": (4.225, 7.505), "M": (3.317, 2.401), "F": (15.42, 6.091)}     # α, β de la tasa por 90 min
+FJB_HL, FJB_MIN_PREV = 4, 3          # vida media de los minutos esperados · apariciones previas mínimas
+FJB_LINE = 1.5                       # línea fija («remata 2+»): una sola por jugador, para no contar varias veces el mismo partido
+FJB_CONTROL_SUF = "~control"         # el modelo actual en ese mismo momento; no es otro modelo en evaluación
 
 
 def _c():
@@ -123,15 +137,118 @@ def log_nfl(item, rows, now=None):
     return n
 
 
+# ------------------------------------------------------------------ fútbol: fj-bayes-v1 (exp. 27)
+def fjb_grupo(pos):
+    """Posición de ESPN -> D / M / F, con la MISMA regla del experimento 27 (los hiperparámetros se estimaron con ella)."""
+    p = str(pos or "").upper()
+    if p in ("SUB", ""): return None
+    if p.startswith("CD") or p in ("RB", "LB", "LWB", "RWB", "D", "SW"): return "D"
+    if p.startswith("CF") or p in ("F", "ST", "LW", "RW", "LF", "RF", "SS"): return "F"
+    return "M"
+
+
+def fjb_predict(rows, line=FJB_LINE):
+    """rows = [(mins, remates, pos)] de los partidos ANTERIORES del jugador, del más viejo al más reciente. -> dict(p, mu, r, grupo) o None.
+    Tasa posterior (α + remates) / (β + minutos/90) × minutos esperados/90; la predictiva exacta es binomial negativa con r = α + remates."""
+    from .futbol_jugadores import ewm
+    H = [(float(m), float(s or 0), p) for m, s, p in rows if (m or 0) > 0 and str(p or "").upper() != "G"]
+    if len(H) < FJB_MIN_PREV: return None
+    cnt = {}
+    for _, _, p in H:
+        g = fjb_grupo(p)
+        if g: cnt[g] = cnt.get(g, 0) + 1
+    if not cnt: return None                                       # siempre suplente y sin posición conocida: no se adivina
+    g = min(cnt, key=lambda k: (-cnt[k], k)); a, b = FJB_HYPER[g]
+    sh = sum(h[1] for h in H); m90 = sum(h[0] for h in H) / 90
+    mu = (a + sh) / (b + m90) * ewm([h[0] for h in H], FJB_HL) / 90
+    return dict(p=round(_nb_sf(line, mu, a + sh), 4), mu=round(mu, 3), r=a + sh, grupo=g)
+
+
+def log_futbol(league, eid, start_ts, proj, pins=None, now=None):
+    """Registra fj-bayes-v1 y su control para los jugadores de campo proyectados (salida de futbol_jugadores.match).
+    pins = {pid: dict(line, p, over, under)} si Pinnacle publica remates del jugador. Sólo antes del inicio; la primera vez queda congelada."""
+    from . import futbol_datos as FD, futbol_jugadores as FJ
+    now = int(now or time.time())
+    if not proj or start_ts is None or now >= int(start_ts) or league not in FD.LIGAS: return 0      # sin historial de esa liga no se podría calificar
+    pins, n = pins or {}, 0
+    ins = ("INSERT OR IGNORE INTO exp_preds(model,version,league,eid,pid,name,key,line,p,mu,p_ref,price_over,price_under,p_close,start_ts,created_at) "
+           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    with history._lock:
+        c = _c()
+        if c is None: return 0
+        FD._c()
+        for t in (proj.get("equipos") or {}).values():
+            for j in t.get("jugadores") or []:
+                act = (j.get("stats") or {}).get("shots")
+                if not act: continue                              # porteros: sin modelo de remates
+                pid, pin = str(j["pid"]), pins.get(str(j["pid"])) or {}
+                H = c.execute("SELECT mins, shots, pos FROM fut_jp WHERE pid=? AND start_ts<? ORDER BY start_ts", (pid, int(start_ts))).fetchall()
+                for line in sorted({FJB_LINE} | ({float(pin["line"])} if pin.get("line") is not None else set())):
+                    b = fjb_predict(H, line)
+                    if not b: continue
+                    ref = (pin.get("p"), pin.get("over"), pin.get("under")) if pin.get("line") == line else (None, None, None)
+                    com = (league, str(eid), pid, j.get("name"), "shots", line)
+                    n += c.execute(ins, (FJB_MODEL, FJB, *com, b["p"], b["mu"], *ref, ref[0], int(start_ts), now)).rowcount or 0
+                    c.execute(ins, (FJB_MODEL, FJ.VERSION + FJB_CONTROL_SUF, *com, round(_nb_sf(line, act["mu"], act["r"]), 4), act["mu"], *ref, ref[0], int(start_ts), now))
+                    if ref[0] is not None:                        # cierre: último precio de Pinnacle antes del inicio (misma línea)
+                        c.execute("UPDATE exp_preds SET p_close=? WHERE league=? AND eid=? AND pid=? AND key='shots' AND line=? AND y IS NULL", (ref[0], league, str(eid), pid, line))
+        c.commit()
+    return n
+
+
+async def registrar_futbol(league, game, proj, now=None):
+    """Busca el precio de Pinnacle de remates por jugador (si existe) y registra. Hoy Pinnacle no los publica en la fuente de la app
+    (23-dic-2026: 0 props de jugador en Premier, LaLiga, Serie A y Liga MX): entonces p_ref queda vacío, no se estima."""
+    from .data import parse_dt
+    from .intel import same_player
+    from .market import match_event
+    from .odds import am_to_prob, devig
+    from .propvalor import pin_props
+    st = parse_dt(game.get("date")); pins = {}
+    if not st: return 0
+    try:
+        P_ = [p for p in await pin_props(league) or [] if p["key"] == "shots"]
+        evs = {p["parent"]: dict(id=p["parent"], home=p["home"], away=p["away"], start=p["start"]) for p in P_}
+        ev = match_event(list(evs.values()), game["home"]["name"], game["away"]["name"], st)[0] if evs else None
+        for p in P_ if ev else []:
+            if p["parent"] != ev["id"]: continue
+            pid = next((str(j["pid"]) for t in proj["equipos"].values() for j in t["jugadores"] if same_player(j["name"], p["player"])), None)
+            if pid: pins[pid] = dict(line=p["line"], p=round(devig([am_to_prob(p["over"]), am_to_prob(p["under"])])[0][0], 4), over=p["over"], under=p["under"])
+    except Exception:
+        pins = {}
+    return log_futbol(league, game["id"], int(st.timestamp()), proj, pins, now)
+
+
+def grade_futbol(now=None):
+    """Califica fj-bayes-v1 y su control con el resultado real de ESPN ya guardado (fut_jp). No jugó: anulado (y NULL)."""
+    from . import futbol_datos as FD
+    now, n = int(now or time.time()), 0
+    with history._lock:
+        c = _c()
+        if c is None: return 0
+        FD._c()
+        for rid, lg, eid, pid, line, sts in c.execute("SELECT rowid, league, eid, pid, line, start_ts FROM exp_preds WHERE model=? AND graded_at IS NULL AND start_ts<?", (FJB_MODEL, now - 3 * 3600)).fetchall():
+            r = c.execute("SELECT mins, shots FROM fut_jp WHERE league=? AND eid=? AND pid=?", (lg, eid, pid)).fetchone()
+            if r is None and not c.execute("SELECT 1 FROM fut_partido WHERE league=? AND eid=?", (lg, eid)).fetchone():
+                if now - sts > 14 * 86400: c.execute("UPDATE exp_preds SET graded_at=?, note='partido sin datos en ESPN' WHERE rowid=?", (now, rid))
+                continue                                          # todavía no se descarga (o se aplazó)
+            if r is None or not (r[0] or 0) > 0:
+                c.execute("UPDATE exp_preds SET graded_at=?, note='no jugó' WHERE rowid=?", (now, rid)); continue
+            c.execute("UPDATE exp_preds SET result=?, y=?, graded_at=? WHERE rowid=?", (r[1], None if r[1] == line else int(r[1] > line), now, rid)); n += 1
+        c.commit()
+    return n
+
+
 async def grade(now=None):
-    """Califica con el gamelog real de ESPN (igual que pm_preds). Si no jugó en 2 días: anulado (y NULL)."""
+    """Califica con el gamelog real de ESPN (igual que pm_preds). Si no jugó en 2 días: anulado (y NULL). El fútbol, con fut_jp."""
     from . import props as P
     from .config import LEAGUES
     now = int(now or time.time())
+    nf = grade_futbol(now)
     with history._lock:
         c = _c()
-        pend = c.execute("SELECT rowid, league, eid, pid, key, line, start_ts FROM exp_preds WHERE graded_at IS NULL AND start_ts<?", (now - 5 * 3600,)).fetchall() if c else []
-    logs, n = {}, 0
+        pend = c.execute("SELECT rowid, league, eid, pid, key, line, start_ts FROM exp_preds WHERE graded_at IS NULL AND start_ts<? AND model<>?", (now - 5 * 3600, FJB_MODEL)).fetchall() if c else []
+    logs, n = {}, nf
     for rid, lg, eid, aid, key, line, sts in pend:
         if (lg, aid) not in logs:
             try: logs[(lg, aid)] = await P.gamelog(lg, aid)
