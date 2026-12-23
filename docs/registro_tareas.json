@@ -1170,10 +1170,10 @@
   "sec": 6,
   "tarea": "Modelos bayesianos",
   "estado": "🧪",
-  "pct": 80,
-  "pr": "#89",
-  "evidencia": "Exp. 27: Bayes jerárquico empírico (Gamma–Poisson) mejora 14.3 % la devianza de remates por jugador",
-  "falta": "Registrar como versión nueva y validar prospectivamente; MCMC completo no disponible sin costo",
+  "pct": 85,
+  "pr": "#90",
+  "evidencia": "Exp. 27 (−14.3 % de devianza) registrado como versión prospectiva aparte fj-bayes-v1 (exp_preds): se guarda antes de cada partido (48 h) en líneas 0.5/1.5/2.5 y en líneas reales, con el modelo actual al lado (p_base); se califica solo con fut_jp y entra en evaluacion.py. Modelo actual intacto",
+  "falta": "Acumular registros (revisión automática a 150); contra Pinnacle no hay precio de remates por jugador de fútbol en las fuentes autorizadas. MCMC completo no disponible sin costo",
   "excepcion": "datos futuros"
  },
  {
@@ -1368,11 +1368,11 @@
   "sec": 7,
   "tarea": "Correlación entre mercados",
   "estado": "✅",
-  "pct": 90,
-  "pr": "#89",
-  "evidencia": "Exp. 26: dependencia jugador–equipo medida (lift 1.03 a 1.64); corregir mejora el Brier con IC > 0",
-  "falta": "Usar el lift en el SGP Lab con mercados de jugador",
-  "excepcion": "ejecutable"
+  "pct": 95,
+  "pr": "#91",
+  "evidencia": "Exp. 26 medido (lift 1.03 a 1.74) y usado en el SGP Lab: patas «anota» y «remata 2+» de jugador de fútbol con el lift del entrenamiento en vez de multiplicar; marcadas EXPERIMENTAL",
+  "falta": "Precios SGP para medir EV; relación entre dos jugadores y con otras patas no medida (se multiplica y se avisa)",
+  "excepcion": "externa (sin fuente gratis)"
  },
  {
   "id": "T126",
@@ -2116,9 +2116,9 @@
   "sec": 11,
   "tarea": "Filtros (deporte, liga, mercado, jugador, prob., EV)",
   "estado": "✅",
-  "pct": 90,
-  "pr": "#76",
-  "evidencia": "",
+  "pct": 95,
+  "pr": "#92",
+  "evidencia": "Chips de deporte y liga del sistema de diseño en el Escáner (con conteo); revisado claro/oscuro, 400 px y escritorio",
   "falta": "—",
   "excepcion": "ninguna"
  },
