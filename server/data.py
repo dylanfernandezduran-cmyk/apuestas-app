@@ -595,6 +595,12 @@ async def _analyze(league, eid):
             from . import montecarlo as MC
             out["sim"] = MC.for_game(out)
             MC.log(out, out["sim"])
+            if out["sim"] and out["sim"].get("tipo") == "futbol" and out["sim"].get("sgp") and out.get("fut_jugadores"):
+                try:   # T125: patas de jugador (anota / remata 2+) para el SGP Lab, con los lifts del exp. 26 (experimental)
+                    pj = MC.sgp_players(out["fut_jugadores"])
+                    if pj: out["sim"]["sgp"]["jugadores"] = pj
+                except Exception:
+                    pass
         except Exception:
             out["sim"] = None
     else:
