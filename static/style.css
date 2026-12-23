@@ -1724,6 +1724,9 @@ body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:var(--font)}
 .esc-fs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
 .esc-f{display:flex;flex-direction:column;gap:3px}
 .esc-f select,.esc-f input:not([type=checkbox]){background:rgba(var(--fg-rgb),.06);border:1px solid rgba(var(--fg-rgb),.12);border-radius:10px;color:inherit;padding:7px 8px;font:inherit}
+.esc-chips{margin-bottom:4px}
+.esc-chips button.pill{font:inherit;font-size:13px;gap:6px}
+.esc-chips .esc-n{font-size:11px;opacity:.7;font-variant-numeric:tabular-nums}
 .esc-h{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
 .esc-r.experimental{opacity:.85}
 .esc-r .gx-rt{grid-template-columns:repeat(4,minmax(0,1fr))}

@@ -93,6 +93,21 @@ def build(now=None, hours=36):
     for i in best.values(): rows[i]["mejor_del_partido"] = True
     falt = dict(sin_precio=sum(1 for r in rows if r["odds"] is None), sin_ev=sum(1 for r in rows if r["ev"] is None),
                 sin_calidad=sum(1 for r in rows if r["calidad"] is None), total=len(rows))
-    return dict(rows=rows, fuentes=sorted(fuentes, key=lambda f: f["hace_min"]), faltantes=falt, horas=hours, now=now,
+    return dict(rows=rows, fuentes=sorted(fuentes, key=lambda f: f["hace_min"]), faltantes=falt, horas=hours, now=now, filtros=filtros(rows),
                 nota="Operativo = precio contra Pinnacle sin margen. Experimental = mercados extra y modelos propios en seguimiento: no son picks. "
                      "«—» = dato que no existe (nunca se rellena).")
+
+
+def filtros(rows):
+    """Chips de deporte y liga con su nombre y cuántos mercados hay (sólo lo que existe en las filas; orden por cantidad)."""
+    from .config import LEAGUES, SPORTS
+    SN = {x["key"]: (x["name"], x["emoji"]) for x in SPORTS}
+    dep, lig = {}, {}
+    for r in rows:
+        dep[r.get("sport")] = dep.get(r.get("sport"), 0) + 1
+        k = (r.get("sport"), r.get("league")); lig[k] = lig.get(k, 0) + 1
+    deportes = [dict(key=k, label=SN.get(k, (str(k).upper(), ""))[0], emoji=SN.get(k, ("", "•"))[1], n=n)
+                for k, n in sorted(dep.items(), key=lambda x: (-x[1], str(x[0]))) if k]
+    ligas = [dict(key=l, sport=sp, label=(LEAGUES.get(l) or {}).get("name") or str(l).upper(), n=n)
+             for (sp, l), n in sorted(lig.items(), key=lambda x: (-x[1], str(x[0][1]))) if l]
+    return dict(deportes=deportes, ligas=ligas)
