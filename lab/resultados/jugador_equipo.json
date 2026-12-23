@@ -1,0 +1,85 @@
+{
+ "experimento": 26,
+ "n_entrena": 40301,
+ "n_prueba": 17272,
+ "pares": {
+  "jugador remata 2+ + equipo anota 2+": {
+   "lift_entrena": 1.148,
+   "lift_prueba": 1.101,
+   "p_conjunta_real": 16.96,
+   "p_producto": 12.64,
+   "mejora_brier_pct": 0.89,
+   "ic95": [
+    0.69,
+    1.08
+   ],
+   "p": 0.0,
+   "acepta": true
+  },
+  "jugador remata 2+ + equipo gana": {
+   "lift_entrena": 1.147,
+   "lift_prueba": 1.112,
+   "p_conjunta_real": 14.15,
+   "p_producto": 11.26,
+   "mejora_brier_pct": 0.56,
+   "ic95": [
+    0.39,
+    0.72
+   ],
+   "p": 0.0,
+   "acepta": true
+  },
+  "jugador remata 2+ + partido 3+ goles": {
+   "lift_entrena": 1.039,
+   "lift_prueba": 1.032,
+   "p_conjunta_real": 19.88,
+   "p_producto": 16.4,
+   "mejora_brier_pct": 0.25,
+   "ic95": [
+    0.17,
+    0.32
+   ],
+   "p": 0.0,
+   "acepta": false
+  },
+  "jugador anota + equipo anota 2+": {
+   "lift_entrena": 1.743,
+   "lift_prueba": 1.637,
+   "p_conjunta_real": 9.08,
+   "p_producto": 4.78,
+   "mejora_brier_pct": 2.13,
+   "ic95": [
+    1.81,
+    2.42
+   ],
+   "p": 0.0,
+   "acepta": true
+  },
+  "jugador anota + equipo gana": {
+   "lift_entrena": 1.617,
+   "lift_prueba": 1.572,
+   "p_conjunta_real": 7.2,
+   "p_producto": 4.25,
+   "mejora_brier_pct": 1.27,
+   "ic95": [
+    1.04,
+    1.48
+   ],
+   "p": 0.0,
+   "acepta": true
+  },
+  "jugador anota + partido 3+ goles": {
+   "lift_entrena": 1.382,
+   "lift_prueba": 1.329,
+   "p_conjunta_real": 9.22,
+   "p_producto": 6.2,
+   "mejora_brier_pct": 1.03,
+   "ic95": [
+    0.76,
+    1.27
+   ],
+   "p": 0.0,
+   "acepta": true
+  }
+ }
+}

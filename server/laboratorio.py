@@ -161,6 +161,16 @@ def summary():
                                  model="árboles (Poisson)", n=AB[sp]["n_prueba"], mejora=o["mejora_vs_M0_pct"], ic=[x / 100 for x in o["ic95_vs_M0"]],
                                  ok_m0=o["mejora_vs_M0_pct"] >= 0.5 and o["ic95_vs_M0"][0] > 0, ok_mkt=False, con_precio=False,
                                  nota="exp. 25: aportan " + (", ".join(top) if top else "ninguna variable") + " · «mejora» vs media móvil del jugador"))
+    JE = _j("jugador_equipo.json")
+    if JE:
+        for k, v in JE["pares"].items():
+            rows.append(dict(sport="futbol", market=f"Jugador + equipo · {k}", model="producto × lift", n=JE["n_prueba"], mejora=v["mejora_brier_pct"], ic=[x / 100 for x in v["ic95"]],
+                             ok_m0=v.get("acepta"), ok_mkt=False, con_precio=False, nota=f"exp. 26: real {v['p_conjunta_real']} % vs multiplicar {v['p_producto']} % (lift {v['lift_prueba']})"))
+    BY = _j("bayes_jugador.json")
+    if BY:
+        for k, v in BY["modelos"].items():
+            rows.append(dict(sport="futbol", market=f"Remates por jugador · {k}", model=k, n=BY["n_prueba"], mejora=v["mejora_vs_M0_pct"], ic=[x / 100 for x in v["ic95"]],
+                             ok_m0=v.get("acepta"), ok_mkt=False, con_precio=False, nota="exp. 27: contra la media móvil del jugador"))
     for r in rows:
         r["estado"] = _st(r.get("ok_m0"), r.get("ok_mkt"), r.get("con_precio"))
         if r.get("ic"): r["ic"] = [round(x, 3) for x in r["ic"]]
@@ -176,4 +186,4 @@ def summary():
         nba_mercado=[dict(casa=k, **v) for k, v in mkt.items()],
         conclusion="Con datos públicos, ningún modelo propio le gana al precio sin margen de Pinnacle. El valor sigue en comparar el precio de cada casa contra Pinnacle.",
         criterios="Fijados antes de probar: mejora ≥ 0.5 % con IC 95 % que no cruza 0 (corrección BH) y, para generar picks, aportar información sobre el mercado recalibrado.",
-        fuente="lab/README.md · experimentos 9–25 (23-dic-2026)")
+        fuente="lab/README.md · experimentos 9–27 (23-dic-2026)")
