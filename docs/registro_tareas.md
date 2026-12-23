@@ -1,6 +1,6 @@
 # Registro de tareas NRNM (210, con identificador único)
 
-Actualizado: 23-dic-2026 (PR #90–#93; generado desde `registro_tareas.json`). Desarrollo técnico promedio: **79.4 %**.
+Actualizado: 23-dic-2026 (PR #90–#96; generado desde `registro_tareas.json`). Desarrollo técnico promedio: **79.3 %**.
 
 | Estado | Tareas |
 |---|---|
@@ -14,10 +14,11 @@ Actualizado: 23-dic-2026 (PR #90–#93; generado desde `registro_tareas.json`). 
 |---|---|
 | ninguna | 134 |
 | datos futuros | 42 |
-| externa (sin fuente gratis) | 22 |
+| externa (sin fuente gratis) | 21 |
 | científico | 8 |
 | externa | 1 |
 | externa (recursos) | 1 |
+| ejecutable | 1 |
 | — | 1 |
 | merge pendiente (usuario) | 1 |
 
@@ -131,7 +132,7 @@ Actualizado: 23-dic-2026 (PR #90–#93; generado desde `registro_tareas.json`). 
 | T104 | 6 | Beta-binomial | ⛔ | 100 % | sin cambio | — | — | científico |
 | T105 | 6 | Regresión logística | ✅ | 100 % | #77 | Logística M5 integrada en la app (#72) | — | ninguna |
 | T106 | 6 | Regresión regularizada | 🧪 | 100 % | sin cambio | — | — | ninguna |
-| T107 | 6 | Modelos bayesianos | 🧪 | 85 % | #90 | Exp. 27 (−14.3 % de devianza) registrado como versión prospectiva aparte fj-bayes-v1 (exp_preds): se guarda antes de cada partido (48 h) en líneas 0.5/1.5/2.5 y en líneas reales, con el modelo actual al lado (p_base); se califica solo con fut_jp y entra en evaluacion.py. Modelo actual intacto | Acumular registros (revisión automática a 150); contra Pinnacle no hay precio de remates por jugador de fútbol en las fuentes autorizadas. MCMC completo no disponible sin costo | datos futuros |
+| T107 | 6 | Modelos bayesianos | 🧪 | 85 % | #90, #94 | Exp. 27 registrado como versión prospectiva aparte fj-bayes-v1 (exp_preds): se guarda antes de cada partido (48 h) en líneas 0.5/1.5/2.5 y en líneas reales, con el modelo actual al lado (p_base); se califica solo con fut_jp y se evalúa por partido y por jugador, no por línea (#94). Honesto: el −14.3 % es contra la media móvil; contra el modelo actual salió 1.1 % peor en 118 partidos ya jugados (IC 95 % −2.0 a −0.3). Modelo actual intacto | Acumular registros (revisión automática a 150 jugadores calificados); contra Pinnacle no hay precio de remates por jugador de fútbol en las fuentes autorizadas. MCMC completo no disponible sin costo | datos futuros |
 | T108 | 6 | XGBoost | ✅ | 100 % | #77 | Habilitado gratis en GitHub Actions (lab-ml.yml). Exp. 23: peor que Pinnacle (−1.0 % log-loss) | — | ninguna |
 | T109 | 6 | LightGBM | ✅ | 100 % | #77 | Habilitado en Actions. Exp. 23: peor que Pinnacle (−1.6 %) | — | ninguna |
 | T110 | 6 | Modelos multivariados | 🧪 | 100 % | #74 | — | — | ninguna |
@@ -149,7 +150,7 @@ Actualizado: 23-dic-2026 (PR #90–#93; generado desde `registro_tareas.json`). 
 | T122 | 7 | Simulación de yardas, recepciones y TD | 🧪 | 80 % | #87 | Simulación conjunta por jugador (cópula gaussiana: marginales de playermodel + correlación de rangos de sus juegos) en la pantalla de cada prop: líneas, combos, doble-doble | Validación prospectiva contra el mercado | datos futuros |
 | T123 | 7 | Simulación por mitades y cuartos | 🧪 | 85 % | #72, #73 | — | Calificar | datos futuros |
 | T124 | 7 | Escenarios alternativos de alineaciones | 🔴 | 0 % | sin cambio | — | — | ninguna |
-| T125 | 7 | Correlación entre mercados | ✅ | 95 % | #91 | Exp. 26 medido (lift 1.03 a 1.74) y usado en el SGP Lab: patas «anota» y «remata 2+» de jugador de fútbol con el lift del entrenamiento en vez de multiplicar; marcadas EXPERIMENTAL | Precios SGP para medir EV; relación entre dos jugadores y con otras patas no medida (se multiplica y se avisa) | externa (sin fuente gratis) |
+| T125 | 7 | Correlación entre mercados | ✅ | 90 % | #91, #95 | Exp. 26 y 28: dependencia jugador–equipo medida y usada en el SGP Lab (patas «anota» y «remata 2+» de un jugador de fútbol, EXPERIMENTAL) como razón de momios: en «anota + su equipo 2+» con equipos favoritos da 14.2 % cuando pasó 14.1 % (lift directo 15.8 %, multiplicar 10.8 %). Lo no medido no se calcula | Medir la relación entre dos jugadores del mismo partido (se puede con fut_jp). Precios SGP para medir EV: sin fuente gratis | ejecutable |
 | T126 | 7 | Probabilidades conjuntas para SGP | 🧪 | 70 % | #74 | — | Precios SGP | externa (sin fuente gratis) |
 | T127 | 7 | Pruebas de convergencia | ✅ | 100 % | sin cambio | — | — | ninguna |
 | T128 | 7 | Incertidumbre de parámetros | ✅ | 90 % | #77 | Monte Carlo re-muestrea las desviaciones según su n (χ²) | — | ninguna |
@@ -217,7 +218,7 @@ Actualizado: 23-dic-2026 (PR #90–#93; generado desde `registro_tareas.json`). 
 | T190 | 11 | Récord histórico | ✅ | 95 % | sin cambio | — | — | ninguna |
 | T191 | 11 | Rendimiento por mercado | ✅ | 80 % | sin cambio | — | — | ninguna |
 | T192 | 11 | Comparador de momios entre casas | ✅ | 90 % | sin cambio | — | — | ninguna |
-| T193 | 11 | Filtros (deporte, liga, mercado, jugador, prob., EV) | ✅ | 95 % | #92 | Chips de deporte y liga del sistema de diseño en el Escáner (con conteo); revisado claro/oscuro, 400 px y escritorio | — | ninguna |
+| T193 | 11 | Filtros (deporte, liga, mercado, jugador, prob., EV) | ✅ | 95 % | #92, #96 | Chips de deporte y liga del sistema de diseño en el Escáner; el número de cada chip es lo que se lista al tocarlo (#96); revisado claro/oscuro, 400 px y escritorio | — | ninguna |
 | T194 | 11 | Ordenar por probabilidad de acierto | ✅ | 90 % | #76 | — | — | ninguna |
 | T195 | 11 | Ordenar por valor esperado | ✅ | 90 % | #76 | — | — | ninguna |
 | T196 | 11 | Mercado mejor evaluado de cada partido | ✅ | 90 % | sin cambio | — | — | ninguna |

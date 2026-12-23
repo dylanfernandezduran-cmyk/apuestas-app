@@ -3,7 +3,7 @@
 // Datos de /api/escaner. «—» = el dato no existe; nunca se rellena.
 const ESC={f:{sport:'',league:'',tipo:'',estado:'operativo',book:'',q:'',pmin:'',evmin:'',omin:'',omax:'',cmin:'',mejor:false},sort:'ev'};
 function escNum(v){ return v===''||v==null?null:Number(v); }
-function escFilter(rows){ const f=ESC.f, pm=escNum(f.pmin), em=escNum(f.evmin), o1=escNum(f.omin), o2=escNum(f.omax), cm=escNum(f.cmin), q=(f.q||'').toLowerCase();
+function escFilter(rows,f=ESC.f){ const pm=escNum(f.pmin), em=escNum(f.evmin), o1=escNum(f.omin), o2=escNum(f.omax), cm=escNum(f.cmin), q=(f.q||'').toLowerCase();
   return rows.filter(r=>(!f.sport||r.sport===f.sport)&&(!f.league||r.league===f.league)&&(!f.tipo||r.tipo===f.tipo)&&(!f.estado||r.estado===f.estado)&&(!f.book||r.book===f.book)
     &&(!q||[r.home,r.away,r.team,r.player,r.label,r.market].some(x=>x&&x.toLowerCase().includes(q)))
     &&(pm==null||(r.p!=null&&r.p*100>=pm))&&(em==null||(r.ev!=null&&r.ev>=em))&&(o1==null||(r.odds!=null&&r.odds>=o1))&&(o2==null||(r.odds!=null&&r.odds<=o2))
@@ -15,10 +15,12 @@ function escChip(k,v){ ESC.f[k]=v; if(k==='sport') ESC.f.league=''; escDraw(); }
 function escChips(d){ const all=d.rows||[], f=ESC.f; let F=d.filtros;
   if(!F){ const cnt=(key)=>{ const m={}; all.forEach(r=>{ const k=key(r); if(k[0]) m[k.join('|')]=(m[k.join('|')]||0)+1; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
     F={deportes:cnt(r=>[r.sport]).map(([k,n])=>({key:k,label:k.toUpperCase(),emoji:'',n})), ligas:cnt(r=>[r.league,r.sport]).map(([k,n])=>{ const [l,sp]=k.split('|'); return {key:l,sport:sp,label:l.toUpperCase(),n}; })}; }
+  // el número de cada chip = lo que se va a listar al tocarlo, con los demás filtros puestos (también 0)
+  const num=(sport,league)=>escFilter(all,{...f,sport,league}).length;
   const chip=(k,v,lab,n)=>`<button type="button" class="pill${f[k]===v?' on':''}" aria-pressed="${f[k]===v}" onclick="escChip('${k}','${esc(v)}')">${lab}${n!=null?` <small class="esc-n">${n}</small>`:''}</button>`;
   const ligas=(F.ligas||[]).filter(l=>!f.sport||l.sport===f.sport);
-  return `<div class="pills esc-chips" role="group" aria-label="Deporte">${chip('sport','','Todos',all.length)}${(F.deportes||[]).map(x=>chip('sport',x.key,`${x.emoji?x.emoji+' ':''}${esc(x.label)}`,x.n)).join('')}</div>
-    ${ligas.length>1&&(f.sport||ligas.length>(F.deportes||[]).length)?`<div class="pills esc-chips" role="group" aria-label="Liga">${chip('league','',f.sport?'Todas las ligas':'Todas',null)}${ligas.map(x=>chip('league',x.key,esc(x.label),x.n)).join('')}</div>`:''}`; }
+  return `<div class="pills esc-chips" role="group" aria-label="Deporte">${chip('sport','','Todos',num('',''))}${(F.deportes||[]).map(x=>chip('sport',x.key,`${x.emoji?x.emoji+' ':''}${esc(x.label)}`,num(x.key,''))).join('')}</div>
+    ${ligas.length>1&&(f.sport||ligas.length>(F.deportes||[]).length)?`<div class="pills esc-chips" role="group" aria-label="Liga">${chip('league','',f.sport?'Todas las ligas':'Todas',null)}${ligas.map(x=>chip('league',x.key,esc(x.label),num(x.sport,x.key))).join('')}</div>`:''}`; }
 function escOpts(vals,cur){ return ['<option value="">Todos</option>',...[...new Set(vals.filter(Boolean))].sort().map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`)].join(''); }
 function escDraw(){
   const d=window.__esc; if(!d) return; const all=d.rows||[], f=ESC.f;
@@ -34,7 +36,7 @@ function escDraw(){
       ${inp('pmin','Prob. mín. %','50')}${inp('evmin','EV mín. %','0')}${inp('omin','Momio desde','-200')}${inp('omax','Momio hasta','+150')}${inp('cmin','Calidad mín.','60')}
       <label class="esc-f"><small>Sólo el mejor de cada partido</small><input type="checkbox" ${f.mejor?'checked':''} onchange="escSet('mejor',this.checked)"></label></div>`; }
   const L=document.getElementById('escl');
-  const C=document.getElementById('escc'); if(C) C.innerHTML=escChips(d);
+  const C=document.getElementById('escc'); if(C){ const at=[...C.querySelectorAll('.pills')].map(x=>x.scrollLeft); C.innerHTML=escChips(d); C.querySelectorAll('.pills').forEach((x,i)=>{ x.scrollLeft=at[i]||0; }); }   // la fila no regresa al inicio al elegir un chip
   L.innerHTML=`<div class="pills" style="margin:8px 0">${[['ev','Ordenar por EV'],['p','Por probabilidad'],['hora','Por hora']].map(([k,l])=>`<span class="pill ${ESC.sort===k?'on':''}" onclick="escSort('${k}')">${l}</span>`).join('')}</div>
     <div class="sub">${rows.length} de ${all.length} mercados</div>
     ${rows.slice(0,200).map(r=>`<div class="gx-card gx-rs esc-r ${r.estado}"><div class="esc-h"><span class="gx-chip">${esc(r.estado==='operativo'?'✅ operativo':'🧪 experimental')}</span>${r.mejor_del_partido?'<span class="gx-chip">⭐ mejor del partido</span>':''}<small class="m">${esc((r.league||'').toUpperCase())} · ${fmtShort(new Date(r.start_ts*1000).toISOString())} ${fmtTime(new Date(r.start_ts*1000).toISOString())}</small></div>
