@@ -682,8 +682,11 @@ async def picks(scope="24h"):
         for r in rs:
             row = by.get((r["game"]["league"], str(r["game"]["id"])))
             if row:
+                # Todo lo que se muestra de un pick registrado sale de ESE registro (mercado, lado, línea, momio, probabilidad y EV
+                # guardados al registrarlo). Nunca se mezcla con la lectura actual, que puede ser de otro mercado (p. ej. ML).
                 r["recorded"] = dict(label=row.get("label"), odds=row.get("odds"), book=row.get("book"), tier=row.get("tier"),
-                                     line=row.get("line"), market=row.get("market"), created_at=row.get("created_at"))
+                                     line=row.get("line"), market=row.get("market"), selection=row.get("selection"),
+                                     p_final=row.get("p_final"), p_nv=row.get("p_nv"), ev=row.get("ev"), created_at=row.get("created_at"))
     except Exception:
         pass
     from . import quality as Q

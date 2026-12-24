@@ -10,6 +10,19 @@ async function v4get(path, ttl=60000){
   const c=V4.cache[path]; if(c&&Date.now()-c.t<ttl) return c.d;
   const d=await api(path); V4.cache[path]={t:Date.now(),d}; return d;
 }
+// Lo que se muestra como pick de un juego. Si está registrado con valor pero ya no se publica, TODO sale del registro
+// (mercado, lado, línea, momio, probabilidad y EV de ese mercado); nunca se mezcla con la lectura actual (otro mercado).
+function v4recLean(rc){
+  const mk={ml:'ML',spread:'Spread',total:'Total',btts:'BTTS'}[String(rc.market||'').toLowerCase()]||null;
+  return {label:rc.label, market:mk, side:rc.selection||null, line:rc.line, price:rc.odds, book:rc.book, tier:rc.tier, recorded:true,
+          p_final:(rc.p_final!=null&&isFinite(rc.p_final))?rc.p_final:null, ev:(rc.ev!=null&&isFinite(rc.ev))?rc.ev:null, units:null,
+          why_short:[{k:'info', t:`Registrado a ${v4am(rc.odds)} en ${rc.book||'—'}: cuenta en el récord. El precio ya cambió; hoy ya no pasa los filtros.`}]};
+}
+function v4pick(it){
+  if(!it) return {};
+  if(!it.published&&!it.approved&&it.recorded&&it.recorded.tier==='valor') return v4recLean(it.recorded);
+  return it.lean||{};
+}
 // 1 pick por juego: CON VALOR = pasa TODOS los filtros; INCLINACIÓN = el lado del modelo sin valor suficiente (se registra aparte)
 function v4state(it){
   const l=it.lean||{};
@@ -65,7 +78,7 @@ function v4short(l,g){ return typeof shortLbl==='function'?shortLbl(l.label||'',
 
 // ---- tarjeta de juego (Radar / Cartelera)
 function v4card(it, compact){
-  const g=it.game, l=it.lean||{}, st=v4state(it), [s0,s1]=sides(g), sc=(it.pred||{}).score;
+  const g=it.game, l=v4pick(it), st=v4state(it), [s0,s1]=sides(g), sc=(it.pred||{}).score;
   const href=`#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}`;
   const dec=v4dec(l.price);
   const proj=sc&&sc[s0]!=null?`${sc[s0]} - ${sc[s1]}`:'—';

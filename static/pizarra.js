@@ -12,6 +12,10 @@ const PZ_EMO={nba:'🏀',nfl:'🏈',nhl:'🏒',mlb:'⚾',futbol:'⚽',tenis:'�
 const pzEmo = lg => { const k=(lg||'').toLowerCase(); return PZ_EMO[k] || (/\.|mex|eng|esp|ita|ger|fra|uefa|usa|fifa|concacaf/.test(k)?'⚽':''); };
 const pzLg = g => `<i class="pz-emo" aria-hidden="true">${pzEmo(g.league)}</i>`+esc(((g.league_name||g.league||'')+'').toUpperCase());
 const pzTeam = t => esc((t&&(t.short||t.name))||'');
+// Pick registrado: TODO sale del registro (mercado, lado, línea, momio, probabilidad y EV de ese mercado).
+// Antes se mezclaba con la lectura actual del partido: un hándicap registrado podía mostrar «Gana el partido» y la
+// probabilidad del ML (caso Texans −6.5 con 74 %). Si al registro le falta la probabilidad, se muestra «—», nunca otra.
+function pzRecLean(rc){ return v4recLean(rc); }
 const pzMkName = l => l.market==='ML' ? (l.side==='draw'?'Empate':'Gana el partido') : l.market==='Spread' ? 'Hándicap' : l.market==='Total' ? 'Total' : l.market==='BTTS' ? 'Ambos anotan' : '';
 function pzPickName(l, g){
   if(l.market==='ML' && l.side!=='draw' && g && g[l.side]) return pzTeam(g[l.side]);
@@ -89,7 +93,7 @@ async function viewRadar(scope, sp){
   document.getElementById('pzs').innerHTML = (rolled?'<span class="pos">Ya no quedan juegos hoy</span> · ':'')+`${allG.length} ${allG.length===1?'juego':'juegos'}${tv&&tv.graded?` · con valor <span class="${tv.units>0?'pos':'neg'}">${pzSg(tv.units,1,'u')}</span>${tv.clv_avg!=null?` · CLV <span class="${tv.clv_avg>0?'pos':'neg'}">${pzSg(tv.clv_avg,1)}</span>`:''}`:''}`;
   const row = it => { const g=it.game, s=sides(g), sg=(it.suggestions||[])[0], rc=(!it.published&&it.recorded&&it.recorded.tier==='valor')?it.recorded:null;
     // pick ya registrado (cuenta en el récord) cuyo precio cambió: se muestra como se registró, con aviso
-    const l = rc ? Object.assign({}, it.lean||{}, {label:rc.label, price:rc.odds, book:rc.book, line:rc.line, ev:null, units:null, why_short:[{k:'info', t:`Registrado a ${pzAm(rc.odds)} en ${rc.book||'—'}: cuenta en el récord. El precio ya cambió; hoy ya no pasa los filtros.`}]}) : it.lean;
+    const l = rc ? pzRecLean(rc) : it.lean;
     const pct = l.ev==null?0:Math.max(4,Math.min(100,Math.round(l.ev*15)));
     return `<a class="pz-row" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}">
       <div class="pz-meta m">${pzLg(g)} · ${esc(pzTime(g.date))} · ${pzTeam(g[s[0]]).toUpperCase()} ${isSoc(g)?'VS':'@'} ${pzTeam(g[s[1]]).toUpperCase()}</div>
@@ -100,7 +104,7 @@ async function viewRadar(scope, sp){
       ${pzWhy(l.why_short,2)}
       ${sg?`<div class="pz-safe">+ segura <b>${esc(typeof shortLbl==='function'?shortLbl(sg.label,g):sg.label)}</b> <span class="m">${pzAm(sg.price)}${sg.book?' · '+esc(sg.book):''} · ${pzPc(sg.p_final)}</span></div>`:''}
     </a>`; };
-  const grow = it => { const g=it.game, l=it.lean, s=sides(g), st=l&&l.price!=null?v4state(it).k:null;
+  const grow = it => { const g=it.game, l=v4pick(it), s=sides(g), st=l&&l.price!=null?v4state(it).k:null;
     const live=g.state==='in', fin=g.state==='post';
     const tag = st==='ok' ? `<span class="pz-gtag ok">✅ ${pzPickName(l,g)} <b class="m">${pzAm(l.price)}</b>${l.ev!=null?` <small class="m">EV ${pzSg(l.ev,1,'%')}</small>`:''}</span>`
               : (l&&l.price!=null) ? `<span class="pz-gtag">Inclinación: ${pzPickName(l,g)} <b class="m">${pzAm(l.price)}</b></span>`
@@ -199,7 +203,7 @@ async function pzAlertsList(el, sp, f){
 async function pzInbox(){
   const [items, pv, mx, rt]=await Promise.all([v4items('hoy').catch(()=>[]), v4get('/api/props_valor',120000).catch(()=>null), v4get('/api/mercados',120000).catch(()=>null), v4get('/api/retos',120000).catch(()=>null)]);
   const out=[];
-  (items||[]).filter(x=>x.lean&&x.lean.price!=null&&v4state(x).k==='ok').forEach(x=>out.push({k:'p:'+x.game.league+'/'+x.game.id+'/'+x.lean.label, ic:'🔥', t:'Pick con valor', b:`${x.lean.label} ${pzAm(x.lean.price)} · EV ${pzSg(x.lean.ev,1,'%')} · ${pzU(x.lean.units||1)}`, h:`#/juego/${encodeURIComponent(x.game.league)}/${encodeURIComponent(x.game.id)}`, ts:Date.parse(x.game.date)}));
+  (items||[]).filter(x=>x.lean&&x.lean.price!=null&&v4state(x).k==='ok').map(x=>Object.assign({},x,{lean:v4pick(x)})).forEach(x=>out.push({k:'p:'+x.game.league+'/'+x.game.id+'/'+x.lean.label, ic:'🔥', t:'Pick con valor', b:`${x.lean.label} ${pzAm(x.lean.price)} · EV ${pzSg(x.lean.ev,1,'%')} · ${pzU(x.lean.units||1)}`, h:`#/juego/${encodeURIComponent(x.game.league)}/${encodeURIComponent(x.game.id)}`, ts:Date.parse(x.game.date)}));
   ((pv&&pv.picks)||[]).forEach(p=>out.push({k:'pr:'+p.id, ic:'🎯', t:'Prop con valor', b:`${p.player} ${p.side==='over'?'más':'menos'} de ${p.line} ${(p.label||'').toLowerCase()} ${pzAm(p.price)} · ${pzU(p.units)}`, h:`#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}`, ts:p.start_ts*1000}));
   ((mx&&mx.picks)||[]).forEach(p=>out.push({k:'x:'+p.id, ic:'📊', t:'Otro mercado con valor', b:`${p.label} ${pzAm(p.price)} en ${p.book} · ${pzU(p.units)}`, h:`#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}`, ts:p.start_ts*1000}));
   (((rt&&rt.parlays)||{}).today||[]).forEach(p=>out.push({k:'pa:'+p.day+p.kind, ic:'🎯', t:p.kind==='valor'?'Parlay del día con valor':'Parlay del día seguro', b:`${p.legs.length} patas · momio ${Number(p.dec).toFixed(2)} · prob ${pzPc(p.p)}`, h:'#/retos', ts:(p.first_ts||0)*1000}));
@@ -295,7 +299,7 @@ async function pzNotifyNew(){
   try{
     if(!('Notification' in window) || Notification.permission!=='granted') return;
     const items=await v4items('hoy'); let seen={}; try{ seen=JSON.parse(localStorage.getItem('nrnm_seen')||'{}'); }catch(e){}
-    const fresh=items.filter(x=>x.lean&&x.lean.price!=null&&v4state(x).k==='ok').filter(x=>!seen[x.game.league+'/'+x.game.id+'/'+x.lean.label]);
+    const fresh=items.filter(x=>x.lean&&x.lean.price!=null&&v4state(x).k==='ok').map(x=>Object.assign({},x,{lean:v4pick(x)})).filter(x=>!seen[x.game.league+'/'+x.game.id+'/'+x.lean.label]);
     fresh.slice(0,3).forEach(x=>{ const l=x.lean; try{ new Notification('Pick con valor', {body:`${l.label} ${pzAm(l.price)} · EV ${pzSg(l.ev,1,'%')} · ${l.units||1}u`, icon:'static/brand/icons/icon-192.png'}); }catch(e){} });
     items.forEach(x=>{ if(x.lean) seen[x.game.league+'/'+x.game.id+'/'+x.lean.label]=1; });
     localStorage.setItem('nrnm_seen', JSON.stringify(seen));
@@ -646,7 +650,7 @@ async function viewPartidos(sp, scope){
     <div id="pzl"><div class="skel">Cargando partidos…</div></div></div>`;
   const items=await v4items(scope); if(!location.hash.startsWith('#/partidos')) return;
   const f=items.filter(x=>sp==='todos'||pzSpOf(x.game)===sp).sort((a,b)=>Date.parse(a.game.date)-Date.parse(b.game.date));
-  const row=it=>{ const g=it.game, l=it.lean||{}, s=sides(g), sc=(it.pred||{}).score||{}, ok=v4state(it).k==='ok';
+  const row=it=>{ const g=it.game, l=v4pick(it), s=sides(g), sc=(it.pred||{}).score||{}, ok=v4state(it).k==='ok';
     const tm=k=>`<div class="pz-gt"><span>${pzTeam(g[k])}</span><b class="m">${sc[k]!=null?sc[k]:''}</b></div>`;
     return `<a class="pz-row" href="#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}">
       <div class="pz-meta m" style="display:flex;justify-content:space-between"><span>${pzLg(g)} · ${esc(pzTime(g.date))}</span>${l.price!=null?`<span class="${ok?'pos':''}">${ok?'CON VALOR':'INCLINACIÓN'}</span>`:''}</div>
