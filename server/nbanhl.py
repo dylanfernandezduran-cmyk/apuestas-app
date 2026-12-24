@@ -11,7 +11,7 @@ Sin precio justo no hay EV: nunca se extrapola a otra línea.
 from __future__ import annotations
 
 import asyncio, json, statistics, time
-from . import history
+from . import contrato as CT, history
 
 LEAGUES = ("nba", "nhl")
 HOURS = 30
@@ -321,7 +321,7 @@ def game_view(league, eid, start_ts=None, now=None):
         b.append((ts, line, price_dec))
     for book, mk, side, line, price, ts in L:
         if book in ("an15", "an30"): continue
-        add("partido", mk, side, AN_NAMES.get(book, book), line, am_dec(price), ts)
+        if not CT.dudosa(book): add("partido", mk, side, AN_NAMES.get(book, book), line, am_dec(price), ts)
     for prov, book, mk, side, line, price, ts in E:
         per, _, m = mk.partition(":") if ":" in mk else ("partido", "", mk)
         add(per, m, side, (BOOK_NAMES.get(book, book) + ("" if prov == "propline" else f" ({prov})")), line, price, ts)

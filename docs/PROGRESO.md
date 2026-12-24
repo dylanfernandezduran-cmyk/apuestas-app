@@ -1,5 +1,15 @@
 # Progreso de NRNM — archivo para retomar sin repetir trabajo
 
+## Auditoría del motor de recomendaciones, 24-dic-2026
+Errores, reglas y resultados en `docs/auditoria_motor.md`; pruebas en `lab/README.md`, experimento 31. Versión anterior: etiqueta `antes-auditoria-motor`.
+
+- **Un solo contrato** (`server/contrato.py`) decide en la lista, el reporte, el Simulador y el asistente. Sin Pinnacle, sin otra casa que respalde el precio o con cuota menor a 1.60 no hay recomendación.
+- **Cuatro estados** en `server/revision.py`: APROBADO, ESPERAR, PASS, INVALIDADO. Toda lista nueva de picks debe pasar por `revision.candado()`.
+- **BetMGM de Action Network (`an75`)** se guarda pero no se usa: trae los lados cambiados.
+- **La confianza está desactivada** como señal. Sólo frena cuando faltan datos.
+
+**Qué esperar:** pocos picks, y días sin ninguno. No cambiar umbrales antes de 150 picks calificados con la regla nueva.
+
 ## Impacto de alineación en props, 23-dic-2026 (noche)
 Auditoría del pick de Jalen Suggs en `docs/auditoria_props_alineacion.md`; pruebas en `lab/README.md`, experimento 29.
 

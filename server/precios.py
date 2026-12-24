@@ -11,9 +11,10 @@ Dos filtros más para no anunciar valor donde no lo hay:
 from __future__ import annotations
 
 import time
-from . import history
+from . import contrato as CT, history
 
-BOOKS = {"an68": "DraftKings", "an69": "FanDuel", "an75": "BetMGM", "an123": "Caesars", "an71": "BetRivers", "an79": "bet365",
+# sin el BetMGM de Action Network (contrato.DUDOSAS); el de PropLine sí entra, por su propia fuente
+BOOKS = {"an68": "DraftKings", "an69": "FanDuel", "an123": "Caesars", "an71": "BetRivers", "an79": "bet365",
          "an2988": "Fanatics", "an247": "Unibet"}
 MAX_GAP = 0.12
 NICE = {"draftkings": "DraftKings", "fanduel": "FanDuel", "betmgm": "BetMGM", "caesars": "Caesars", "betrivers": "BetRivers", "bovada": "Bovada",
@@ -139,15 +140,19 @@ def board(now=None, hours=36):
             if opp: games.append(dict(league=lg, eid=str(eid), start_ts=st, home=h, away=a, opps=opp))
         # picks registrados pendientes: ¿sigue habiendo una casa que pague lo mínimo con valor?
         try:
-            R = c.execute("SELECT league, eid, market, selection, line, odds, book, tier, label, start_ts FROM picks WHERE status='PENDIENTE' AND start_ts>?",
+            R = c.execute("SELECT league, eid, market, selection, line, odds, book, tier, label, start_ts, id FROM picks WHERE status='PENDIENTE' AND start_ts>?",
                           (int(now),)).fetchall()
         except Exception:
             R = []
     idx = {(g["league"], g["eid"], o["market"], o["side"], o["line"]): o for g in games for o in g["opps"]}
-    for lg, eid, mk, sel, line, odds, book, tier, label, st in R:
+    from . import revision as RV
+    est = RV.ultimos()
+    for lg, eid, mk, sel, line, odds, book, tier, label, st, pid in R:
+        e = (est.get(pid) or {}).get("estado")
+        if e == CT.INVALIDADO: continue      # nació de un precio falso o sin Pinnacle: no hay nada que confirmar
         o = idx.get((lg, str(eid), mk, sel, line if mk != "ml" else None))
         if not o: continue
-        picks.append(dict(league=lg, eid=str(eid), label=label, tier=tier, odds=odds, book=book, start_ts=st, now_best=o["best"], min_price=o["min_price"],
+        picks.append(dict(league=lg, eid=str(eid), label=label, tier=tier, odds=odds, book=book, start_ts=st, estado=e, now_best=o["best"], min_price=o["min_price"],
                           still=o["status"] == "valor", against=o["against"], pin_move_pp=o["pin_move_pp"]))
     allo = [dict(g=dict(league=x["league"], eid=x["eid"], home=x["home"], away=x["away"], start_ts=x["start_ts"]), **o) for x in games for o in x["opps"]]
     allo.sort(key=lambda o: -o["best"]["ev"])

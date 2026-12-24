@@ -37,7 +37,7 @@ CASOS = [  # (liga, mercado registrado, lado, línea, momio, p del registro) · 
 def test_pick_registrado_no_toma_probabilidad_de_otro_mercado(lg, mk, side, line, odds, p):
     actual = dict(market="ML", side="home", label="Equipo ML", price=-300, p_final=0.74, ev=None)        # lectura actual distinta
     it = dict(game=dict(league=lg), published=False, lean=actual,
-              recorded=dict(label="registro", odds=odds, book="DK", tier="valor", line=line, market=mk, selection=side, p_final=p, ev=1.3))
+              recorded=dict(label="registro", odds=odds, book="DK", tier="valor", line=line, market=mk, selection=side, p_final=p, ev=1.3, estado="APROBADO"))
     v = _run([it])[0]
     assert v["market"] == {"ml": "ML", "spread": "Spread", "total": "Total", "btts": "BTTS"}[mk]
     assert v["p_final"] == p and v["p_final"] != actual["p_final"]
@@ -47,9 +47,34 @@ def test_pick_registrado_no_toma_probabilidad_de_otro_mercado(lg, mk, side, line
 @pytest.mark.skipif(not NODE, reason="sin node")
 def test_sin_probabilidad_en_el_registro_se_muestra_vacia():
     it = dict(game={}, published=False, lean=dict(market="ML", p_final=0.74),
-              recorded=dict(label="Houston Texans -6.5", odds=-115, tier="valor", line=-6.5, market="spread", selection="away"))
+              recorded=dict(label="Houston Texans -6.5", odds=-115, tier="valor", line=-6.5, market="spread", selection="away", estado="APROBADO"))
     v = _run([it])[0]
     assert v["p_final"] is None and v["ev"] is None and v["market"] == "Spread"
+
+
+def _estado(it):
+    src = open(os.path.join(ROOT, "static", "v4.js"), encoding="utf-8").read(); i = src.index("const V4EST="); est = src[i:src.index("\n", i)]
+    js = est + "\n" + _fn(src, "v4state") + f"\nconsole.log(JSON.stringify(v4state({json.dumps(it)})));"
+    return json.loads(subprocess.run([NODE, "-e", js], capture_output=True, text=True, check=True, encoding="utf-8").stdout)
+
+
+@pytest.mark.skipif(not NODE, reason="sin node")
+@pytest.mark.parametrize("estado", [None, "INVALIDADO", "ESPERAR", "PASS"])
+def test_registrado_que_no_sigue_aprobado_no_se_ensena_como_activo(estado):
+    """Texans −6.5 quedó invalidado: la tarjeta enseña la lectura actual COMPLETA (nunca mezclada) y no dice que hay pick."""
+    lean = dict(market="ML", side="away", label="Houston Texans ML", price=-287, p_final=0.72, ev=-2.8)
+    it = dict(game={}, published=False, lean=lean, estado=dict(estado="PASS", motivo="contra Pinnacle el EV es -2.8%"),
+              recorded=dict(label="Houston Texans -6.5", odds=-115, tier="valor", line=-6.5, market="spread", selection="away", p_final=.542, estado=estado))
+    assert _run([it])[0] == lean and _estado(it)["k"] == "no"
+
+
+@pytest.mark.skipif(not NODE, reason="sin node")
+def test_los_cuatro_estados():
+    l = dict(price=-110, tier="valor")      # el nivel del lean ya no basta: sólo cuenta lo publicado
+    assert _estado(dict(lean=l, published=True))["t"] == "APROBADO" and _estado(dict(lean=l, published=False))["t"] == "PASS"
+    e = _estado(dict(lean=l, published=False, estado=dict(estado="ESPERAR", motivo="m", label="X", min_dec=1.95))); assert (e["k"], e["desde"], e["why"]) == ("wait", 1.95, "m")
+    assert _estado(dict(lean=l, published=False, estado=dict(estado="APROBADO")))["t"] == "PASS"      # datos que se contradicen: no se aprueba
+    assert _estado({})["t"] == "PASS" and _estado(dict(lean=l, recorded=dict(tier="valor", estado="APROBADO")))["rec"] is True
 
 
 @pytest.mark.skipif(not NODE, reason="sin node")

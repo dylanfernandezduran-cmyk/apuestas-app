@@ -21,7 +21,7 @@ UNITS = {
                  "Longest Reception": "long_rec", "Rushing + Receiving Yards": "rush_rec_yds", "Rush + Rec Yards": "rush_rec_yds", "Longest Rush": "long_rush", "Longest Pass Completion": "long_pass", "Tackles + Assists": "tackles"},
 }
 EV_MIN = 0.03            # props: más ruido que los mercados principales -> umbral más alto
-PRICE_MIN, PRICE_MAX = -200, 150
+PRICE_MIN, PRICE_MAX = -166, 150      # −166 = 1.60, la cuota mínima de una recomendación (contrato.DEC_MIN)
 MAX_PER_GAME, MAX_TOTAL = 2, 10
 MODEL_MIN = 0.50         # el modelo por jugador tiene que estar del mismo lado
 HOURS = 30
@@ -217,6 +217,9 @@ def _ensure():
                      key TEXT, label TEXT, side TEXT, line REAL, price INTEGER, book TEXT, p_pin REAL, p_model REAL, ev REAL, mu REAL, units REAL,
                      start_ts INTEGER, home TEXT, away TEXT, created_at INTEGER, close_p REAL, status TEXT DEFAULT 'PENDIENTE', actual REAL,
                      result_u REAL, graded_at INTEGER, UNIQUE(league, eid, aid, key))""")
+        for col, typ in (("close_ts", "INTEGER"), ("close_line", "REAL")):      # cuándo se vio Pinnacle por última vez y con qué línea
+            try: c.execute(f"ALTER TABLE prop_picks ADD COLUMN {col} {typ}")
+            except Exception: pass
         c.commit()
 
 
@@ -247,10 +250,13 @@ def _update_close(league, eid, gp, names):
         if c is None: return
         rows = c.execute("SELECT id, player, key, side, line FROM prop_picks WHERE league=? AND eid=? AND start_ts>?", (league, eid, now)).fetchall()
         for pid, player, key, side, line in rows:
-            pin = next((p for p in gp if p["key"] == key and same_player(p["player"], player) and abs(p["line"] - line) < 1e-9), None)
-            if not pin: continue
+            L = [p for p in gp if p["key"] == key and same_player(p["player"], player)]
+            if not L: continue
+            pin = next((p for p in L if abs(p["line"] - line) < 1e-9), None)
+            if not pin:      # Pinnacle movió la línea: el último precio a la línea vieja ya no es un cierre (antes se quedaba pegado y sesgaba el CLV)
+                c.execute("UPDATE prop_picks SET close_p=NULL, close_line=?, close_ts=? WHERE id=?", (L[0]["line"], now, pid)); continue
             nv, _ = devig([am_to_prob(pin["over"]), am_to_prob(pin["under"])])
-            c.execute("UPDATE prop_picks SET close_p=? WHERE id=?", (round(nv[0] if side == "over" else nv[1], 4), pid))
+            c.execute("UPDATE prop_picks SET close_p=?, close_line=?, close_ts=? WHERE id=?", (round(nv[0] if side == "over" else nv[1], 4), line, now, pid))
         c.commit()
 
 
@@ -270,7 +276,9 @@ def _profit(status, price, units=1.0):
 
 def _shape(r):
     r = dict(r)
-    r["clv"] = None if r.get("close_p") is None else round((r["close_p"] - am_to_prob(r["price"])) * 100, 2)
+    # sin hora de cierre (filas de antes del 24-dic) y con el mismo precio del registro no se sabe si Pinnacle no se movió o si movió la línea: sin dato
+    pegado = r.get("close_ts") is None and r.get("close_p") is not None and r["close_p"] == r.get("p_pin")
+    r["clv"] = None if r.get("close_p") is None or pegado else round((r["close_p"] - am_to_prob(r["price"])) * 100, 2)
     return r
 
 
@@ -289,7 +297,7 @@ def summary():
     flat = round(sum(_profit(r["status"], r["price"]) for r in rows), 2)
     staked = round(sum(_profit(r["status"], r["price"], r["units"] or 1) for r in rows), 2)
     risk = sum((r["units"] or 1) for r in rows if r["status"] != "PUSH") or 0
-    clvs = [(_shape(r)["clv"]) for r in rows if r.get("close_p") is not None]
+    clvs = [v for v in (_shape(r)["clv"] for r in rows) if v is not None]
     return dict(w=w, l=l, p=p, n=w + l, pct=(round(w / (w + l) * 100, 1) if w + l else None), units=flat, units_staked=staked,
                 roi_staked=(round(staked / risk * 100, 1) if risk else None), clv=(round(sum(clvs) / len(clvs), 2) if clvs else None))
 

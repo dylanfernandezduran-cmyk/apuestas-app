@@ -82,7 +82,7 @@ function dMiPickBooks(d){
   const side=l.side;
   const rows=[];
   for(const b of mk.books){
-    const block=b[key]; if(!block) continue;
+    const block=b[key]; if(!block||b.kind==='dudosa') continue;
     let price=null, line=null;
     if(block[side]!=null && typeof block[side]==='object'){ price=block[side].price!=null?block[side].price:block[side]; line=block[side].line; }
     else if(block[side]!=null) price=block[side];

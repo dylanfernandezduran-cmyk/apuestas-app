@@ -1,6 +1,7 @@
 """Modelo transparente (estimación, no certeza). Ver README para la metodología."""
 import math
 from .config import FAMILY, SOCCER, EDGE_PICK, EDGE_LEAN, MIN_EV_MARGIN
+from . import contrato as CT
 from .odds import am_to_dec, am_to_prob, prob_to_am, fmt_am, norm_cdf
 from . import core as CORE
 
@@ -174,27 +175,24 @@ def _sharp_nv(mk, mkt, side, line):
     if mkt == "spread" and side == "away": ln = -ln       # la línea guardada es la del local
     return m[side] if abs(ln - float(line)) < 1e-9 else None
 
-MAX_BOOK_GAP = 0.12   # una casa que difiere más de 12 pp del justo de Pinnacle casi siempre es un dato cruzado (lados invertidos)
+MAX_BOOK_GAP = CT.BRECHA_MAX   # una casa que difiere más de 12 pp del justo de Pinnacle casi siempre es un dato cruzado (lados invertidos)
 
 def _best_price(mk, mkt, side, line, ref=None):
-    best = None
-    for b in (mk or {}).get("books") or []:
-        if b.get("kind") not in ("book", "sharp"): continue
-        if mkt == "ml": pr = (b.get("ml") or {}).get(side)
-        else:
-            cell = (b.get(mkt) or {}).get(side)
-            if not cell or line is None or cell.get("line") is None or abs(float(cell["line"]) - float(line)) > 1e-9: continue
-            pr = cell.get("price")
-        if pr is None: continue
-        if ref is not None and abs(1 / am_to_dec(pr) - ref) > MAX_BOOK_GAP: continue    # dato sospechoso: se ignora
-        if best is None or am_to_dec(pr) > am_to_dec(best[1]): best = (b.get("name"), int(pr))
-    return best
+    """(casa, cuota) de la mejor oferta real; el detalle (respaldo, descartadas) lo da contrato.mejor_precio."""
+    q = CT.mejor_precio(mk, mkt, side, line, ref)
+    return (q["book"], q["price"]) if q else None
 
 def reprice(cands, mk, sport=None):
     """Base = Pinnacle sin vig; precio = la mejor cuota entre casas a la misma línea. Recalcula p_final/EV/edge/estado.
     Si no hay Pinnacle para ese mercado, se queda la referencia anterior (consenso/DraftKings) con el mismo tope de ±3 pp."""
-    if not mk: return cands
+    if not mk:
+        # Sin comparador no hay contra qué medir el precio: se dice explícitamente, para que ningún filtro lo tome por bueno.
+        # (Antes se salía sin marcar nada y el pick pasaba con la probabilidad de la misma casa + 3 pp: Texans −6.5, 19-dic.)
+        for c in cands or []:
+            c["ev_pin"], c["book_real"], c["respaldo"], c["nv_src"] = None, False, False, None
+        return cands
     soccer = sport == "futbol"
+    edad = CT.edad(mk)
     if soccer:
         # en fútbol el hándicap ±0.5 es la MISMA apuesta que el ganador (gana sólo si gana): se queda una sola
         sides_ml = {c["side"] for c in cands or [] if c.get("market") == "ML"}
@@ -207,9 +205,12 @@ def reprice(cands, mk, sport=None):
         if soccer and pdraw is not None and c.get("market") in ("ML", "Spread") and c.get("side") in ("home", "away"):
             c["p_draw"] = pdraw
         pin = _sharp_nv(mk, mkt, c["side"], c.get("line"))
-        best = _best_price(mk, mkt, c["side"], c.get("line"), ref=pin if pin is not None else c.get("p_nv"))
+        if soccer and mkt == "ml" and pdraw is None: pin = None      # el 1X2 sin la cuota del empate infla a los dos lados
+        best = CT.mejor_precio(mk, mkt, c["side"], c.get("line"), ref=pin if pin is not None else c.get("p_nv"))
+        c["ev_pin"], c["book_real"], c["respaldo"], c["nv_src"] = None, bool(best), bool(best and best["respaldo"]), None
+        c["edad_s"], c["n_casas"], c["descartados"] = edad, (best or {}).get("n_casas", 0), (best or {}).get("descartados") or []
         p_nv = pin if pin is not None else c.get("p_nv")
-        price = best[1] if best else c.get("price")
+        price = best["price"] if best else c.get("price")
         if p_nv is None or price is None: continue
         pm = c.get("p_off") if c.get("p_off") is not None else c.get("p_model_raw")
         if pm is None: continue
@@ -224,12 +225,11 @@ def reprice(cands, mk, sport=None):
         for k in ("price", "price_txt", "p_model", "p_model_raw", "clipped", "p_nv", "p_final", "edge", "ev", "fair", "fair_txt",
                   "max_price", "max_txt", "implied_raw", "divergence", "divergence_high", "w"):
             c[k] = x[k]
-        if best: c["book"] = best[0]
+        if best: c["book"] = best["book"]
         # EV contra Pinnacle SIN el modelo propio, y si el precio es de una casa real (no el consenso de Action Network, que no se apuesta).
         # Récord al 11-dic: valor con EV>=2% sólo contra Pinnacle 18-10 (+9.6u, 68% le ganó al cierre); valor que sólo existía por el
         # modelo 51-42 (-0.3u, 15% le ganó al cierre). El consenso como «casa»: 3-7.
         c["ev_pin"] = round((p_nv * am_to_dec(price) - 1) * 100, 2)
-        c["book_real"] = bool(best)
         c["nv_src"] = "Pinnacle" if pin is not None else "mercado"
         c["status"] = status_for(c["edge"], c["ev"])
     return cands
@@ -258,13 +258,15 @@ def build_candidates(model, odds, home_name, away_name):
     nv = (odds or {}).get("nv", {})
     if odds:
         ml = odds["ml"]; nvm = nv.get("ml", {})
+        if model.get("p_draw") is not None and "draw" not in ml: nvm = {}      # 1X2 sin empate: no hay probabilidad sin margen
         for side, nm, key in (("home", home_name, "p_home"), ("away", away_name, "p_away"), ("draw", "Empate", "p_draw")):
             if side in ml and model.get(key) is not None:
                 c.append(_cand("ML", side, f"{nm} ML" if side != "draw" else "Empate (1X2)", ml[side], model[key], nvm.get(side), w))
         sp = odds["spread"]; nvs = nv.get("spread", {})
         if "cover" in model:
+            espejo = len(sp) == 2 and abs(sp["home"]["line"] + sp["away"]["line"]) > 1e-9      # los dos lados con líneas que no son la misma apuesta
             for side, nm in (("home", home_name), ("away", away_name)):
-                if side in sp:
+                if side in sp and not espejo:
                     L = sp[side]["line"]
                     if (L * 4) % 2 != 0: continue   # líneas de cuarto: sin modelar
                     if side == "home": win = model["cover"](-L)[0]

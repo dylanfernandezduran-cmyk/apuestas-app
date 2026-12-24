@@ -92,7 +92,8 @@ def enrich(out, o, now=None):
     if o.get("market_against") is False: fav.append("Pinnacle no se movió en contra")
     if o.get("market_against") and not any("en contra" in str(x) for x in contra): contra.append("Pinnacle se movió en contra (en el récord: 72-86, −32u)")
     seg = o.get("segment") or {}
-    if seg.get("record"): (fav if (seg.get("units") or 0) > 0 else contra).append(f"Este tipo de apuesta en el récord: {seg['record']} ({seg.get('units', 0):+}u, {seg.get('estado', '')})")
+    if seg.get("record") and seg.get("estado") in ("probado", "negativo"):      # con poca muestra no es argumento ni a favor ni en contra
+        (fav if seg["estado"] == "probado" else contra).append(f"Este tipo de apuesta en el récord: {seg['record']} ({seg.get('units', 0):+}u, {seg.get('estado', '')})")
     res["a_favor"], res["en_contra"] = fav[:4], contra[:4]
     srcs = ["Pinnacle (precio justo)"]
     if o.get("book"): srcs.append(f"{o['book']} (precio a apostar)")

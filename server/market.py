@@ -16,7 +16,8 @@ UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, 
 
 # ---------------------------------------------------------------- Action Network
 AN_URL = "https://api.actionnetwork.com/web/v2/scoreboard/publicbetting/{slug}"
-AN_BOOKS = {15: ("Consenso AN", "consensus"), 30: ("Apertura AN", "open"), 68: ("DraftKings", "book"), 69: ("FanDuel", "book"), 75: ("BetMGM", "book"),
+AN_BOOKS = {15: ("Consenso AN", "consensus"), 30: ("Apertura AN", "open"), 68: ("DraftKings", "book"), 69: ("FanDuel", "book"), 75: ("BetMGM", "dudosa"),
+            # BetMGM llega con local y visitante cambiados (ver contrato.DUDOSAS): se guarda en `lines` pero no entra a precios ni consenso
             123: ("Caesars", "book"), 71: ("BetRivers", "book"), 79: ("bet365", "book"), 2988: ("Fanatics", "book"), 247: ("Unibet", "book")}
 AN_SLUG = {"mlb": "mlb", "nfl": "nfl", "nba": "nba", "nhl": "nhl", "eng.1": "soccer", "esp.1": "soccer", "ita.1": "soccer", "ger.1": "soccer", "uefa.champions": "soccer", "fra.1": "soccer", "usa.1": "soccer", "uefa.europa": "soccer", "uefa.europa.conf": "soccer", "uefa.nations": "soccer", "concacaf.nations.league": "soccer", "fifa.friendly": "soccer", "fra.coupe_de_france": "soccer", "esp.copa_del_rey": "soccer", "eng.fa": "soccer", "eng.league_cup": "soccer", "ita.coppa_italia": "soccer", "ger.dfb_pokal": "soccer"}
 BOOK_NAMES = {"pin": "Pinnacle", **{f"an{k}": v[0] for k, v in AN_BOOKS.items()}}      # única lista de nombres de casa
@@ -503,7 +504,7 @@ async def game_market(league, game, snapshot=True):
         srcs.append(dict(name="Pinnacle (guest API)", n_books=1, ts=pts))
     if not books:
         _mcache[key] = (time.time(), None); return None
-    order = {"sharp": 0, "book": 1, "consensus": 2, "open": 3}
+    order = {"sharp": 0, "book": 1, "dudosa": 2, "consensus": 3, "open": 4}
     books.sort(key=lambda b: order[b["kind"]])
     cons = next((b for b in books if b["kind"] == "consensus"), None)
     opn = next((b for b in books if b["kind"] == "open"), None)

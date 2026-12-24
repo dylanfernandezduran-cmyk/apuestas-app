@@ -142,7 +142,9 @@ def tablero(limit=30):
     """Datos para la página Errores y para NRNM Intelligence."""
     with history._lock:
         if _c() is None: return None
-    rs = I._q("SELECT p.id,p.eid,p.player,p.team,p.key,p.label,p.side,p.line,p.price,p.p_pin,p.p_model,p.close_p,p.status,p.actual,p.start_ts,p.created_at,p.home,p.away,e.hechos,e.detalle FROM prop_picks p "
+    from .propvalor import _shape, _ensure
+    _ensure()
+    rs = I._q("SELECT p.id,p.eid,p.player,p.team,p.key,p.label,p.side,p.line,p.price,p.p_pin,p.p_model,p.close_p,p.close_ts,p.status,p.actual,p.start_ts,p.created_at,p.home,p.away,e.hechos,e.detalle FROM prop_picks p "
               "JOIN prop_errores e ON e.pick_id=p.id ORDER BY p.start_ts DESC, p.id DESC")
     for r in rs: r["hechos"] = json.loads(r["hechos"]); r["detalle"] = json.loads(r["detalle"])
     if not rs: return None
@@ -152,8 +154,8 @@ def tablero(limit=30):
     K = [dict(grupo=f"{a} · {b}", **_grupo(v)) for (a, b), v in G.items()]; _bh(K); K.sort(key=lambda x: -x["n"])
     li = [r for r in rs if r["detalle"].get("_li") is not None]; y = lambda r: float(r["status"] == "GANADO")
     br = lambda f: round(sum((f(r) - y(r)) ** 2 for r in li) / len(li), 4) if li else None
-    cl = [r for r in rs if r["close_p"] is not None]
-    return dict(version=VER, total=_grupo(rs), hechos=H, calibracion=K, min_n=MIN_N, clv=round(100 * sum(r["close_p"] - am_to_prob(r["price"]) for r in cl) / len(cl), 2) if cl else None,
+    cl = [v for v in (_shape(r)["clv"] for r in rs) if v is not None]
+    return dict(version=VER, total=_grupo(rs), hechos=H, calibracion=K, min_n=MIN_N, clv=round(sum(cl) / len(cl), 2) if cl else None, clv_n=len(cl),
                 brier=dict(n=len(li), pinnacle=br(lambda r: r["p_pin"]), actual=br(lambda r: r["p_model"]), li=br(lambda r: r["detalle"]["_li"])),
                 recientes=[dict(id=r["id"], eid=r["eid"], jugador=r["player"], equipo=r["team"], prop=f"{'Más' if r['side'] == 'over' else 'Menos'} de {r['line']:g} {r['label'].lower()}", cuota=r["price"], p=r["p_pin"], status=r["status"], real=r["actual"], ts=r["start_ts"],
                                 hechos=[CAT[k][0] for k in r["hechos"]], detalle=[v for k, v in r["detalle"].items() if not k.startswith("_")], minutos=r["detalle"].get("_min"), p_li=r["detalle"].get("_li")) for r in rs[:limit]],

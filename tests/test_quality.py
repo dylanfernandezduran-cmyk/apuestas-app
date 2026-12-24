@@ -17,7 +17,8 @@ def _game():
 
 def _cand(**kw):
     base = dict(market="ML", side="home", line=None, label="Jets ML", price=-120,
-                p_model=.58, p_final=.56, p_nv=.52, edge=4, ev=0.05, status="PICK")
+                p_model=.58, p_final=.56, p_nv=.52, edge=4, ev=0.05, status="PICK",
+                ev_pin=3.0, nv_src="Pinnacle", book_real=True, respaldo=True)      # cumple el contrato (server/contrato.py)
     base.update(kw)
     return base
 
@@ -165,7 +166,7 @@ def test_one_disagreeing_signal_ok_if_four_agree_but_low_ev_or_baja_blocks():
     out2 = _rich_out(pred, [jets2], conf="Baja")
     Q.apply(out2)
     assert out2["picks"]["published"] is False
-    assert "confianza" in (out2["picks"]["discard_reason"] or "")
+    assert "datos insuficientes" in (out2["picks"]["discard_reason"] or "")
 
 
 def test_revisar_is_not_published():

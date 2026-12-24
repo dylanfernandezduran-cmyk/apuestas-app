@@ -90,6 +90,58 @@ def classify(r):
     return dict(code=code, label=lab, detail=det, clv=clv, wrong_signals=wrong, won=won)
 
 
+CAUSAS = {
+    "dato_equivocado": ("Precio o comparación equivocada", "El pick se apoyó en una cuota falsa o no tenía a Pinnacle para comparar. Es error nuestro, gane o pierda."),
+    "lesion": ("Lesión después de registrarlo", "Un jugador importante del lado elegido quedó fuera entre el registro y el inicio."),
+    "mercado_en_contra": ("El mercado se movió en contra", "El precio justo de cierre fue peor que el que se tomó: había algo que no se vio."),
+    "poco_probable": ("Resultado poco probable", "El mercado le daba 70 % o más y aun así perdió."),
+    "variacion": ("Variación normal", "No aparece ningún error: es la parte que se pierde aunque la elección sea buena."),
+    "sin_dato": ("Sin datos para saberlo", "No hay precio de cierre: no se puede distinguir error de suerte."),
+}
+
+
+def causas(r, origen=None, lesiones=None):
+    """Causas con evidencia de un pick PERDIDO (F9). Puede haber varias; «variación normal» sólo si no aparece ninguna otra.
+    -> (lista de {code,label,evidencia}, juicio): juicio = error (mala decisión) · bien_perdida (buena decisión que perdió) · sin_saber."""
+    if r.get("status") not in ("PERDIDO", "MEDIO_PERDIDO"): return [], None
+    clv = _clv(r); out = []; add = lambda k, e: out.append(dict(code=k, label=CAUSAS[k][0], evidencia=e))
+    if origen and not origen.get("ok"): add("dato_equivocado", origen["motivo"])
+    if lesiones: add("lesion", "quedó fuera " + ", ".join(lesiones[:3]))
+    if clv is not None and clv < -CLV_EPS: add("mercado_en_contra", f"CLV {clv:+.1f} pp")
+    try: p = float(r.get("p_nv"))
+    except (TypeError, ValueError): p = None
+    if p is not None and p >= 0.70 and not (origen and not origen.get("ok")): add("poco_probable", f"el mercado le daba {100 * p:.0f} %")
+    err = any(x["code"] in ("dato_equivocado", "mercado_en_contra") for x in out)
+    if not out: add(*(("sin_dato", "sin precio de cierre") if clv is None else ("variacion", f"CLV {clv:+.1f} pp" + (f"; el mercado le daba {100 * p:.0f} %" if p else ""))))
+    return out, "error" if err else "sin_saber" if clv is None else "bien_perdida"
+
+
+def _contexto(rows):
+    """Origen del precio (picks con valor) y lesiones posteriores al registro, por pick. Sólo lo que quedó guardado."""
+    from . import revision as RV
+    O, L = {}, {}
+    with history._lock:
+        c = history._open()
+        if c is None: return O, L
+        hay = lambda t: c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone()
+        ev, box = hay("inj_events"), hay("li_box")
+        for r in rows:
+            if r.get("tier") == "valor" and r.get("market") in RV.MKT:
+                try: O[r["id"]] = RV.origen(c, r)
+                except Exception: pass
+            if r.get("status") not in ("PERDIDO", "MEDIO_PERDIDO") or not ev or r.get("league") not in ("nba", "nfl") or not r.get("created_at"): continue
+            eq = [r.get("home_id"), r.get("away_id")] if r.get("market") == "total" else [r.get("home_id") if r.get("selection") == "home" else r.get("away_id")]
+            for t in [str(x) for x in eq if x]:
+                for pid, nm, pos, old, new in c.execute("SELECT pid,name,pos,old,new FROM inj_events WHERE league=? AND team_id=? AND ts>? AND ts<? ORDER BY ts", (r["league"], t, r["created_at"], r["start_ts"])).fetchall():
+                    if "out" not in str(new or "").lower() or "out" in str(old or "").lower(): continue
+                    if r["league"] == "nfl": imp = pos == "QB"
+                    else:
+                        m = [x[0] for x in c.execute("SELECT min FROM li_box WHERE pid=? AND ts<? AND min>0 ORDER BY ts DESC LIMIT 10", (str(pid), r["start_ts"]))] if box else []
+                        imp = len(m) >= 5 and sum(m) / len(m) >= 24
+                    if imp and nm not in L.setdefault(r["id"], []): L[r["id"]].append(nm)
+    return O, L
+
+
 def signal_accuracy(rows):
     """Por señal: veces que dijo «a favor» o «en contra» y cuántas acertó (a favor y ganó / en contra y perdió)."""
     acc = defaultdict(lambda: dict(n=0, hit=0))
@@ -119,21 +171,33 @@ def _rows(days=None):
         return [dict(zip(names, r)) for r in cur.fetchall()]
 
 
+def _resumen(rs):
+    from .odds import am_to_dec
+    f = {"GANADO": lambda d: d - 1, "MEDIO_GANADO": lambda d: (d - 1) / 2, "PERDIDO": lambda d: -1.0, "MEDIO_PERDIDO": lambda d: -0.5}
+    u = [f[r["status"]](am_to_dec(r["odds"])) for r in rs if r.get("odds") is not None and r.get("status") in f]; v = [x for x in map(_clv, rs) if x is not None]
+    return dict(n=len(rs), w=sum(r["status"] in ("GANADO", "MEDIO_GANADO") for r in rs), l=sum(r["status"] in ("PERDIDO", "MEDIO_PERDIDO") for r in rs), units=round(sum(u), 2), roi=round(100 * sum(u) / len(u), 1) if u else None, clv=round(sum(v) / len(v), 2) if v else None, n_clv=len(v))
+
+
 def board(limit=40):
     rows = _rows()
     counts = defaultdict(int)
     recent = []
+    O, Ls = _contexto(rows); nc, nj = defaultdict(int), defaultdict(int)
     for r in rows:
         k = classify(r)
         if not k: continue
         counts[k["code"]] += 1
+        cs, juicio = causas(r, O.get(r.get("id")), Ls.get(r.get("id")))
+        for x in cs: nc[x["code"]] += 1
+        if juicio: nj[juicio] += 1
         if len(recent) < limit:
             recent.append(dict(id=r.get("id"), label=r.get("label"), sport=r.get("sport"), league=r.get("league"), eid=r.get("eid"),
                                home=r.get("home"), away=r.get("away"), start_ts=r.get("start_ts"), odds=r.get("odds"), book=r.get("book"),
                                units=r.get("units"), status=r.get("status"), tier=r.get("tier"), type=r.get("type"),
                                score=r.get("score_text"), why=_why_lines(r)[:3], code=k["code"], tag=k["label"], detail=k["detail"],
-                               clv=k["clv"], wrong_signals=k["wrong_signals"], won=k["won"]))
-    lost = sum(v for c, v in counts.items() if c in ("mala_suerte", "error_precio", "sorpresa", "sin_ventaja"))
+                               clv=k["clv"], wrong_signals=k["wrong_signals"], won=k["won"], causas=cs, juicio=juicio, p=r.get("p_nv"), start=r.get("start_ts"),
+                               sin_base=bool(O.get(r.get("id")) and not O[r["id"]]["ok"])))
+    lost = sum(nj.values())      # una sola cuenta de derrotas: la misma que se reparte entre causas y juicio
     try:
         from . import learn
         w = learn.workings(typ=None)
@@ -141,7 +205,9 @@ def board(limit=40):
         works = [dict(label=x["label"], n=x["n"], hit=x["hit"], roi=x["roi"], clv=x["clv"]) for x in (w.get("funciona") or [])]
     except Exception:
         fails, works = [], []
-    return dict(counts=dict(counts), total=sum(counts.values()), lost=lost,
-                bad_luck_share=(round(100 * counts.get("mala_suerte", 0) / lost, 1) if lost else None),
+    base = [r for r in rows if r.get("id") in O]; res = lambda ok: _resumen([r for r in base if O[r["id"]]["ok"] == ok])
+    return dict(causas=[dict(code=k, label=v[0], detail=v[1], n=nc.get(k, 0)) for k, v in CAUSAS.items()], juicio=dict(nj), con_base=res(True), sin_base=res(False),
+                counts=dict(counts), total=sum(counts.values()), lost=lost,
+                bad_luck_share=(round(100 * nj["bien_perdida"] / lost, 1) if lost else None),
                 labels={k: dict(label=v[0], detail=v[1]) for k, v in LABELS.items()},
                 signals=signal_accuracy(rows), fails=fails[:8], works=works[:6], recent=recent, min_n=MIN_N)

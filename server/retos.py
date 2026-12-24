@@ -41,10 +41,16 @@ def leg_factor(status, odds):
 
 
 # ------------------------------------------------------------------ reto escalera
+def _inv():
+    """Un pick INVALIDADO (precio falso o sin comparador) no entra a la escalera ni a los parlays."""
+    from . import revision as RV
+    RV._c(); return RV.SIN_INVALIDOS
+
+
 def _candidates(c, now, horizon_h=20):
     return _q(c, """SELECT id, label, league, home, away, odds, p_final, ev, start_ts, tier FROM picks
                     WHERE status='PENDIENTE' AND tier IN ('valor','seguro') AND odds BETWEEN ? AND ? AND start_ts>? AND start_ts<?
-                    AND p_final IS NOT NULL ORDER BY p_final DESC, ev DESC LIMIT 20""",
+                    AND p_final IS NOT NULL AND """ + _inv() + " ORDER BY p_final DESC, ev DESC LIMIT 20",
               (STEP_PRICE[0], STEP_PRICE[1], now + 15 * 60, now + horizon_h * 3600))
 
 
@@ -146,7 +152,7 @@ def parlay_build(now=None):
         try:
             cands = _q(c, """SELECT id, league, eid, label, home, away, odds, p_final, ev, tier, start_ts FROM picks
                              WHERE status='PENDIENTE' AND type IN ('main','suggestion') AND tier IN ('valor','seguro') AND p_final IS NOT NULL
-                             AND odds IS NOT NULL AND start_ts>? AND start_ts BETWEEN ? AND ?""", (now + 20 * 60, a, b))
+                             AND odds IS NOT NULL AND start_ts>? AND start_ts BETWEEN ? AND ? AND """ + _inv(), (now + 20 * 60, a, b))
         except Exception:
             return
         hour = datetime.fromtimestamp(now, CDMX).hour

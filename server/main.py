@@ -316,12 +316,20 @@ async def game(league: str, eid: str):
         from . import quality as Q, record as REC
         if r.get("picks") and (r.get("game") or {}).get("state") == "pre":
             Q.refresh(r)
+            if r.get("reporte"):      # con alineaciones y clima la decisión pudo cambiar: el reporte se rehace para que diga lo mismo
+                from . import reporte as REP
+                rep = REP.build(r); rep["texto"] = REP.narrativa(r, rep); r["reporte"] = rep
             REC.record_analysis(r)
     except Exception:
         pass
     from . import validation as VAL, advanced as ADV, consensus as CONS
     VAL.attach(r, league, eid)
     await asyncio.gather(ADV.attach(r, league), CONS.attach(r, league))
+    try:      # ficha del pick: probabilidad, cuota justa, ventaja, incertidumbre, alineaciones, riesgo, historial y motivo
+        from . import ficha as FI
+        r["ficha"] = FI.build(r)
+    except Exception as e:
+        r["ficha"] = None; print("ficha:", type(e).__name__, e)
     return r
 
 @app.get("/api/props/{league}/{eid}")
@@ -525,6 +533,12 @@ async def precios():
     """Price shopping: precio justo de Pinnacle, cuota y EV por casa, mejor cuota, mínimo con valor y movimiento en contra; estado de picks pendientes."""
     from . import precios as PR
     return PR.board()
+
+@app.get("/api/estados")
+async def estados():
+    """Picks abiertos revisados con los precios de esta corrida: APROBADO · ESPERAR · PASS · INVALIDADO, con su historia y la hora real de cada fuente."""
+    from . import revision as RV
+    return await RV.board()
 
 @app.get("/api/confianza")
 async def confianza():

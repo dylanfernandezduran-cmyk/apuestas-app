@@ -1,6 +1,6 @@
 /* NRNM Lab: validación, simulación Monte Carlo y estadística avanzada en el detalle. Sin datos inventados: todo sale de d.model / d.odds. */
-const VAL_ST = {VALIDADO:['k-t','✔ Validado'], INCIERTO:['k-a','≈ Incierto'], ESPERAR:['amb','⏳ Esperar'], PASAR:['mut','✕ Pasar']};
-const valBadge = st => st ? `<span class="vb vb-${st.toLowerCase()}">${(VAL_ST[st]||[,st])[1]}</span>` : '';
+const VAL_ST = {VALIDADO:['k-t','✔ Aprobado'], ESPERAR:['amb','⏳ Esperar'], PASAR:['mut','✕ Pass'], INVALIDADO:['mut','✕ Invalidado']};
+const valBadge = st => st ? `<span class="vb vb-${st==='INVALIDADO'?'pasar':st.toLowerCase()}">${(VAL_ST[st]||[,st])[1]}</span>` : '';
 function dVal(d){
   const v=d.validation, q=d.data_quality; if(!v && !q) return '';
   const bar = q ? `<div class="dq"><div class="dq-h"><span>Calidad de datos</span><b class="mono">${q.score}/100</b></div><div class="dq-b"><i style="width:${q.score}%"></i></div>
@@ -11,7 +11,7 @@ function dVal(d){
   const dim=(t,val,txt,cls)=>`<div class="vdim"><small>${t}</small><b class="mono ${cls||''}">${val}</b><span class="sub">${txt}</span></div>`;
   const dims = l.p_final!=null ? `<div class="vdims">${q?dim('Calidad de datos',q.score+'/100',q.level==='alta'?'Alta':q.level==='media'?'Media':'Baja',q.score>=70?'k-t':q.score>=40?'k-a':'k-p'):''}${dim('Probabilidad',(l.p_final*100).toFixed(1)+'%',(fav?'Favorito deportivo':'No es el favorito')+' · '+esc(l.label||''),fav?'k-t':'mut')}${dim('Rentabilidad',l.ev==null?SD:(l.ev>0?'+':'')+l.ev.toFixed(1)+'% EV',l.ev>0?'Con valor':'Sin valor al precio disponible',l.ev>0?'k-t':'k-p')}</div>` : '';
   return ds('val','Validación del pick', `${dims}${v?`<div class="vrow">${valBadge(v.state)}<span class="sub">${esc((v.reasons||[]).join(' · '))}</span></div>`:''}${bar}`,
-    {info:'VALIDADO: EV>0, datos completos y confianza Media/Alta. INCIERTO: divergencia alta, datos incompletos o confianza baja. ESPERAR: alineación o jugador clave sin confirmar. PASAR: sin cuota, sin valor (EV≤0) o datos insuficientes.'});
+    {info:'APROBADO: cuota de 1.60 o más, valor suficiente contra Pinnacle, precio vigente y respaldado por otra casa. ESPERAR: falta algo que se puede confirmar antes del inicio. PASS: no conviene. La calidad de datos dice cuánta información hay, no si va a ganar.'});
 }
 // ---- Monte Carlo
 function mbRng(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -126,7 +126,8 @@ function dOfficial(d){
     const imp=impAm(best.price), edge=imp==null?null:(best.p_final-imp)*100, fair=amFromP(best.p_final);
     const isLean=lean.market===best.market&&lean.side===best.side&&lean.line===best.line;
     const isFav=best===fav, hasVal=best.ev!=null&&best.ev>0;
-    const st=isLean&&P.approved?'APROBADO':(hasVal&&val.state==='ESPERAR'?'ESPERAR':'PASAR');
+    const ct=P.contrato||{}, suyo=isLean&&ct.label===lean.label;      // el estado de la app, si habla de esta misma apuesta
+    const st=isLean&&P.approved&&P.published!==false?'APROBADO':suyo?ct.estado:(hasVal&&val.state==='ESPERAR'?'ESPERAR':'PASS');
     const locks=isLean&&!P.approved?(P.locks||[]).map(x=>x.reason).filter(Boolean).join('; '):'';
     const FV=k==='ML'?'Favorito deportivo':'Lado más probable', NF=k==='ML'?'No es el favorito deportivo':'No es el lado más probable';
     const why=(isFav?(hasVal?FV+' y con valor al precio disponible.':FV+', pero sin valor al precio disponible.'):(hasVal?NF+', pero tiene valor al precio disponible.':NF+' y no tiene valor al precio disponible.'))

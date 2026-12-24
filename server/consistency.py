@@ -394,9 +394,9 @@ def _close_price(c, league, eid, start_ts, market, side, line):
     """Última cuota pre-saque en `lines` para ese mercado/lado/línea. Prefiere book pin; si no, mediana."""
     args = [league, str(eid), market, side, int(start_ts)]
     if line is None:
-        sql = "SELECT book, price, ts FROM lines WHERE league=? AND eid=? AND market=? AND side=? AND ts<=? AND price IS NOT NULL"
+        sql = "SELECT book, price, ts FROM lines WHERE league=? AND eid=? AND market=? AND side=? AND ts<=? AND price IS NOT NULL AND book<>'an75'"
     else:
-        sql = "SELECT book, price, ts FROM lines WHERE league=? AND eid=? AND market=? AND side=? AND ts<=? AND price IS NOT NULL AND line IS NOT NULL AND ABS(line-?)<1e-6"
+        sql = "SELECT book, price, ts FROM lines WHERE league=? AND eid=? AND market=? AND side=? AND ts<=? AND price IS NOT NULL AND book<>'an75' AND line IS NOT NULL AND ABS(line-?)<1e-6"
         args.append(float(line))
     rows = list(c.execute(sql, args))
     if not rows:
@@ -694,16 +694,19 @@ def agreeing_picks(now=None, date=None, include_live=True):
             confidence=(conf.get("level") if conf.get("level") else (r.get("conf_level") or "sin dato")),
             signals=_signals_brief(r),
             similar=_similar_brief(r),
-            href=f"#/juego/{r.get('league')}/{r.get('eid')}",
+            href=f"#/juego/{r.get('league')}/{r.get('eid')}", _r=r, approved=False,
         ))
     try:
-        from . import policy as POL
+        from . import policy as POL, revision as RV
         H = POL.history(_rows)
         for it in items:
             pc = POL.check(dict(p_final=it.get("p_final"), ev_pct=it.get("ev"), sport=it.get("sport"), market=it.get("market"), live=it.get("live")), H, now=now)
             it["approved"], it["locks"], it["tier"] = pc["approved"], pc["locks"], pc["tier"]
+            k = RV.candado(it.pop("_r"))      # invalidado, en espera o sin revisar: no es una recomendación activa
+            if k: it["approved"] = False; it["locks"] = [k] + list(it["locks"] or [])
     except Exception:
         pass
+    for it in items: it.pop("_r", None)
     def _key(it):
         ev = it.get("ev")
         return (

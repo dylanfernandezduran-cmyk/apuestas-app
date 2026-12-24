@@ -104,6 +104,23 @@ def record(league, eid, books, splits, ts=None):
         if ins_l or rows_s or n_seen: c.commit()
         return len(ins_l) + len(rows_s)
 
+def cierre_pin(c, league, eid, market, side, line, start_ts):
+    """Probabilidad sin margen de Pinnacle al CIERRE para exactamente esa apuesta: el último precio de CADA lado antes del inicio.
+    `lines` sólo guarda cambios, y muchas veces cambia un solo lado: leer «los renglones de la última hora» perdía cierres y, en el 1X2,
+    dejaba fuera el empate (CLV inflado hasta 19 pp). None si falta un lado, si la línea cerró en otro número o si en fútbol no hay empate."""
+    otro = {"home": "away", "away": "home", "over": "under", "under": "over"}.get(side)
+    if not otro or market not in ("ml", "spread", "total"): return None
+    u = {s: (ln, pr) for s, ln, pr in c.execute("SELECT side, line, price FROM lines WHERE league=? AND eid=? AND book='pin' AND market=? AND ts<? ORDER BY ts",
+                                                (league, str(eid), market, start_ts))}
+    lados = [side, otro] + (["draw"] if market == "ml" and "." in league else [])
+    if any(s not in u or u[s][1] is None for s in lados): return None
+    if market != "ml":
+        a, b = u[side][0], u[otro][0]
+        if a is None or b is None or line is None or abs(a - float(line)) > 1e-9 or abs(a + b if market == "spread" else a - b) > 1e-9: return None
+    f = lambda o: 100 / (o + 100) if o > 0 else -o / (-o + 100)
+    return f(u[side][1]) / sum(f(u[s][1]) for s in lados)
+
+
 def series(league, eid):
     with _lock:
         c = _open()

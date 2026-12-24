@@ -183,9 +183,11 @@ def build():
     cats = {}
     cats["Comparación de precios"] = [r for r in picks if r["tier"] == "valor"]
     if "prop_picks" in T:
-        pp = _q("SELECT status, price odds, result_u, start_ts, close_p, price FROM prop_picks WHERE status IN ('GANADO','PERDIDO','PUSH')")
+        from .propvalor import _shape, _ensure
+        _ensure()
+        pp = _q("SELECT status, price odds, result_u, start_ts, close_p, price, p_pin, close_ts FROM prop_picks WHERE status IN ('GANADO','PERDIDO','PUSH')")
         for r in pp:     # CLV de props: prob. de cierre de Pinnacle − prob. implícita del precio tomado
-            r["clv"] = round((r["close_p"] - am_to_prob(int(r["price"]))) * 100, 2) if r.get("close_p") is not None and r.get("price") is not None else None
+            r["clv"] = _shape(r)["clv"]
         cats["Comparación de precios (props)"] = pp
     cats["Probabilidad del mercado (seguro)"] = [r for r in picks if r["tier"] == "seguro"]
     cats["Probabilidad del mercado (inclinación)"] = [r for r in picks if r["tier"] == "inclinacion"]

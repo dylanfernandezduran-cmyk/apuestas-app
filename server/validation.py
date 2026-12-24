@@ -1,6 +1,6 @@
 """Calidad de datos, incertidumbre y estado de validación de cada pick.
 
-Estados: VALIDADO · INCIERTO · ESPERAR (alineaciones o lesiones sin confirmar) · PASAR (sin datos o sin valor).
+Estados: VALIDADO · ESPERAR · PASAR son los del contrato (server/contrato.py) con el nombre que ya usan estas pantallas: no se deciden aquí.
 Sólo usa lo que trae el análisis (ESPN, Action Network, Pinnacle, Open-Meteo). No inventa nada.
 """
 from __future__ import annotations
@@ -45,42 +45,14 @@ def data_quality(a):
                 missing=[c["label"] for c in checks if not c["ok"]])
 
 
+DE_CONTRATO = dict(APROBADO="VALIDADO", ESPERAR="ESPERAR", PASS="PASAR", INVALIDADO="INVALIDADO")
+
+
 def validate(a, dq=None):
-    """Estado del pick principal (lean) del análisis."""
-    dq = dq or data_quality(a)
-    pk = a.get("picks") or {}
-    lean = pk.get("lean") or {}
-    g = a.get("game") or {}
-    reasons = []
-    if not lean or lean.get("price") is None:
-        return dict(state="PASAR", reasons=["Sin cuota: sin cuota no es pick"])
-    pb = pk.get("policy_block")
-    if pb:
-        return dict(state="INCIERTO" if pb.startswith("Auditor") else "PASAR", reasons=[pb])
-    ev = lean.get("ev")
-    if ev is None or ev <= 0:
-        reasons.append(f"EV {ev:+.1f}% (sin valor)" if ev is not None else "EV sin dato")
-        return dict(state="PASAR", reasons=reasons)
-    if dq["score"] < 40:
-        return dict(state="PASAR", reasons=[f"Datos insuficientes ({dq['score']}/100): falta " + ", ".join(dq["missing"])])
-    # ESPERAR: alineación sin confirmar o lesión clave en duda, y faltan < 24 h
-    lu = (a.get("lineups") or {}).get("sides") or {}
-    unconfirmed = [s for s, v in lu.items() if v.get("status") in ("proyectado", "sin_publicar")]
-    key_doubt = [k for k in ((a.get("model") or {}).get("key_injuries") or []) if any(w in k.lower() for w in ("quest", "doubt", "duda", "day-to-day", "día a día", "gtd"))]
-    if key_doubt:
-        reasons.append("Jugador clave en duda: " + ", ".join(key_doubt[:3]))
-    if unconfirmed and g.get("sport") in ("nba", "nhl", "futbol", "mlb"):
-        reasons.append("Alineación sin confirmar")
-    if reasons:
-        return dict(state="ESPERAR", reasons=reasons)
-    if lean.get("divergence_high"):
-        return dict(state="INCIERTO", reasons=["Divergencia alta modelo vs mercado (>10 pp)"])
-    if dq["score"] < 70:
-        return dict(state="INCIERTO", reasons=[f"Calidad de datos {dq['score']}/100: falta " + ", ".join(dq["missing"])])
-    conf = (pk.get("confidence") or {}).get("level")
-    if conf not in ("Alta", "Media"):
-        return dict(state="INCIERTO", reasons=[f"Confianza {conf or 'sin dato'}"])
-    return dict(state="VALIDADO", reasons=[f"EV {ev:+.1f}%, datos {dq['score']}/100, confianza {conf}"])
+    """Estado del pick principal: el mismo que decide la publicación (antes se calculaba aparte, con la «confianza», y podía contradecirlo)."""
+    from . import contrato as CT
+    v = CT.veredicto(a.get("picks") or None, bool(a.get("odds")))
+    return dict(state=DE_CONTRATO[v["estado"]], reasons=[v["motivo"]] if v.get("motivo") else [])
 
 
 def _approve(a, dq):
@@ -125,7 +97,10 @@ def approve_row(r):
     c = POL.check(it, POL.history(CS._rows))
     if m.get("divergence_high"):
         c["locks"].append(dict(key="consistency", label="Consistencia", reason="Divergencia alta modelo vs mercado (>10 pp)")); c["approved"] = False
-    return dict(approved=c["approved"], ev_pct=m["ev_pct"], block_reason="; ".join(l["reason"] for l in c["locks"]) or None)
+    from . import revision as RV
+    k = RV.candado(r)      # un pick invalidado o en espera nunca sale como recomendación, aunque su EV registrado se vea bien
+    if k: c["locks"].insert(0, k); c["approved"] = False
+    return dict(approved=c["approved"], ev_pct=m["ev_pct"], block_reason="; ".join(l["reason"] for l in c["locks"]) or None, **(dict(estado=k["estado"]) if k and k["estado"] else {}))
 
 
 def attach(a, league, eid):
