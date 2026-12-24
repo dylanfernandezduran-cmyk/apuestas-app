@@ -112,7 +112,7 @@ jobs:
           # 3) guardar en la rama estado (1 solo commit)
           mkdir -p /tmp/st && cd /tmp/st && git init -q && gzip -6 -c /tmp/state/history.db > history.db.gz && cp /tmp/state/conteos.new.json conteos.json && git add history.db.gz conteos.json
           SZ=$(stat -c %s history.db.gz); echo "base comprimida: $((SZ / 1048576)) MB (sin comprimir: $(( $(stat -c %s /tmp/state/history.db) / 1048576 )) MB)"
-          [ "$SZ" -lt 62914560 ] || "$GITHUB_WORKSPACE/scripts/alerta.sh" "La base se acerca al límite" "La base comprimida pesa $((SZ / 1048576)) MB (límite de GitHub 100 MB). Bajar ARCHIVO_DIAS o revisar qué tabla crece."
+          [ "$SZ" -lt 78643200 ] || "$GITHUB_WORKSPACE/scripts/alerta.sh" "La base se acerca al límite" "La base comprimida pesa $((SZ / 1048576)) MB (límite de GitHub 100 MB). Revisar qué tabla crece (plazos DIAS y FUERA en server/almacen.py)."
           [ "$SZ" -lt 99614720 ] || { "$GITHUB_WORKSPACE/scripts/alerta.sh" "Base no guardada: muy grande" "La base comprimida pasa de 95 MB"; exit 1; }
           git -c user.name="nrnm-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "estado $(date -u +%FT%TZ)"
           # GitHub a veces rechaza el push con un error suyo («fatal error in commit_refs_rules», 8-dic): se reintenta.

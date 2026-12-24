@@ -26,10 +26,10 @@ python -m server.almacen verificar "$W/v/nrnm-$HOY.db.gz" || { alerta "Respaldo 
 echo "respaldo $HOY: $(( $(stat -c %s "$F") / 1048576 )) MB, restaurado y verificado"
 for n in $(python -m server.almacen podar $NOMBRES "nrnm-$HOY.db.gz"); do gh release delete-asset respaldos "$n" -R "$R" -y && echo "podado $n"; done
 
-# 2) archivo + compactación
-rel archivo "Archivo histórico de cuotas" "Historial completo de cuotas de casas que no son Pinnacle de partidos de hace más de 30 días (la base conserva apertura y cierre). Un archivo SQLite por mes."
+# 2) archivo + compactación. Sólo se bajan los mensuales (acumulativos); los «archivo-cuotas-…» son uno por corrida y no se vuelven a tocar.
+rel archivo "Archivo histórico de cuotas" "Historial completo de cuotas de casas que no son Pinnacle. archivo-AAAA-MM: líneas de partidos de hace más de 30 días (la base conserva apertura y cierre). archivo-cuotas-…: props y proveedores, uno por día."
 A="$W/arch"; mkdir -p "$A"
-for n in $(gh release view archivo -R "$R" --json assets --jq '.assets[].name' | grep '^archivo-.*\.db\.gz$' || true); do
+for n in $(gh release view archivo -R "$R" --json assets --jq '.assets[].name' | grep -E '^archivo-[0-9]{4}-[0-9]{2}\.db\.gz$' || true); do
   gh release download archivo -R "$R" -p "$n" -D "$A" --clobber          # si falla, set -e corta: no se compacta nada
   python -m server.almacen verificar "$A/$n" >/dev/null || { alerta "Archivo dañado" "$n no pasó la verificación; no se compacta"; exit 1; }
   gunzip -f "$A/$n"
