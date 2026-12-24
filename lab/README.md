@@ -547,3 +547,14 @@ Datos: SportsDataverse (origen ESPN y NHL) y nflverse, ambos CC-BY-4.0.
 `kaunitz.py` replica la estrategia de Kaunitz, Zhong y Kreiner (arXiv:1710.02824): probabilidad de consenso = 1/momio promedio − ajuste (0.034 / 0.057 / 0.037); apostar si el mejor momio supera 1/(consenso − α), con α = 0.05. Se prueba en 13,265 partidos de las 5 ligas grandes (football-data.co.uk, 2014-2027), antes del partido y al cierre, y con la misma regla usando Pinnacle sin margen. Corrección Benjamini-Hochberg sobre las 12 variantes.
 
 **Resultado: no se puede confirmar en ligas grandes.** Con α = 0.05 la regla casi no encuentra apuestas: 12 antes del partido y 28 al cierre en 13 mil partidos. El consenso y el mejor precio rara vez se separan tanto en mercados líquidos. Los ROI altos salen de muestras diminutas (IC de −58 % a +133 %) y ninguna variante con ≥ 100 apuestas queda demostrada. La más interesante es Pinnacle sin margen con α = 0.02 antes del partido: 399 apuestas, +12.5 % (IC −2.2 a +28.5). No es significativa y contrasta con el exp. 22 (12,441 apuestas al cierre, −1.1 %); queda sólo como candidata a seguimiento en papel. El artículo obtuvo 56 mil apuestas en 818 ligas, sobre todo ligas chicas con líneas lentas, y las casas limitaron sus cuentas al ganar.
+
+### Experimento 31 · auditoría del motor de recomendaciones (24-dic-2026)
+
+`auditoria_motor.py <base> <parte>` lee la base en modo sólo lectura. Partes: `fuentes`, `precios`, `picks`, `confianza`, `calibracion`; `unir` las junta en `resultados/auditoria_motor.json`. La regla de precios se fijó con el periodo de desarrollo y se midió en el siguiente.
+
+- **Precios:** de los que parecían tener valor, sólo 33.1 % eran reales en validación (124). BetMGM de Action Network: 0 de 79. Con la regla nueva, 94.7 % (19, en 5 partidos).
+- **Calibración:** Platt, isotónica y ensamble no mejoran a Pinnacle en ganador, hándicap ni total. No se activan.
+- **Confianza:** no distingue aciertos de fallos fuera de muestra. Se desactiva.
+- **Segmentos:** 77 probados con corrección BH; sólo quedan dos, ambos negativos.
+
+Detalle y límites en `docs/auditoria_motor.md`.

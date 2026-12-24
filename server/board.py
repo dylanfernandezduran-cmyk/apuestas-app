@@ -296,7 +296,7 @@ def board(now=None, date=None):
             continue
         it = _item(r, now)
         if it:
-            from . import validation as VAL
+            from . import revision as RV, validation as VAL
             vv = VAL.LAST.get((r["league"], str(r["eid"])))
             if vv:
                 it["data_quality"] = vv["dq"]["score"]; it["dq_missing"] = vv["dq"]["missing"]
@@ -304,13 +304,12 @@ def board(now=None, date=None):
                 st = vv["validation"]["state"] if vv.get("lean") == it["pick"] else None
                 it["validation"] = st
                 it["validation_reasons"] = vv["validation"]["reasons"] if st else []
-            if not it.get("validation"):
-                it["validation"] = "PASAR" if it["ev_pct"] <= 0 else ("INCIERTO" if it["divergence_high"] or it["confidence"] not in ("Alta", "Media") else "VALIDADO")
-                it.setdefault("validation_reasons", ["EV ≤ 0 (sin valor)"] if it["ev_pct"] <= 0 else [])
             pol = POL.check(it, H, now=now, consistent=True, dq=it.get("data_quality"), updated_at=r.get("updated_at") or r.get("created_at"))
             it["tier"] = pol["tier"]; it["locks"] = pol["locks"]; it["approved"] = pol["approved"]
-            if not pol["approved"] and it.get("validation") == "VALIDADO":
-                it["validation"] = "INCIERTO"; it["validation_reasons"] = [l["reason"] for l in pol["locks"]]
+            k = RV.candado(r)      # estado vigente del pick: invalidado, en espera o sin revisar no es recomendación
+            if k: it["approved"] = False; it["locks"] = [k] + list(it["locks"] or [])
+            if not it["approved"] or not it.get("validation"):
+                it["validation"] = "VALIDADO" if it["approved"] else VAL.DE_CONTRATO.get((k or {}).get("estado"), "PASAR"); it["validation_reasons"] = [l["reason"] for l in it["locks"]]
             items.append(it)
     items.sort(key=_key)
     # recomendaciones = sólo los que pasan TODOS los candados; el resto queda registrado y se califica (auditoría)

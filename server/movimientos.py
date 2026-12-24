@@ -183,7 +183,9 @@ def board(hours=48, now=None, limit=80):
             if not mkts: continue
             picks = []
             try:
-                for r in c.execute("SELECT market, selection, line, odds, label, book, type, tier, status FROM picks WHERE league=? AND eid=? AND status<>'ANULADO' ORDER BY type='main' DESC",
+                from . import revision as RV
+                RV._c()      # crea la tabla de estados si aún no existe
+                for r in c.execute("SELECT market, selection, line, odds, label, book, type, tier, status FROM picks WHERE league=? AND eid=? AND status<>'ANULADO' AND " + RV.SIN_INVALIDOS + " ORDER BY type='main' DESC",
                                    (league, eid)).fetchall():
                     pk = dict(zip(("market", "selection", "line", "odds", "label", "book", "type", "tier", "status"), r))
                     pk["move"] = _pick_move(pk, mkts)

@@ -197,7 +197,7 @@ def board(limit=40):
                                score=r.get("score_text"), why=_why_lines(r)[:3], code=k["code"], tag=k["label"], detail=k["detail"],
                                clv=k["clv"], wrong_signals=k["wrong_signals"], won=k["won"], causas=cs, juicio=juicio, p=r.get("p_nv"), start=r.get("start_ts"),
                                sin_base=bool(O.get(r.get("id")) and not O[r["id"]]["ok"])))
-    lost = sum(v for c, v in counts.items() if c in ("mala_suerte", "error_precio", "sorpresa", "sin_ventaja"))
+    lost = sum(nj.values())      # una sola cuenta de derrotas: la misma que se reparte entre causas y juicio
     try:
         from . import learn
         w = learn.workings(typ=None)
@@ -208,6 +208,6 @@ def board(limit=40):
     base = [r for r in rows if r.get("id") in O]; res = lambda ok: _resumen([r for r in base if O[r["id"]]["ok"] == ok])
     return dict(causas=[dict(code=k, label=v[0], detail=v[1], n=nc.get(k, 0)) for k, v in CAUSAS.items()], juicio=dict(nj), con_base=res(True), sin_base=res(False),
                 counts=dict(counts), total=sum(counts.values()), lost=lost,
-                bad_luck_share=(round(100 * counts.get("mala_suerte", 0) / lost, 1) if lost else None),
+                bad_luck_share=(round(100 * nj["bien_perdida"] / lost, 1) if lost else None),
                 labels={k: dict(label=v[0], detail=v[1]) for k, v in LABELS.items()},
                 signals=signal_accuracy(rows), fails=fails[:8], works=works[:6], recent=recent, min_n=MIN_N)

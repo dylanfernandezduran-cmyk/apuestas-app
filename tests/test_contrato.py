@@ -293,3 +293,27 @@ def test_no_hay_nombres_sin_definir():
             elif isinstance(n, ast.ExceptHandler) and n.name: d.add(n.name)
         malos += [f"{os.path.basename(f)}:{n.lineno} {n.id}" for n in ast.walk(t) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in d]
     assert not malos, malos
+
+
+def test_ninguna_lista_ensena_un_invalidado_como_activo(db, monkeypatch):
+    """24-dic: picks/agreeing, /api/games, el tablero, precios y movimientos seguían marcando «aprobado» al Texans −6.5 ya invalidado."""
+    from server import board as B, consistency as C, movimientos as MV, policy as POL, validation as VAL
+    monkeypatch.setattr(POL, "check", lambda it, H, **k: dict(approved=True, locks=[], tier="valor"))      # la política vieja lo daba por bueno
+    c = R._c(); t = int(time.time()); mal = pick(c, start_ts=t + 7200, created_at=t - 60, eid="1"); bien = pick(c, start_ts=t + 7200, created_at=t - 60, eid="2", label="Bueno -3.5")
+    nuevo = pick(c, start_ts=t + 7200, created_at=t - 60, eid="3", label="Nuevo -2.5"); incl = pick(c, start_ts=t + 7200, created_at=t - 60, eid="4", label="Inclinado -1.5", tier="inclinacion"); RV._c()
+    RV._guardar(c, "pick", mal["id"], t, "2 h", CT.INVALIDADO, "sin_pinnacle", "sin Pinnacle", {}); RV._guardar(c, "pick", bien["id"], t, "2 h", CT.APROBADO, "ok", "m", {}); c.commit()
+    assert RV.candado(bien) is None and "Invalidado" in RV.candado(mal)["reason"] and "sin revisar" in RV.candado(nuevo)["reason"] and "sólo para medir" in RV.candado(incl)["reason"]
+    assert RV.candado(dict(mal, status="PERDIDO")) is None                                                        # el historial no se toca
+    assert [VAL.approve_row(r)["approved"] for r in (mal, bien, nuevo, incl)] == [False, True, False, False] and "Invalidado" in VAL.approve_row(mal)["block_reason"]
+    monkeypatch.setattr(C, "_load_pred", lambda *a, **k: dict(x=1)); monkeypatch.setattr(C, "classify_pick", lambda p, r: ("ok", None))
+    A = {it["eid"]: it for it in C.agreeing_picks(now=t, include_live=True, date=time.strftime("%Y-%m-%d", time.gmtime(t + 7200 - 6 * 3600)))["items"]}
+    assert A["2"]["approved"] is True and not any(A[k]["approved"] for k in "134") and "Invalidado" in A["1"]["locks"][0]["reason"] and "_r" not in A["1"]
+    d = R.day(time.strftime("%Y-%m-%d", time.gmtime(t + 7200 - 6 * 3600))); E = {r["eid"]: r.get("estado") for r in d["picks"]}; assert E["1"] == CT.INVALIDADO and E["2"] == CT.APROBADO and len(d["picks"]) == 4
+    RV._guardar(c, "pick", bien["id"], t + 1, "2 h", CT.ESPERAR, "alineacion", "falta alineación", {}); c.commit(); assert "Esperar" in RV.candado(bien)["reason"]      # el último estado manda
+
+
+def test_validacion_dice_lo_mismo_que_el_contrato():
+    from server import validation as VAL
+    for e, s in ((CT.ESPERAR, "ESPERAR"), (CT.PASS, "PASAR")):
+        v = VAL.validate(dict(odds={"ml": 1}, picks=dict(published=False, lean=bueno(), contrato=dict(estado=e, codigo="x", motivo="m")))); assert v == dict(state=s, reasons=["m"])
+    assert VAL.validate(dict(odds={"ml": 1}, picks=dict(published=True, lean=bueno())))["state"] == "VALIDADO" and VAL.validate(dict(picks=None))["state"] == "PASAR"

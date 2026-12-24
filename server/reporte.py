@@ -129,7 +129,7 @@ def _main_options(out):
         if c.get("blocked"): fails.append(str(c.get("blocked")))
         if not fails and pk.get("published") is False: fails.append("no se publicó: " + str(pk.get("discard_reason") or "no pasa los filtros"))      # misma decisión que la lista de picks
         seg = seg_view(("main", _fam(lg), c["market"].lower(), "valor"))
-        mn_am, mn_dec = _piso(min_price(c.get("p_nv"), need))
+        mn_am, mn_dec = (None, None) if c.get("blocked") else _piso(min_price(c.get("p_nv"), need))      # bloqueado por el récord: ningún precio lo arregla
         opts.append(dict(kind="principal", label=c.get("label"), market=MK_ES.get(c["market"], c["market"]), side=c.get("side"), line=c.get("line"), price=c.get("price"), nv_src=c.get("nv_src"), book_real=c.get("book_real"),
                          book=c.get("book"), p_nv=c.get("p_nv"), p_model=c.get("p_final"), ev_pin=evp, need=need,
                          fair=dec_am(1 / c["p_nv"]) if c.get("p_nv") else None, min_price=mn_am, min_dec=mn_dec,

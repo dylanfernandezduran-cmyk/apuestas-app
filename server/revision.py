@@ -152,6 +152,30 @@ def ultimos(src="pick"):
         return {r["pick_id"]: r for r in _filas(c, "SELECT * FROM pick_estados WHERE id IN (SELECT MAX(id) FROM pick_estados WHERE src=? GROUP BY pick_id)", (src,))}
 
 
+_ULT = dict(k=None, d={})
+
+
+def _vigentes():
+    """`ultimos()` sin releer la tabla mientras no haya filas nuevas (las listas preguntan pick por pick)."""
+    with history._lock:
+        c = _c()
+        if c is None: return {}
+        k = (id(c), c.execute("SELECT MAX(id) FROM pick_estados").fetchone()[0])
+    if _ULT["k"] != k: _ULT.update(d=ultimos(), k=k)
+    return _ULT["d"]
+
+
+def candado(r):
+    """None = un pick registrado y abierto se puede enseñar como recomendación activa; si no, dict(key, label, reason, estado).
+    Falla cerrada: sin revisar todavía, o de un nivel que no es «con valor», no es una recomendación. Los calificados no pasan por aquí."""
+    if (r.get("status") or "PENDIENTE") != "PENDIENTE": return None
+    L = lambda e, m: dict(key="estado", label="Estado", reason=m, estado=e)
+    if r.get("tier") != "valor": return L(None, "no es una recomendación: se registró sólo para medir")
+    e = _vigentes().get(r.get("id"))
+    if not e: return L(None, "sin revisar todavía con las reglas vigentes")
+    return None if e["estado"] == CT.APROBADO else L(e["estado"], f"{e['estado'].capitalize()}: {e['motivo']}")
+
+
 def frescura(c, now, ligas):
     """Hora REAL de la última vez que cada fuente entregó algo que se usa para decidir. Si falló, se ve vieja: no se simula."""
     out = []

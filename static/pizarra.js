@@ -669,7 +669,7 @@ if(typeof dPicks==='function') dPicks = () => '';         // «Mejores picks»: 
 // ---------- Errores (autopsia de picks)
 async function viewErrores(){
   $app.innerHTML=`<div class="pz"><header class="pz-ph pz-row0"><h1>Errores</h1><a class="m" href="#/rendimiento">RÉCORD ›</a></header>
-    <p class="pz-lead">Qué fue mala suerte y qué fue error del análisis. La clave es el CLV: si el momio que tomaste era mejor que el precio justo al cierre, apostar era correcto aunque haya perdido.</p>
+    <p class="pz-lead">Qué fue mala suerte y qué fue error. Si el momio que se tomó era mejor que el precio justo al cierre (CLV), la decisión fue buena aunque perdiera.</p>
     <div id="pzl"><div class="skel">Cargando…</div></div></div>`;
   const b=await v4get('/api/autopsia',120000).catch(()=>null); if(!location.hash.startsWith('#/errores')) return;
   if(!b){ document.getElementById('pzl').innerHTML='<div class="pz-empty">Todavía no hay datos de autopsia publicados.</div>'; return; }
@@ -677,7 +677,7 @@ async function viewErrores(){
   const lost=['mala_suerte','error_precio','sorpresa','sin_ventaja'], won=['ganada_valor','ganada_suerte','ganada'];
   const tot=k=>k.reduce((a,x)=>a+(C[x]||0),0);
   const bar=(k,cls)=>{ const n=C[k]||0, all=Math.max(1,tot(cls==='neg'?lost:won)); return `<div class="pz-ab"><div><b>${esc((L[k]||{}).label||k)}</b><small>${esc((L[k]||{}).detail||'')}</small></div><span class="m">${n}</span><span class="pz-bar"><i class="${cls}" style="width:${Math.round(100*n/all)}%"></i></span></div>`; };
-  const J=b.juicio||{}, JT={error:['Mala decisión','neg'],bien_perdida:['Buena decisión que perdió','pos'],sin_saber:['Sin datos para saberlo','mut']}, nJ=Object.values(J).reduce((a,x)=>a+x,0);
+  const J=b.juicio||{}, JT={error:['Mala decisión: el cierre fue peor o el dato estaba mal','neg'],bien_perdida:['Buena decisión que perdió','pos'],sin_saber:['Sin datos para saberlo','mut']}, nJ=Object.values(J).reduce((a,x)=>a+x,0);
   const cau=(b.causas||[]).filter(x=>x.n).sort((a,c)=>c.n-a.n), nL=b.lost||1;
   const res=(t,x)=>x&&x.n?`<div class="pz-tr"><span>${t} <small class="m mut">n=${x.n}</small></span><span class="m ${x.units>0?'pos':x.units<0?'neg':''}">${x.w}-${x.l} · ${pzSg(x.units,1,'u')}${x.clv!=null?' · CLV '+pzSg(x.clv,2):''}</span></div>`:'';
   const causas=cau.length?`<div class="pz-sec"><span>Causas con evidencia</span><span class="m">${nL} PERDIDOS</span></div>${cau.map(x=>`<div class="pz-ab"><div><b>${esc(x.label)}</b><small>${esc(x.detail)}</small></div><span class="m">${x.n}</span><span class="pz-bar"><i class="neg" style="width:${Math.round(100*x.n/nL)}%"></i></span></div>`).join('')}
@@ -692,8 +692,8 @@ async function viewErrores(){
       <div class="pz-aut"><span class="pz-chip ${good?'ok':bad?'no':''}">${esc(r.tag)}</span><small class="m mut">${esc((r.league||'').toUpperCase())} · ${pzAm(r.odds)}${r.book?' '+esc(r.book):''}${r.clv!=null?' · CLV '+pzSg(r.clv,1):''}${r.score?' · '+esc(r.score):''}</small></div>
       <p>${esc(r.detail)}${(r.wrong_signals||[]).length?` Señales que fallaron: ${esc(r.wrong_signals.join(', '))}.`:''}${(r.causas||[]).filter(x=>x.code!=='sin_dato').map(x=>` <b>${esc(x.label)}:</b> ${esc(x.evidencia)}.`).join('')}</p></div>`; };
   document.getElementById('pzl').innerHTML=`
-    <section class="pz-stats"><div><b class="m">${b.lost||0}</b><small class="m">PERDIDOS</small></div><div><b class="m ${b.bad_luck_share>=40?'pos':''}">${b.bad_luck_share==null?'—':b.bad_luck_share+'%'}</b><small class="m">FUE MALA SUERTE</small></div><div><b class="m neg">${C.error_precio||0}</b><small class="m">ERROR DE PRECIO</small></div></section>
-    ${causas}<div class="pz-sec"><span>Por qué se perdió</span><span class="m">${tot(lost)}</span></div>${lost.map(k=>bar(k,'neg')).join('')}
+    <section class="pz-stats"><div><b class="m">${b.lost||0}</b><small class="m">PERDIDOS</small></div><div><b class="m neg">${nJ?Math.round(100*(J.error||0)/nJ)+'%':'—'}</b><small class="m">MALA DECISIÓN</small></div><div><b class="m">${nJ?Math.round(100*(J.bien_perdida||0)/nJ)+'%':'—'}</b><small class="m">BUENA Y PERDIÓ</small></div></section>
+    ${causas||`<div class="pz-sec"><span>Por qué se perdió</span><span class="m">${tot(lost)}</span></div>${lost.map(k=>bar(k,'neg')).join('')}`}
     <div class="pz-sec"><span>Por qué se ganó</span><span class="m">${tot(won)}</span></div>${won.map(k=>bar(k,'pos')).join('')}
     ${C.dato_cruzado?`<p class="pz-foot">${C.dato_cruzado} picks tenían un momio sospechoso (casa con los lados cruzados). Ya se filtran: una casa que difiere más de 12 pp del precio justo se ignora.</p>`:''}
     ${typeof aliErrores==='function'?aliErrores(b):''}

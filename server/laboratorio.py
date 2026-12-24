@@ -9,7 +9,7 @@ DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "lab", "resultado
 
 def _j(name):
     try:
-        return json.load(open(os.path.join(DIR, name)))
+        return json.load(open(os.path.join(DIR, name), encoding="utf-8"))
     except Exception:
         return None
 
@@ -199,6 +199,14 @@ def summary():
             if not v.get("n") or "α=0.08" in k: continue
             rows.append(dict(sport="mercado", market=f"Kaunitz 2017 · {k}", model="consenso vs mejor momio", n=v["n"], mejora=v["roi"], ic=[x / 100 for x in v["ic95"]],
                              ok_m0=False, ok_mkt=v.get("rentable_demostrado"), con_precio=True, nota="exp. 30: réplica de arXiv:1710.02824 · «mejora» = ROI %"))
+    AM = (_j("auditoria_motor.json") or {}).get("calibracion") or {}
+    for mk, v in AM.items():
+        ref = (v.get("pinnacle") or {}).get("logloss")
+        for k, nm in (("platt", "Platt"), ("isotonica", "isotónica"), ("ensamble", "ensamble con Pinnacle")):
+            x = v.get(k) or {}
+            if not ref or x.get("logloss") is None: continue
+            rows.append(dict(sport="mercado", market=f"Calibración · {mk}", model=nm, n=x["n"], mejora=round(100 * (ref - x["logloss"]) / ref, 2), ic=None, ok_m0=False, ok_mkt=False, con_precio=True,
+                             nota="exp. 31: Log Loss contra Pinnacle sin margen, validación hacia adelante"))
     for r in rows:
         r["estado"] = _st(r.get("ok_m0"), r.get("ok_mkt"), r.get("con_precio"))
         if r.get("ic"): r["ic"] = [round(x, 3) for x in r["ic"]]

@@ -811,6 +811,12 @@ def day(date):
     rows = _rows("SELECT p.*, (SELECT logo FROM team_logos t WHERE t.league=p.league AND t.team_id=p.home_id) AS home_logo, "
                  "(SELECT logo FROM team_logos t WHERE t.league=p.league AND t.team_id=p.away_id) AS away_logo "
                  f"FROM picks p WHERE {_DAY_SQL}=? ORDER BY start_ts, eid, (type='main') DESC, id", (date,))
+    if any(r["status"] == "PENDIENTE" for r in rows):      # el registro no cambia; sólo se dice cómo está hoy cada pick abierto
+        from . import revision as RV
+        est = RV.ultimos()
+        for r in rows:
+            e = est.get(r["id"]) if r["status"] == "PENDIENTE" else None
+            if e: r["estado"], r["estado_motivo"] = e["estado"], e["motivo"]
     sp = {}
     for r in rows: sp.setdefault(r["sport"], []).append(r)
     return dict(summary=_agg(rows), by_sport={k: _agg(v) for k, v in sp.items()}, picks=rows)

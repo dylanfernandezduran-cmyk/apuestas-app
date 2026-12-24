@@ -694,16 +694,19 @@ def agreeing_picks(now=None, date=None, include_live=True):
             confidence=(conf.get("level") if conf.get("level") else (r.get("conf_level") or "sin dato")),
             signals=_signals_brief(r),
             similar=_similar_brief(r),
-            href=f"#/juego/{r.get('league')}/{r.get('eid')}",
+            href=f"#/juego/{r.get('league')}/{r.get('eid')}", _r=r, approved=False,
         ))
     try:
-        from . import policy as POL
+        from . import policy as POL, revision as RV
         H = POL.history(_rows)
         for it in items:
             pc = POL.check(dict(p_final=it.get("p_final"), ev_pct=it.get("ev"), sport=it.get("sport"), market=it.get("market"), live=it.get("live")), H, now=now)
             it["approved"], it["locks"], it["tier"] = pc["approved"], pc["locks"], pc["tier"]
+            k = RV.candado(it.pop("_r"))      # invalidado, en espera o sin revisar: no es una recomendación activa
+            if k: it["approved"] = False; it["locks"] = [k] + list(it["locks"] or [])
     except Exception:
         pass
+    for it in items: it.pop("_r", None)
     def _key(it):
         ev = it.get("ev")
         return (
