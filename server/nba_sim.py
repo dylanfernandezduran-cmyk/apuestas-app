@@ -58,20 +58,20 @@ def entra(H, pid, team, ts, n=12):
     return (sum(e == "jugo" for e in v) + 1.6) / (len(v) + 2) if v else .7
 
 
-def reparte(M, act, sd, total):
-    """M: minutos si juega (k); act: quién entra en cada simulación (k×n). Cada simulación suma «total» entre los que entran; cede más quien tiene minutos menos firmes; tope 42."""
-    m = M[:, None] * act; w = (sd * np.sqrt(np.maximum(M, 1)))[:, None] * act
-    for _ in range(3):
-        f = total - m.sum(0); ww = np.where((f > 0) & (m >= 42), 0, w); m = np.clip(m + f * ww / np.maximum(ww.sum(0), 1e-6), 0, 42) * act
-        m = np.where(act, np.maximum(m, 1.0), 0)
-    return m
+def reparte(M, act, total=240.0):
+    """M: minutos si juega (k); act: quién entra en cada simulación (k×n). → minutos por simulación.
+    Medido (lab/nba_minutos240.py): cuando falta alguien, la rotación casi no crece y los minutos se van a la banca. Obligar a la rotación a sumar 240 la
+    infla hasta 2.7 minutos por jugador. Por eso sólo se reparte la MITAD de lo que falta, con mucho más peso a quien juega poco; el resto lo toman
+    jugadores sin historial, que no se proyectan."""
+    m = M[:, None] * act; w = np.exp(-M / 7)[:, None] * act
+    return np.where(act, np.clip(m + .5 * (total - m.sum(0)) * w / np.maximum(w.sum(0), 1e-6), 1.0, 42.0), 0.0)
 
 
 def jugadores(P, lado, jug, rng, esperado):
     """P: partido(); jug: [{id, min, sd, entra, p_juega, stats: {s: (mu, r)}}]; esperado: puntos esperados del equipo. → {id: {stat: arreglo}} (−1 = no jugó)"""
     J = params()["jugadores"]; n = len(P["h"]); pts = P[lado]; F = np.clip(pts / max(esperado, 1), .55, 1.6); d = np.abs(P["h"] - P["a"]); out = {}
     ot = P["ot"] > 0; g = np.where(ot, "prorroga", np.where(d <= 8, "cerrado", np.where(d <= 17, "medio", np.where(d <= 27, "paliza", "palizon"))))
-    base = np.array([max(j["min"], 1) for j in jug], float); act = np.array([rng.random(n) < j.get("p_juega", 1.0) * j.get("entra", 1.0) for j in jug]); MS = reparte(base, act, np.array([max(j.get("sd") or 0, 2.0) for j in jug], float), 240.0 - J.get("resto", 0.0)); M = base
+    base = np.array([max(j["min"], 1) for j in jug], float); act = np.array([rng.random(n) < j.get("p_juega", 1.0) * j.get("entra", 1.0) for j in jug]); MS = reparte(base, act); M = base
     for i, j in enumerate(jug):
         t = J["minutos"]["alto" if M[i] >= 28 else "medio" if M[i] >= 18 else "bajo"]; f = np.array([t[k] for k in ("cerrado", "medio", "paliza", "palizon", "prorroga")]); fm = f[np.select([g == "cerrado", g == "medio", g == "paliza", g == "palizon"], [0, 1, 2, 3], 4)]
         fm = fm / fm.mean(); vm = max((j.get("sd") or 4.0) * .55 / max(M[i], 6), .05); mu_ln = rng.normal(-vm * vm / 2, vm, n); min_s = np.clip(MS[i] * fm * np.exp(mu_ln), 0, 53); esc = min_s / base[i]; r = {"min": min_s}; ac = act[i]
@@ -97,6 +97,11 @@ def pmas(v, linea):
 
 
 def justa(p, push=0.0): return round((1 - push) / p, 3) if p > 0 else None
+
+
+def resumen_simple(v):
+    """Igual que resumen(), para margen y puntos del partido (el margen sí puede ser negativo)."""
+    q = np.percentile(v, [10, 25, 50, 75, 90]); return dict(media=float(v.mean()), sd=float(v.std()), p10=float(q[0]), p25=float(q[1]), mediana=float(q[2]), p75=float(q[3]), p90=float(q[4]))
 
 
 def resumen(v):

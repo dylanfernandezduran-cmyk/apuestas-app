@@ -78,11 +78,19 @@ def predecir(x, mercado=None):
     s0 = L["M06"]["sd"]; p = c(sg(lineal(G["logistica"], x))); r["M05"] = dict(p=p, mu=s0 * ppf(p)); p = c(_nb(G["nb"], x)); r["M12"] = dict(p=p, mu=s0 * ppf(p)); mu = _red(G["red"], x); r["M13"] = dict(p=c(fi(mu / G["red"]["sd"])), mu=mu)
     for k, m in G["arboles"].items(): mu = bosque(m, x); r[k] = dict(p=c(fi(mu / s0)), mu=mu)
     Z = [lg(r[k]["p"]) for k in G["mezcla"]["ids"]]; p = c(sg(sum(w * z for w, z in zip(G["mezcla"]["pesos"], Z)))); r["M23"] = dict(p=p, mu=s0 * ppf(p)); p = c(sg(G["apilado"]["b0"] + sum(w * z for w, z in zip(G["apilado"]["b"], Z)))); r["M24"] = dict(p=p, mu=s0 * ppf(p))
+    for k, (a, b) in G["platt"].items():                                  # calibración final; la mezcla y el apilado usan las probabilidades sin calibrar
+        if k in r: r[k]["p"] = c(sg(a + b * lg(r[k]["p"])))
     q = mercado or {}
     if q.get("pin"): r["M01"] = dict(p=q["pin"], mu=None)
     if q.get("consenso"): r["M02"] = dict(p=q["consenso"], mu=None)
     if q.get("pin") and q.get("apertura"): b = G["movimiento"]; r["M22"] = dict(p=c(sg(b[0] + b[1] * lg(q["pin"]) + b[2] * (lg(q["pin"]) - lg(q["apertura"])))), mu=None)
     return dict(sorted(r.items()))
+
+
+def monte_carlo(mu, tot, semilla, n=20000):
+    """M21: proporción de simulaciones de nba_sim que gana el local, centradas en el margen de Ridge y el total propio."""
+    from . import nba_sim as S
+    P = S.partido(mu, tot, n, np.random.default_rng(semilla)); return dict(p=min(max(float((P["h"] > P["a"]).mean()), .01), .99), mu=mu)
 
 
 def total(x):

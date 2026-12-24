@@ -62,13 +62,17 @@ def main(xf, ef, cf, sal, oofs):
     VT = list(VARS_T); et = Escala(x[VT].to_numpy(float)); yt = x.y_tot.to_numpy(float) - x.pts_bay.to_numpy(); m = Ridge(alpha=150).fit(et(x[VT].to_numpy(float)), yt, sample_weight=w); G["total"] = fila(VT, et, m.intercept_, m.coef_, sd=round(float(np.sqrt(np.average((yt - m.predict(et(x[VT].to_numpy(float)))) ** 2, weights=w))), 4))
     o = pd.concat([pd.read_parquet(f) for f in oofs]); P = o[o.version == "real"].pivot_table(index="eid", columns="modelo", values="p")[BASES].dropna(); yy = x.set_index("eid").y_mar.reindex(P.index).to_numpy() > 0; ZZ = lg(P.to_numpy()); k = len(BASES)
     f = lambda v: ll(sg(ZZ @ v), yy).mean() + .02 * ((v - 1 / k) ** 2).sum(); v = minimize(f, np.full(k, 1 / k), bounds=[(0, 1)] * k, constraints=dict(type="eq", fun=lambda v: v.sum() - 1), method="SLSQP").x; L = LogisticRegression(C=.003, max_iter=500).fit(ZZ, yy); ids = [b[:3] for b in BASES]
+    # calibración de Platt con predicciones fuera de muestra: sólo donde mejoró de forma demostrada o donde el modelo sale del margen (exp. 33, paso 12). M05 y M24 ya salen calibrados
+    G["platt"] = {}; Q = o[o.version == "real"].pivot_table(index="eid", columns="modelo", values="p"); Q["M23"] = pd.Series(sg(ZZ @ v), index=P.index); gy = x.set_index("eid").y_mar
+    for c in [c for c in Q.columns if c[:3] not in ("M05", "M12") and c.startswith("M")]:
+        q = Q[c].dropna(); f2 = LogisticRegression(C=1e3).fit(lg(np.clip(q.to_numpy(), .01, .99))[:, None], gy.reindex(q.index).to_numpy() > 0); G["platt"][c[:3]] = [round(float(f2.intercept_[0]), 5), round(float(f2.coef_[0][0]), 5)]
     G["mezcla"] = dict(ids=ids, pesos=R(v, 5)); G["apilado"] = dict(ids=ids, b0=round(float(L.intercept_[0]), 6), b=R(L.coef_[0])); G["movimiento"] = json.load(open(cf, encoding="utf-8"))["movimiento"]["coef"]; G["estado"] = json.load(open(ef))
     with gzip.GzipFile(sal, "wb", mtime=0) as z: z.write(json.dumps(G, separators=(",", ":")).encode())
     N._M = json.loads(json.dumps(G)); q = x.iloc[np.linspace(0, len(x) - 1, 60).astype(int)]; mx = {}                                          # ¿la app da lo mismo que las bibliotecas?
     for i in np.linspace(0, len(x) - 1, 60).astype(int):
         r = N.predecir(x.iloc[i].to_dict())
         for k, vv in nat.items(): mx[k] = max(mx.get(k, 0), abs((r[k[:3]]["p"] if k.endswith("p") else r[k]["mu"]) - (np.clip(vv[i], .01, .99) if k.endswith("p") else vv[i])))
-    print("diferencia máxima contra la biblioteca:", {k: round(float(v), 5) for k, v in mx.items()}); print("mezcla", dict(zip(ids, G["mezcla"]["pesos"]))); print("tamaño", round(os.path.getsize(sal) / 1e3), "KB")
+    print("diferencia máxima contra la biblioteca:", {k: round(float(v), 5) for k, v in mx.items()}); print("platt", G["platt"]); print("mezcla", dict(zip(ids, G["mezcla"]["pesos"]))); print("tamaño", round(os.path.getsize(sal) / 1e3), "KB")
     ej = [dict(eid=str(x.iloc[i].eid), x={c: round(float(x.iloc[i][c]), 6) for c in x.columns if c not in ("eid", "h", "a", "y_pr") and not c.endswith("_pub") and not c.startswith("y_")}, mu={k: round(float(v[i]), 4) for k, v in nat.items()}) for i in np.linspace(5, len(x) - 5, 6).astype(int)]
     json.dump(ej, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests", "datos_nba_modelos.json"), "w"), indent=0)
 

@@ -19,7 +19,9 @@ from . import history
 URL = "https://ak-static.cms.nba.com/referee/injury/Injury-Report_{}_{}.pdf"
 ET = ZoneInfo("America/New_York")
 ESTADOS = {"Out": "out", "Doubtful": "doubtful", "Questionable": "questionable", "Probable": "probable", "Available": "available"}
-# Probabilidad de NO jugar según el último estado publicado: frecuencia real 2025-26 (lab/nba_reportes.py); no es una opinión.
+NOMBRE = dict(out="Out", doubtful="Doubtful", questionable="Questionable", probable="Probable", available="Available", retirado="Available")
+# Probabilidad de NO jugar según el último estado publicado 45+ min antes: frecuencia real de 2025-26 (lab/nba_reportes.py, 1,684 partidos); no es una opinión.
+P_NO = dict(out=1.0, doubtful=1.0, questionable=.431, probable=.056, available=.144, retirado=0.0)
 EQ = {"Atlanta Hawks": "1", "Boston Celtics": "2", "New Orleans Pelicans": "3", "Chicago Bulls": "4", "Cleveland Cavaliers": "5", "Dallas Mavericks": "6", "Denver Nuggets": "7", "Detroit Pistons": "8",
       "Golden State Warriors": "9", "Houston Rockets": "10", "Indiana Pacers": "11", "LA Clippers": "12", "Los Angeles Clippers": "12", "Los Angeles Lakers": "13", "Miami Heat": "14", "Milwaukee Bucks": "15",
       "Minnesota Timberwolves": "16", "Brooklyn Nets": "17", "New York Knicks": "18", "Orlando Magic": "19", "Philadelphia 76ers": "20", "Phoenix Suns": "21", "Portland Trail Blazers": "22",
@@ -94,6 +96,11 @@ def leer(pdf):
             if e in ESTADOS and "," in n:
                 ap_, no = n.split(",", 1); filas.append(dict(fecha=fecha, hora=hora_j, partido=partido, equipo=EQ.get(equipo), nombre=f"{no.strip()} {ap_.strip()}", estado=ESTADOS[e], razon=por[:120], motivo=motivo(por)))
     return dict(hora=hora.astimezone(timezone.utc).isoformat(timespec="seconds"), ts=int(hora.timestamp()), filas=filas, sin_entregar=[(f, p, EQ.get(e)) for f, p, e in sin])
+
+
+def fecha_et(d):
+    """Día del partido en hora del Este, que es como lo escribe la liga."""
+    return d.astimezone(ET).strftime("%Y-%m-%d")
 
 
 def horas(ahora):
