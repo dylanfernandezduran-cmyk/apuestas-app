@@ -49,6 +49,11 @@ async def main_():
         print("nflverse:", nflverse.load())
     except Exception as e:
         print("nflverse falló:", e)
+    try:   # boxscores de NBA (ESPN) para el impacto de alineación; incremental, con tope de tiempo
+        from server import alineacion
+        print("alineación NBA (boxscores):", alineacion.ingest())
+    except Exception as e:
+        print("alineación NBA falló:", type(e).__name__)
     cache_file = os.environ.get("APUESTAS_HTTP_CACHE") or os.path.join(os.path.dirname(os.environ.get("APUESTAS_DB") or ""), "http-cache.json")
     if cache_file and os.path.isfile(cache_file):
         n = HTTPCACHE.load_store(cache_file)
@@ -115,6 +120,7 @@ async def main_():
                         and (data.parse_dt(g.get("date")) or now) <= now + timedelta(hours=30)],
                        key=lambda x: data.parse_dt(x[1].get("date")) or now)
         plists = await asyncio.gather(*[get(f"/api/props/{l}/{g['id']}") for l, g in pjobs])
+        await asyncio.gather(*[get(f"/api/alineacion/nba/{g['id']}") for l, g in jobs if l == "nba" and g["state"] == "pre"])
         # 4b) detalle de cada prop (pantalla #/prop/...): antes sólo existía con el servidor local. Primero los props con
         #     valor, luego los juegos que empiezan antes; tope PROP_DET_MAX para no alargar el ciclo (cachés de ESPN ayudan).
         want, seen = [], set()

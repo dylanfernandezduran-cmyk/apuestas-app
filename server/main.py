@@ -398,7 +398,12 @@ async def stake_calc(body: dict):
 async def autopsia():
     """Autopsia de picks calificados: suerte vs error (CLV), señales que aciertan y segmentos que pierden."""
     from . import autopsia as AU
-    return AU.board()
+    b = AU.board()
+    try:      # registro de errores de props de jugador (NBA): mismos hechos en ganados y perdidos, sin culpar a cada derrota
+        from . import alineacion as ALI, errores_props as EP
+        EP.actualizar(ALI.historia()); b["props"] = EP.tablero()
+    except Exception as ex: b["props_error"] = type(ex).__name__
+    return b
 
 @app.get("/api/movimientos")
 async def movimientos(hours: int = 48):
@@ -410,7 +415,17 @@ async def movimientos(hours: int = 48):
 async def props_valor():
     """Props de jugador con valor (DraftKings vs Pinnacle sin vig, confirmados por el modelo por jugador) + su récord."""
     from . import propvalor as PV
-    return await PV.board()
+    from . import impacto as IMP
+    return await IMP.enriquecer(await PV.board())      # control de calidad y reevaluación: agrega `calidad`, no cambia el pick
+
+@app.get("/api/alineacion/{league}/{eid}")
+async def alineacion(league: str, eid: str):
+    """Impacto de alineación (NBA, experimental): quién falta, y proyección con y sin ese cambio para cada jugador de la rotación."""
+    from . import impacto as IMP
+    if league != "nba" or not eid.isdigit(): raise HTTPException(404, "Sólo hay modelo de alineación para la NBA")
+    x = await IMP.contexto(); g = next((g for g in x["juegos"] if str(g["id"]) == eid), None)
+    if not g: raise HTTPException(404, "Partido no disponible (ya empezó o es dentro de más de 48 h)")
+    return IMP.juego(x["H"], g, x["planteles"])
 
 @app.get("/api/retos")
 async def retos():

@@ -22,7 +22,7 @@ STATS = ["pts", "reb", "ast", "fg3", "pra", "stl", "blk", "tov", "fga", "fg3a"]
 OO = {"fg3": "fg3a"}                                   # con y sin en cancha: los triples usan los intentos
 CONTEO = {"fg3", "ast", "stl", "blk", "reb", "fga"}    # claves de conteo de playermodel.py (fga: 'shots' no aplica; normal si ≥ 12)
 AFIT, VAL, TEST = [2023, 2024, 2025], [2026], [2027]
-MODELOS = ["BASE", "AUSENCIAS", "MINUTOS", "ROL", "CONTEXTO", "SIN_ALINEACION", "COMBINADO", "COMBINADO-C"]
+MODELOS = ["BASE", "AUSENCIAS", "MINUTOS", "ROL", "CONTEXTO", "SIN_ALINEACION", "COMBINADO", "COMBINADO-C", "LI", "LI-C"]          # LI = COMBINADO sin «con y sin en cancha» (versión de producción, elegida en validación)
 
 
 def cargar(ys):
@@ -47,11 +47,12 @@ F_MIN = {"BASE": None,
 F_MIN["SIN_ALINEACION"] = F_MIN["MINUTOS"]
 F_MIN["COMBINADO"] = F_MIN["MINUTOS"] + F_MIN["AUSENCIAS"][1:]
 F_MIN["COMBINADO-C"] = F_MIN["COMBINADO"] + ["cambio_tit_hoy", "tit_hoy_b"]
+F_MIN["LI"], F_MIN["LI-C"] = F_MIN["COMBINADO"], F_MIN["COMBINADO-C"]
 
 
 def f_tasa(X, s, modelo, kap):
     """Variables del multiplicador de la tasa por minuto (en logaritmo)."""
-    f = {}
+    f = {}; onoff = not modelo.startswith("LI"); modelo = modelo.replace("LI", "COMBINADO")
     z = np.log((X["r_" + s] + .02) / (X["rp_" + s] + .02)).clip(-1.5, 1.5)
     zu = np.log((X["r_usg"] + .02) / (X["rp_usg"] + .02)).clip(-1.5, 1.5)
     lin = modelo in ("AUSENCIAS", "COMBINADO", "COMBINADO-C")
@@ -59,7 +60,7 @@ def f_tasa(X, s, modelo, kap):
         for a, b, c in (("v_usg", 30, 10), ("v_ast", 10, 3), ("v_reb", 15, 5), ("v_min", 80, 25)):
             f[a] = X[a].clip(-b, b) / c
         f["v_usg_x"] = f["v_usg"] * zu; f["v_ast_x"] = f["v_ast"] * z; f["v_usg_z"] = f["v_usg"] * z
-    if modelo in ("ROL", "COMBINADO", "COMBINADO-C"):
+    if onoff and modelo in ("ROL", "COMBINADO", "COMBINADO-C"):
         k = OO.get(s, s); f["oo"] = X[f"oo{kap}_{k}"].clip(-.6, .6) * 5; f["oo_usg"] = X[f"oo{kap}_usg"].clip(-.4, .4) * 5
     if modelo in ("ROL", "SIN_ALINEACION", "COMBINADO", "COMBINADO-C"):
         f["rec"] = np.log((X["r5_" + s] + .03) / (X["r_" + s] + .03)).clip(-1, 1); f["rec_usg"] = np.log((X.r5_usg + .03) / (X.r_usg + .03)).clip(-1, 1)
@@ -233,7 +234,7 @@ def _test(s):
         O["modelos"][m] = e
     dc = LL["COMBINADO"] - LL["SIN_ALINEACION"]; ic, pv = boot(dc, g); O["aporte_alineacion"] = dict(mejora_pct=float(100 * dc.mean() / abs(LL["SIN_ALINEACION"].mean())), ic_pct=[100 * v / abs(b.mean()) for v in ic], p=pv)
     dc = LL["COMBINADO-C"] - LL["COMBINADO"]; ic, pv = boot(dc, g); O["aporte_confirmada"] = dict(mejora_pct=float(100 * dc.mean() / abs(LL["COMBINADO"].mean())), ic_pct=[100 * v / abs(b.mean()) for v in ic], p=pv)
-    Pm = {k: P[k] for k in ("ACTUAL", "BASE", "AUSENCIAS", "MINUTOS", "ROL", "COMBINADO", "COMBINADO-C")}
+    Pm = {k: P[k] for k in ("ACTUAL", "BASE", "AUSENCIAS", "MINUTOS", "ROL", "COMBINADO", "COMBINADO-C", "LI", "LI-C")}
     O["dk_apertura"] = contra_mercado(s, X, y, Pm, f"{D}/dk/open.parquet"); O["pinnacle_cierre"] = contra_mercado(s, X, y, Pm, f"{D}/dk/pin.parquet")
     return s, O, C, am
 
@@ -247,14 +248,20 @@ def probar():
     for m in MODELOS[1:]:                                                 # Benjamini-Hochberg por modelo sobre las estadísticas
         ps = sorted((S[s]["modelos"][m]["p"], s) for s in STATS); k = max([i + 1 for i, (p, _) in enumerate(ps) if p <= .10 * (i + 1) / len(ps)] or [0]); ok = {s for _, s in ps[:k]}
         for s in STATS: e = S[s]["modelos"][m]; e["acepta"] = bool(s in ok and e["mejora_pct"] >= .5 and e["ic_pct"][0] > 0)
+    for k in ("dk_apertura",):
+        for m in ("ACTUAL", "BASE", "COMBINADO", "COMBINADO-C", "LI", "LI-C"):
+            ps = sorted((S[s][k]["modelos"][m]["mezcla"]["p"], s) for s in STATS if "mezcla" in S[s][k].get("modelos", {}).get(m, {})); n = max([i + 1 for i, (p, _) in enumerate(ps) if p <= .10 * (i + 1) / len(ps)] or [0])
+            for i, (_, s) in enumerate(ps): z = S[s][k]["modelos"][m]["mezcla"]; z["acepta"] = bool(i < n and z["ic"][1] < 0)
     out = dict(generado="2026-12-23", ajuste="2022-23 a 2025-26", prueba="2026-27 al 22-dic-2026", n_ajuste=len(A), n_prueba=len(X), minutos=M, stats=S)
     json.dump(out, open(os.path.join(AQUI, "resultados", "nba_alineaciones.json"), "w"), indent=1)
-    json.dump(dict(coef={s: {m: c[m] for m in ("BASE", "COMBINADO", "COMBINADO-C", "SIN_ALINEACION", "AUSENCIAS")} for s, _, c, _ in R}, minutos=am,
-                   pos={s: {k: float(v) for k, v in A[A.season == 2026].groupby("g3")["rp_" + s].first().items()} for s in STATS}), open(f"{D}/out/coef.json", "w"))
+    json.dump(dict(version="li-v1", coef={s: {m: c[m] for m in ("BASE", "LI", "LI-C")} for s, _, c, _ in R}, minutos={m: am[m] for m in ("LI", "LI-C")},
+                   # tasa por minuto típica de cada posición en 2025-26 (la que se usa para predecir 2026-27)
+                   pos={s: {k: float(v) for k, v in X.groupby("g3")["rp_" + s].first().items()} for s in STATS + ["usg"]},
+                   acepta={s: {m: bool(S[s]["modelos"][m]["acepta"]) for m in ("LI", "LI-C")} for s in STATS}), open(f"{D}/out/coef.json", "w"))
     print("minutos MAE", {k: round(v["mae"], 3) for k, v in M.items()}, "n", len(X))
     for s in STATS:
         o = S[s]; q = o["modelos"]; f = lambda m: f"{m} {q[m]['mejora_pct']:+.2f}% [{q[m]['ic_pct'][0]:+.2f},{q[m]['ic_pct'][1]:+.2f}]{'✔' if q[m].get('acepta') else ''}"
-        print("\n" + s, "|", " | ".join(f(m) for m in ("ACTUAL", "BASE-Poisson", "AUSENCIAS", "MINUTOS", "ROL", "CONTEXTO", "SIN_ALINEACION", "COMBINADO", "COMBINADO-C", "ARBOLES", "TECHO-minutos-reales")))
+        print("\n" + s, "|", " | ".join(f(m) for m in ("ACTUAL", "BASE-Poisson", "AUSENCIAS", "MINUTOS", "ROL", "CONTEXTO", "SIN_ALINEACION", "COMBINADO", "COMBINADO-C", "LI", "LI-C", "ARBOLES", "TECHO-minutos-reales")))
         print("   MAE", {m: round(q[m]["mae"], 3) for m in ("ACTUAL", "BASE", "COMBINADO", "COMBINADO-C", "ARBOLES", "TECHO-minutos-reales")}, "cob80", round(q["COMBINADO"]["cobertura80"], 3), "| afectados", f"{q['COMBINADO']['afectados']['mejora_pct']:+.2f}%", "aporte alineación", f"{o['aporte_alineacion']['mejora_pct']:+.2f}% {[round(v, 2) for v in o['aporte_alineacion']['ic_pct']]}")
         for k in ("dk_apertura", "pinnacle_cierre"):
             d = o[k]

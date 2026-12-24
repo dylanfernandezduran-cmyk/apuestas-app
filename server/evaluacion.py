@@ -60,6 +60,7 @@ def fuentes(c):
     bcol = "p_base" if "p_base" in ecols else "NULL"          # fj-bayes-v1: probabilidad del modelo actual en el mismo registro
     for r in _q(c, f"SELECT model mk, key k, line ln, eid, pid, p pm, p_ref pin, p_close close, {bcol} base, y, created_at ts, version v FROM exp_preds WHERE y IS NOT NULL"):
         name = f"{r['mk']} · {r['v']}"
+        if str(r["v"]).startswith("li-"): r["mk"], r["g"], r["u"] = r["k"], r["eid"], (r["eid"], r["pid"])      # props NBA: un partido = un dato
         if str(r["v"]).startswith("fj-"):
             r["mk"] = f"{r['k']} {r['ln']}"                       # fútbol: promedio histórico por línea (0.5 / 1.5 / 2.5)
             r["g"], r["u"] = r["eid"], (r["eid"], r["pid"])       # 3 líneas del mismo jugador y 22 jugadores del mismo partido no son datos independientes

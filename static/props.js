@@ -136,10 +136,12 @@ function pDraw(){
     <section class="ds pp-fil"><div class="pp-cap">Últimos juegos</div>${seg([[5,'5'],[10,'10'],[20,'20']],N,'n')}${mkchips}<div class="pp-cap">Lado</div>${seg([['over','Más'],['under','Menos']],side,'sd')}${modeSeg?`<div class="pp-cap">Línea del gráfico</div>${modeSeg}`:''}</section>
     <section class="ds pp-main"><h3 class="dh"><span class="ttl2">${esc(d.label)}</span><span class="dr">${L.ref?tag2('REFERENCIA','mod'):L.value==null?tag2('SIN LÍNEA'):tag2('DRAFTKINGS','mod')}</span></h3><div class="db">${lcard}${chart}
       <div class="pp-leg"><span><i style="background:${PGR}"></i>Cumplió</span><span><i style="background:${DC.pk}"></i>Falló</span>${PDET.mode==='hist'?'<span><i class="pp-lt"></i>Línea del juego</span>':'<span><i class="pp-ld2"></i>Línea</span>'}</div></div></section>
+    <div id="pimp"></div>
     ${pLectura(d)}
     ${d.sim?pSim(d.sim):''}
     <section class="ds"><h3 class="dh"><span class="ttl2">Juegos recientes</span></h3><div class="db"><div class="pp-gh"><span>Juego</span><span>Real</span><span>Línea</span><span></span></div>${rowsL||'<div class="pp-ld">Sin juegos.</div>'}${hasHist?'':'<div class="pp-note">La línea mostrada por juego es la de hoy: las líneas históricas de DraftKings no están disponibles para este prop.</div>'}</div></section>
     <div class="fine ctr">Datos de DraftKings vía ESPN y bitácora real del jugador. Estimaciones informativas, no recomendaciones de apuesta.</div>`;
+  if(typeof pImpacto==='function') pImpacto().catch(()=>{});
 }
 document.addEventListener('click',async e=>{
   const C = PDET.cur; if(!C || !location.hash.startsWith('#/prop/')) return;

@@ -103,7 +103,7 @@ def test_pide_mas_datos_con_herramientas(M):
     r = M["herramientas"]
     assert r["motor"] == "modelo" and r["roles"][-3:] == ["assistant", "tool", "tool"] and r["ids"] == ["c0", "c1"] and r["largo"] <= 2600
     a = M["preguntaAbierta"]
-    assert a["motor"] == "modelo" and a["pasos"] == ["buscar", "partido"] and a["todas"] == 32 and a["ctx"]["juego"]["eid"]
+    assert a["motor"] == "modelo" and a["pasos"] == ["buscar", "partido"] and a["todas"] == 33 and a["ctx"]["juego"]["eid"]
     m = M["argumentosMalos"]
     assert m["motor"] == "modelo" and all("no_disponible" in t for t in m["tool"])
 

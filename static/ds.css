@@ -520,3 +520,12 @@ html[data-theme="dark"] :is(.tks-in){background:linear-gradient(180deg,rgba(255,
 /* botón «i»: círculo de 26 px; el área que se toca sigue siendo de 44 */
 html[data-theme] .ib{position:relative;width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;line-height:26px;background:var(--gcard-2);box-shadow:inset 0 0 0 .5px var(--tile-bd)}
 .ib::after{content:"";position:absolute;inset:-9px}
+
+/* Impacto de alineación y revisión de props */
+.ali-g{display:flex;gap:2px;height:120px;margin-top:4px}.ali-g span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px}.ali-g em{flex:1;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--sep)}
+.ali-g i{display:block;width:100%;max-width:24px;border-radius:4px 4px 0 0;background:var(--fill-strong)}.ali-g i.on,#app.gd .pp-leg i.ali-on{background:var(--accent)}#app.gd .pp-leg i.ali-off{background:var(--fill-strong)}.ali-g small{font-size:11px;color:var(--label-2);line-height:1}
+.ali-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:.5px solid var(--sep)}.ali-r:last-of-type{border-bottom:0}.ali-r>span:first-child{min-width:0}.ali-r b{font-weight:600}.ali-r small{display:block;color:var(--label-2);font-size:12px}.ali-r>b{flex:none;font-size:13px}
+.ali-2{display:grid;grid-template-columns:auto auto;gap:2px 8px;align-items:baseline;flex:none;font-size:13px;text-align:right;white-space:nowrap}
+.ali-d{border-top:.5px solid var(--sep);margin-top:10px}.ali-d summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:600}.ali-d summary::-webkit-details-marker{display:none}.ali-d summary::after{content:"";width:8px;height:8px;margin-right:4px;border:solid var(--label-2);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s}.ali-d[open] summary::after{transform:rotate(45deg)}
+.ali-q>div,.ali-h>div{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:.5px solid var(--sep)}.ali-h>div{grid-template-columns:76px minmax(0,1fr)}.ali-q>div:last-child,.ali-h>div:last-child{border-bottom:0}.ali-q small,.ali-h small{display:block;color:var(--label-2);font-size:12px}.ali-q span b{font-weight:600}
+#app.gd #pimp .pp-cap{margin-top:16px}.ali-c{margin-top:8px}.pz-chip.pe{color:var(--orange)}#app.gd .ali-n0{margin-top:0}.ali-e{grid-column:1/-1;color:var(--label-2)}
