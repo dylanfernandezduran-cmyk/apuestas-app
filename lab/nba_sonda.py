@@ -100,6 +100,16 @@ def reporte():
     return {"ok": bool(hallados), "filas": len(hallados), "ejemplo": hallados[:2], "codigos": codigos}
 
 
+# ---------- NBA: lo mismo del CDN, con los encabezados propios de swar/nba_api ----------
+def vivo(gid):
+    from nba_api.live.nba.endpoints import boxscore, odds, playbyplay, scoreboard
+    f = {"ScoreBoard": lambda: len(scoreboard.ScoreBoard(timeout=T).get_dict()["scoreboard"]["games"]),
+         "BoxScore": lambda: len(boxscore.BoxScore(gid, timeout=T).get_dict()["game"]["homeTeam"]["players"]),
+         "PlayByPlay": lambda: len(playbyplay.PlayByPlay(gid, timeout=T).get_dict()["game"]["actions"]),
+         "Odds": lambda: len(odds.Odds(timeout=T).get_dict()["games"])}
+    return [mide("nba_api live " + k, lambda k=k: (lambda n: {"ok": n > 0, "filas": n})(f[k]())) for k in f]
+
+
 # ---------- NBA: stats.nba.com mediante swar/nba_api ----------
 def stats(gid):
     from nba_api.stats import endpoints as E
@@ -163,7 +173,7 @@ def otras():
     def sdv():
         r, e = j("https://api.github.com/repos/sportsdataverse/sportsdataverse-data/releases/tags/espn_nba_player_boxscores")
         if e: return e
-        a = sorted(r.json()["assets"], key=lambda x: x["updated_at"])[-1]
+        a = next(x for x in r.json()["assets"] if x["name"] == f"player_box_{ET.year + (ET.month >= 9)}.parquet")
         return {"ok": True, "archivo": a["name"], "fecha": a["updated_at"], "mb": round(a["size"] / 1e6, 1)}
 
     def nbaai():
@@ -177,7 +187,8 @@ def otras():
 
 def main():
     a, gid = cdn()
-    r = a + otras() + (stats(gid) if gid and os.environ.get("SONDA_STATS", "1") == "1" else [])
+    gid = gid or "0022600355"                                  # si el CDN no contesta, un partido conocido de esta temporada
+    r = a + otras() + vivo(gid) + (stats(gid) if os.environ.get("SONDA_STATS", "1") == "1" else [])
     s = {"generado": AHORA.isoformat(timespec="seconds"), "temporada": TEMP, "desde": "GitHub Actions" if os.environ.get("GITHUB_ACTIONS") else "local", "resultados": r}
     if len(sys.argv) > 1: json.dump(s, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for i in range(0, len(r), 5):
