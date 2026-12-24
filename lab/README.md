@@ -538,4 +538,6 @@ Pregunta: ¿saber quién falta mejora la proyección de un jugador? Criterios fi
 
 **29c · NFL con lo que se sabe antes del partido** (`nfl_ausencias.py`): acarreos +1.56 % (IC 0.87 a 2.25) ✅; yardas por tierra +0.47 %, no llega al 0.5 % ❌. Sólo acarreos quedó en la app, como `nfl-ausencias-v1`, registrándose contra Pinnacle.
 
+En la app, quién falta sale del plantel de ESPN (reserva de lesionados, equipo de práctica) y del reporte de lesiones. El reporte solo no basta: ESPN lo corta en 25 movimientos por equipo. «Active» no cuenta como que juega, porque también lo lleva quien el entrenador deja fuera.
+
 Datos: SportsDataverse (origen ESPN y NHL) y nflverse, ambos CC-BY-4.0.

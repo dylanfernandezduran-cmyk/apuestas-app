@@ -56,3 +56,11 @@ def test_registro_antes_del_partido_sin_tocar_pm_preds(tmp_path, monkeypatch):
     assert N.anotar(it, 5_000) == 1 and N.anotar(dict(it, rows=[dict(fila, p_pin=.55)]), 6_000) == 0          # una sola vez; después sólo se mueve el cierre
     p0, base, ref, cierre, ver = c.execute("SELECT p, p_base, p_ref, p_close, version FROM exp_preds").fetchone(); assert (ref, cierre, ver) == (.5, .55, N.VERSION) and 0 < p0 < 1 and 0 < base < 1 and "aus" in it["rows"][0] and "aus" not in it["rows"][1]
     assert N.anotar(dict(it, start_ts=5_000), 5_000) == 0 and not c.execute("SELECT 1 FROM sqlite_master WHERE name='pm_preds'").fetchone()
+
+
+def test_estados_usa_el_plantel_cuando_el_reporte_se_queda_corto():
+    """Caso real del 23-dic-2026: ESPN corta el reporte en 25 movimientos y Stephen Carlson (reserva de lesionados) no aparecía. «Active» no prueba que juegue."""
+    at = lambda *n: [dict(displayName=x) for x in n]; inj = lambda n, s, d: dict(athlete=dict(displayName=n, id=n), status=s, date=d)
+    pl = dict(athletes=[dict(position="offense", items=at("Colston Loveland", "Kyle Monangai", "Roschon Johnson", "Dudoso Uno", "Baja Uno")), dict(position="injuredReserveOrOut", items=at("Stephen Carlson")), dict(position="practiceSquad", items=at("Dameon Pierce"))])
+    rep = [inj("Colston Loveland", "Active", "2026-12-23T19:35Z"), inj("Kyle Monangai", "Active", "2026-12-01T00:00Z"), inj("Dudoso Uno", "Questionable", "2026-12-23T00:00Z"), inj("Baja Uno", "Doubtful", "2026-12-23T00:00Z")]
+    R, nom = N.estados(pl, rep); assert R == {"dudoso uno": False, "baja uno": True, "stephen carlson": True, "dameon pierce": True} and "roschon johnson" in nom

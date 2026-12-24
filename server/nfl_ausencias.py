@@ -55,7 +55,37 @@ def proyectar(x, previos, linea=None):
     return o
 
 
-def de_jugador(c, nombre, equipo, linea):
+def estados(plantel, reporte):
+    """-> {nombre: True fuera | False juega} de un equipo. El reporte de ESPN sólo trae los 25 movimientos más recientes, así que una baja larga se pierde: por eso
+    manda el plantel (reserva de lesionados, suspendidos, equipo de práctica). «Active» NO cuenta como que juega: ESPN lo pone también a quien
+    el entrenador deja fuera (MarShawn Lloyd, 20-dic-2026). Esos casos quedan en la regla probada: fuera si no tocó el balón en los dos últimos partidos."""
+    from .experimentos import _norm
+    from .injuries import _entry
+    R, nombres = {}, set()
+    for i in reporte or []:
+        e = _entry(i)
+        if e["bucket"]: R[_norm(e["name"] or "")] = e["bucket"] in ("out", "doubt")
+    for g in (plantel or {}).get("athletes") or []:
+        fuera = g.get("position") in ("injuredReserveOrOut", "suspended", "practiceSquad")
+        for a in g.get("items") or []:
+            k = _norm(a.get("displayName") or ""); nombres.add(k)
+            if fuera: R[k] = True
+    return R, nombres
+
+
+async def estados_de(ids):
+    """Plantel y reporte de los dos equipos. Si ESPN no responde: None (se usa sólo inj_cur y la regla de respaldo)."""
+    from .cache import get_json
+    from .config import ESPN, LEAGUES
+    b = f"{ESPN}/{LEAGUES['nfl']['path']}"; rep, *pl = await asyncio.gather(get_json(f"{b}/injuries", ttl=600), *[get_json(f"{b}/teams/{t}/roster", ttl=3600) for t in ids])
+    por = {str(t.get("id")): t.get("injuries") for t in (rep or {}).get("injuries") or []}; o = {}
+    for t, p in zip(ids, pl):
+        ab = ((p or {}).get("team") or {}).get("abbreviation")
+        if ab and p.get("athletes"): o[ab] = estados(p, por.get(str(t)))
+    return o
+
+
+def de_jugador(c, nombre, equipo, linea, est=None):
     """Proyección de acarreos de hoy. equipo: abreviatura de ESPN. None si no es corredor, no hay historial suficiente o cambió de equipo."""
     from .experimentos import _norm
     t = ESPN.get(equipo, equipo); s = c.execute("SELECT MAX(season) FROM nfl_jp").fetchone()[0]; k = _norm(nombre)
@@ -65,7 +95,14 @@ def de_jugador(c, nombre, equipo, linea):
     pid = ids.pop(); ult = c.execute("SELECT team FROM nfl_jp WHERE player_id=? AND season=? ORDER BY week DESC LIMIT 1", (pid, s)).fetchone()
     if ult[0] != t: return None
     les = {_norm(n): b for n, b in c.execute("SELECT name, bucket FROM inj_cur WHERE league='nfl'")}
-    V = variables(filas, pid, lambda p, n: {"out": True, "doubt": True, "dtd": False}.get(les.get(_norm(n))))
+    e, plantel = (est or {}).get(equipo) or ({}, None)
+
+    def conoc(p, n):
+        k = _norm(n)
+        if k in e: return e[k]
+        if plantel and k not in plantel: return True          # ya no está en el equipo
+        return {"out": True, "doubt": True, "dtd": False}.get(les.get(k))
+    V = variables(filas, pid, conoc)
     if not V: return None
     prev = [r[0] for r in c.execute("SELECT COALESCE(carries,0) FROM nfl_jp WHERE player_id=? AND season=? AND COALESCE(carries,0)+COALESCE(targets,0)+COALESCE(completions,0)>0 ORDER BY week", (pid, s))]
     q = proyectar(V["x"], prev, linea); h, u = prev[-coef()["K"]:], prev[-3:]; m, m3 = sum(h) / max(len(h), 1), sum(u) / max(len(u), 1)
@@ -73,7 +110,7 @@ def de_jugador(c, nombre, equipo, linea):
     return dict(q, linea=linea, n=V["n"], faltan=V["faltan"][:6], prom=round(m, 1), ult3=round(m3, 1), rol_cambio=abs(m3 - m) >= max(3, .3 * m), version=VERSION) if q else None
 
 
-def anotar(item, now):
+def anotar(item, now, est=None):
     """Desde propmed: agrega r['aus'] a los acarreos y registra la predicción antes del partido (24 h). No toca pm_preds."""
     from . import experimentos as EX
     n = 0
@@ -82,7 +119,7 @@ def anotar(item, now):
         if c is None or not c.execute("SELECT 1 FROM sqlite_master WHERE name='nfl_jp'").fetchone() or not c.execute("SELECT 1 FROM sqlite_master WHERE name='inj_cur'").fetchone(): return 0
         for r in item["rows"]:
             if r.get("key") != CLAVE or r.get("line") is None: continue
-            a = de_jugador(c, r["player"], r.get("team"), float(r["line"]))
+            a = de_jugador(c, r["player"], r.get("team"), float(r["line"]), est)
             if not a: continue
             r["aus"] = a
             if not now < item["start_ts"] <= now + 86400: continue
@@ -101,5 +138,5 @@ async def juego(eid):
     it = next((i for i in PMED._C["board"] if i["eid"] == str(eid)), None)
     if not it: return None
     S = coef()["stats"]["carries"]
-    return dict(liga="nfl", eid=str(eid), version=VERSION, experimental=True, stat=CLAVE, prueba=S["prueba"], fuentes=["nflverse (CC-BY-4.0)", "ESPN: lesiones", "Pinnacle: línea"],
+    return dict(liga="nfl", eid=str(eid), version=VERSION, experimental=True, stat=CLAVE, prueba=S["prueba"], fuentes=["nflverse (CC-BY-4.0)", "ESPN: plantel y lesiones", "Pinnacle: línea"],
                 jugadores=[dict(id=str(r["aid"]), nombre=r["player"], equipo=r["team"], p_pin=r.get("p_pin"), **r["aus"]) for r in it["rows"] if r.get("aus")])

@@ -140,7 +140,9 @@ async def scan(now=None):
             board.append(item)
             try:   # acarreos con ausencias (exp. 29c): experimental, no toca pm_preds
                 from . import nfl_ausencias as NA
-                NA.anotar(item, now)
+                try: est = await NA.estados_de([g["home"]["id"], g["away"]["id"]]) if any(r["key"] == NA.CLAVE for r in rows) else None
+                except Exception: est = None
+                NA.anotar(item, now, est)
             except Exception: pass
             if item["start_ts"] - now <= WINDOW_H * 3600:
                 _record(item, now)
