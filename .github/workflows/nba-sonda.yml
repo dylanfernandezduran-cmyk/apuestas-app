@@ -1,0 +1,25 @@
+# Sonda de fuentes NBA: qué contesta de verdad desde GitHub Actions. Sin llaves, sin secretos y sólo lectura.
+name: NRNM Sonda NBA
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "20 14 * * 1"        # lunes 8:20 CDMX
+  push:
+    paths: ["lab/nba_sonda.py", ".github/workflows/nba-sonda.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: nba-sonda
+  cancel-in-progress: true
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install -q "nba_api==1.12.0"
+      - run: python lab/nba_sonda.py sonda.json
+      - uses: actions/upload-artifact@v7
+        with: { name: sonda-nba, path: sonda.json, retention-days: 30 }
