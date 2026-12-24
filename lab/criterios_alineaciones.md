@@ -40,3 +40,18 @@ Fijados el 23-dic-2026, **antes** de entrenar o probar cualquier modelo condicio
 - **Puede generar picks:** las dos anteriores, ROI con IC por encima de 0 y CLV medio > 0.
 - Lo que sólo cumpla la primera queda como **experimental**: se muestra como contexto y se registra antes de cada partido. No genera ni bloquea picks por su probabilidad.
 - Se reportan también los que fallen.
+
+## Anexo 1 (23-dic-2026, después de la prueba): bajas publicadas a tiempo
+Corrección: sí existe un archivo gratuito del reporte oficial de lesiones de la NBA con hora (SportsDataverse, `nba_stats_injury_report`). Se agregó una comprobación sin reajustar nada: usar sólo lo publicado ≥ 60 minutos antes del inicio. **Regla:** una estadística se da por validada sólo si cumple el criterio (≥ 0.5 % con IC > 0) también con esa información. Esto sólo puede quitar estadísticas, no agregar.
+
+La prueba principal dejó fuera las apariciones de menos de 6 minutos en el partido predicho. No estaba escrito arriba; se reportan las dos poblaciones.
+
+## Anexo 2: otros deportes (fijado antes de correr `lab/ausencias_otros_deportes.py`)
+Pregunta: ¿saber qué compañeros faltan mejora la predicción de un jugador contra el mismo modelo sin ese dato?
+- **NFL** (nflverse, CC-BY-4.0): targets, recepciones, yardas de recepción, acarreos y yardas por tierra. Ajuste 2019-2023, elección 2024, prueba 2025 y 2026 a la fecha.
+- **NHL** (boxscores de la NHL vía SportsDataverse): tiros a puerta, puntos, asistencias y goles de patinadores. Ajuste 2021-22 a 2023-24, elección 2024-25, prueba 2025-26 y 2026-27 a la fecha.
+- **Fútbol** (ESPN, tabla propia `fut_jp`, 5 ligas): remates y remates a puerta de titulares confirmados. Ajuste primeros dos tercios de 2025-26, elección último tercio, prueba 2026-27 a la fecha.
+- **MLB** (Statcast vía SportsDataverse): la temporada está en receso. Sólo se mide el mecanismo: lugar en el orden al bat → turnos al bat. Ajuste primer 60 % de 2026, prueba el resto.
+- SIN: conteo esperado con sus últimos partidos, encogido a su posición y recalibrado. CON: SIN × efecto del hueco **nuevo** de compañeros (misma posición, otras posiciones, cambio de mariscal en NFL). Regresión de Poisson con regularización; binomial negativa para la verosimilitud.
+- Criterio igual que en NBA: ≥ 0.5 % de log-verosimilitud con IC 95 % por partido > 0, y Benjamini-Hochberg (q = 0.10) dentro de cada deporte. Se reporta el cuarto con más cambio.
+- Cumplir sólo autoriza a desarrollar un motor de ese deporte como experimental. No publica nada ni genera picks: faltan líneas históricas de props para compararlo con el mercado.

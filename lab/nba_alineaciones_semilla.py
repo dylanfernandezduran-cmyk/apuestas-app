@@ -21,5 +21,8 @@ r=lambda v,k=2: round(v,k)
 co['prueba']={s:dict(n=o['n'],mejora=r(o['modelos']['LI']['mejora_pct']),ic=[r(x) for x in o['modelos']['LI']['ic_pct']],conf=r(o['modelos']['LI-C']['mejora_pct']),mae_actual=r(o['modelos']['ACTUAL']['mae']),mae=r(o['modelos']['LI']['mae']),
    **({'lineas':o['dk_apertura']['n'],'ll_casa':r(o['dk_apertura']['mercado']['ll'],4),'ll_li':r(o['dk_apertura']['modelos']['LI']['ll'],4),'suma_info':bool(o['dk_apertura']['modelos']['LI']['mezcla']['acepta'])} if 'modelos' in o['dk_apertura'] else {}))
    for s,o in json.load(open(os.path.join(AQUI,'resultados','nba_alineaciones.json')))['stats'].items()}
+K=json.load(open(os.path.join(AQUI,'resultados','nba_alineaciones_conocido.json')))['jugo_6_o_mas']['stats']          # sólo bajas publicadas ≥ 60 min antes (anexo 1 de los criterios)
+for s,v in K.items():
+    m,lo,hi=v['conocido']; co['prueba'][s].update(mejora=m,ic=[lo,hi],mejora_real=v['real'][0]); co['acepta'][s]={q:bool(b and m>=.5 and lo>0) for q,b in co['acepta'][s].items()}
 R=lambda o: {k:R(v) for k,v in o.items()} if isinstance(o,dict) else [R(v) for v in o] if isinstance(o,list) else (float(f'{o:.7g}') if isinstance(o,float) else o)
 json.dump(R(co),open(os.path.join(SAL,'alineacion_v1.json'),'w'),indent=None,separators=(',',':')); print(os.path.getsize(os.path.join(SAL,'nba_box_semilla.csv.gz')),os.path.getsize(os.path.join(SAL,'alineacion_v1.json'))); print(list(co),co['pos']['ast'],co['acepta']['blk'])
