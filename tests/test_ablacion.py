@@ -21,3 +21,11 @@ def test_exp26_27_filas(monkeypatch):
     rows = LAB.summary()["filas"]
     assert any(r["market"].startswith("Jugador + equipo") for r in rows)
     assert any(r["market"].startswith("Remates por jugador") for r in rows)
+
+
+def test_exp30_kaunitz(monkeypatch):
+    from server import montecarlo as MC
+    monkeypatch.setattr(MC, "evaluate", lambda: {})
+    d = json.load(open(os.path.join(os.path.dirname(__file__), "..", "lab", "resultados", "kaunitz.json"), encoding="utf-8"))
+    assert d["experimento"] == 30 and d["partidos"] > 10000
+    assert any(r["market"].startswith("Kaunitz 2017") for r in LAB.summary()["filas"])

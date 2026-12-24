@@ -193,6 +193,12 @@ def summary():
             v = (fin.get(k) or {}).get("conocido") or v; ok = v["mejora_pct"] >= .5 and v["ic_pct"][0] > 0
             rows.append(dict(sport=sp, market=f"Ausencias · {nm.get(k, k)}", model="hueco nuevo", n=v["n"], mejora=v["mejora_pct"], ic=[x / 100 for x in v["ic_pct"]], ok_m0=ok, ok_mkt=False, con_precio=False,
                              nota="exp. 29: con lo que se sabe antes del partido" if k in fin else "exp. 29: con las ausencias reales"))
+    KZ = _j("kaunitz.json")
+    if KZ:
+        for k, v in KZ["resultados"].items():
+            if not v.get("n") or "α=0.08" in k: continue
+            rows.append(dict(sport="mercado", market=f"Kaunitz 2017 · {k}", model="consenso vs mejor momio", n=v["n"], mejora=v["roi"], ic=[x / 100 for x in v["ic95"]],
+                             ok_m0=False, ok_mkt=v.get("rentable_demostrado"), con_precio=True, nota="exp. 30: réplica de arXiv:1710.02824 · «mejora» = ROI %"))
     for r in rows:
         r["estado"] = _st(r.get("ok_m0"), r.get("ok_mkt"), r.get("con_precio"))
         if r.get("ic"): r["ic"] = [round(x, 3) for x in r["ic"]]

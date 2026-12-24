@@ -1,0 +1,152 @@
+{
+ "experimento": 30,
+ "articulo": "arXiv:1710.02824 (Kaunitz, Zhong y Kreiner, 2017)",
+ "partidos": 13265,
+ "resultados": {
+  "previo · consenso del artículo · α=0.02": {
+   "n": 57,
+   "roi": 16.35,
+   "ic95": [
+    -12.42,
+    47.44
+   ],
+   "acierto": 59.6,
+   "unidades": 9.3,
+   "p": 0.279,
+   "rentable_demostrado": false
+  },
+  "previo · consenso del artículo · α=0.05": {
+   "n": 12,
+   "roi": 30.67,
+   "ic95": [
+    -57.67,
+    132.52
+   ],
+   "acierto": 41.7,
+   "unidades": 3.7,
+   "p": 0.513,
+   "rentable_demostrado": false
+  },
+  "previo · consenso del artículo · α=0.08": {
+   "n": 6,
+   "roi": 20.0,
+   "ic95": [
+    -100.0,
+    166.67
+   ],
+   "acierto": 33.3,
+   "unidades": 1.2,
+   "p": 0.664,
+   "rentable_demostrado": false
+  },
+  "previo · Pinnacle sin margen · α=0.02": {
+   "n": 399,
+   "roi": 12.5,
+   "ic95": [
+    -2.22,
+    28.5
+   ],
+   "acierto": 48.1,
+   "unidades": 49.9,
+   "p": 0.109,
+   "rentable_demostrado": false
+  },
+  "previo · Pinnacle sin margen · α=0.05": {
+   "n": 6,
+   "roi": 39.67,
+   "ic95": [
+    -73.67,
+    173.0
+   ],
+   "acierto": 50.0,
+   "unidades": 2.4,
+   "p": 0.658,
+   "rentable_demostrado": false
+  },
+  "previo · Pinnacle sin margen · α=0.08": {
+   "n": 3,
+   "roi": 33.33,
+   "ic95": [
+    -100.0,
+    300.0
+   ],
+   "acierto": 33.3,
+   "unidades": 1.0,
+   "p": 0.606,
+   "rentable_demostrado": false
+  },
+  "cierre · consenso del artículo · α=0.02": {
+   "n": 143,
+   "roi": 11.98,
+   "ic95": [
+    -8.08,
+    33.36
+   ],
+   "acierto": 55.9,
+   "unidades": 17.1,
+   "p": 0.231,
+   "rentable_demostrado": false
+  },
+  "cierre · consenso del artículo · α=0.05": {
+   "n": 28,
+   "roi": 49.93,
+   "ic95": [
+    4.63,
+    101.75
+   ],
+   "acierto": 67.9,
+   "unidades": 14.0,
+   "p": 0.031,
+   "rentable_demostrado": false
+  },
+  "cierre · consenso del artículo · α=0.08": {
+   "n": 9,
+   "roi": 141.44,
+   "ic95": [
+    35.31,
+    258.14
+   ],
+   "acierto": 77.8,
+   "unidades": 12.7,
+   "p": 0.017,
+   "rentable_demostrado": false
+  },
+  "cierre · Pinnacle sin margen · α=0.02": {
+   "n": 984,
+   "roi": 0.53,
+   "ic95": [
+    -8.74,
+    9.94
+   ],
+   "acierto": 39.2,
+   "unidades": 5.3,
+   "p": 0.915,
+   "rentable_demostrado": false
+  },
+  "cierre · Pinnacle sin margen · α=0.05": {
+   "n": 72,
+   "roi": 23.03,
+   "ic95": [
+    -8.84,
+    56.58
+   ],
+   "acierto": 54.2,
+   "unidades": 16.6,
+   "p": 0.164,
+   "rentable_demostrado": false
+  },
+  "cierre · Pinnacle sin margen · α=0.08": {
+   "n": 18,
+   "roi": 68.33,
+   "ic95": [
+    -2.56,
+    143.76
+   ],
+   "acierto": 66.7,
+   "unidades": 12.3,
+   "p": 0.058,
+   "rentable_demostrado": false
+  }
+ },
+ "conclusion": "En las 5 ligas grandes la regla casi no encuentra apuestas (el consenso y el mejor precio rara vez se separan 5 puntos). Ninguna variante queda demostrada: pocas apuestas, IC muy anchos y, tras corregir por 12 pruebas, nada pasa con ≥ 100 apuestas. El artículo obtuvo 56 mil apuestas en 818 ligas, sobre todo ligas chicas con líneas lentas; además las casas limitaron sus cuentas."
+}
