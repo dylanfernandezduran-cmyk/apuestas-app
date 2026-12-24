@@ -466,13 +466,13 @@ def grade_row(row, res, now=None):
     if res["state"] == "void": return dict(status="ANULADO", note=res.get("note"))
     if res["state"] != "final": return None
     p = row["pred"]; tennis = row["sport"] == "tenis"
-    rr = res if tennis else dict(home=res["home"], away=res["away"], **({"home_t": res["home_t"], "away_t": res["away_t"]} if "home_t" in res else {}))
+    rr = res if tennis else dict(home=res["home"], away=res["away"])
     h, a = res["home"], res["away"]
     out = dict(status="GRADED", final_home=h, final_away=a, note=res.get("note"))
     if tennis and res.get("gh") is not None: out["games_home"], out["games_away"] = res["gh"], res["ga"]
     win = "home" if h > a else "away" if a > h else "draw"
     out["r_ml"] = "GANADO" if win == p["winner"]["side"] else "PERDIDO"
-    if p.get("total") and not res.get("unsure_total"):
+    if p.get("total"):
         out["r_total"] = settle("total", p["total"]["side"], p["total"]["line"], rr, three_way=(row["sport"] == "futbol"))
     if p.get("spread"):
         out["r_spread"] = settle("spread", p["spread"]["side"], (p["spread"]["line"] if p["spread"]["side"] == "home" else -p["spread"]["line"]), rr, three_way=(row["sport"] == "futbol"))
@@ -487,8 +487,7 @@ def grade_row(row, res, now=None):
         out["r_sets"] = "GANADO" if (sc["home"], sc["away"]) == (h, a) else "PERDIDO"
         out["score_text"] = res.get("score_text")
     else:
-        hh, aa = (res["home_t"], res["away_t"]) if False else (h, a)
-        out["r_score"] = "GANADO" if (sc["home"], sc["away"]) == (hh, aa) else "PERDIDO"
+        out["r_score"] = "GANADO" if (sc["home"], sc["away"]) == (h, a) else "PERDIDO"
         out["score_text"] = f"{h}-{a}"
     return out
 

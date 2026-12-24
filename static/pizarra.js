@@ -201,13 +201,13 @@ async function pzAlertsList(el, sp, f){
   el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>pzAlertsList(el, sp, b.dataset.f));
 }
 
-// ---------- Avisos (campana): lo nuevo con valor de hoy, en un solo lugar
+// ---------- Avisos (campana): lo de hoy con su estado del contrato central. La campana sólo cuenta lo aprobado (ok)
 async function pzInbox(){
   const [items, pv, mx, rt]=await Promise.all([v4items('hoy').catch(()=>[]), v4get('/api/props_valor',120000).catch(()=>null), v4get('/api/mercados',120000).catch(()=>null), v4get('/api/retos',120000).catch(()=>null)]);
   const out=[];
-  (items||[]).filter(x=>x.lean&&x.lean.price!=null&&v4state(x).k==='ok').map(x=>Object.assign({},x,{lean:v4pick(x)})).forEach(x=>out.push({k:'p:'+x.game.league+'/'+x.game.id+'/'+x.lean.label, ic:'🔥', t:'Pick aprobado', b:`${x.lean.label} ${pzAm(x.lean.price)} · EV ${pzSg(x.lean.ev,1,'%')} · ${pzU(x.lean.units||1)}`, h:`#/juego/${encodeURIComponent(x.game.league)}/${encodeURIComponent(x.game.id)}`, ts:Date.parse(x.game.date)}));
-  ((pv&&pv.picks)||[]).forEach(p=>out.push({k:'pr:'+p.id, ic:'🎯', t:'Prop con valor', b:`${p.player} ${p.side==='over'?'más':'menos'} de ${p.line} ${(p.label||'').toLowerCase()} ${pzAm(p.price)} · ${pzU(p.units)}`, h:`#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}`, ts:p.start_ts*1000}));
-  ((mx&&mx.picks)||[]).filter(p=>p.estado!=='INVALIDADO'&&p.estado!=='PASS').forEach(p=>out.push({k:'x:'+p.id, ic:'📊', t:'Otro mercado con valor', b:`${p.label} ${pzAm(p.price)} en ${p.book} · ${pzU(p.units)}`, h:`#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}`, ts:p.start_ts*1000}));
+  (items||[]).filter(x=>x.lean&&x.lean.price!=null&&v4state(x).k==='ok').map(x=>Object.assign({},x,{lean:v4pick(x)})).forEach(x=>out.push({ok:1, k:'p:'+x.game.league+'/'+x.game.id+'/'+x.lean.label, ic:'🔥', t:'Pick aprobado', b:`${x.lean.label} ${pzAm(x.lean.price)} · EV ${pzSg(x.lean.ev,1,'%')} · ${pzU(x.lean.units||1)}`, h:`#/juego/${encodeURIComponent(x.game.league)}/${encodeURIComponent(x.game.id)}`, ts:Date.parse(x.game.date)}));
+  ((pv&&pv.picks)||[]).forEach(p=>{ const q=(p.calidad||{}).estado, no=q==='pendiente'||q==='sin_valor'; out.push({ok:no?0:1, k:'pr:'+p.id, ic:'🎯', t:q==='pendiente'?'Prop en espera':q==='sin_valor'?'Prop que ya no tiene valor':'Prop con valor', b:`${p.player} ${p.side==='over'?'más':'menos'} de ${p.line} ${(p.label||'').toLowerCase()} ${pzAm(p.price)}${no?'':' · '+pzU(p.units)}`, h:`#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}`, ts:p.start_ts*1000}); });
+  ((mx&&mx.picks)||[]).filter(p=>p.estado==='APROBADO'||p.estado==='ESPERAR').forEach(p=>out.push({ok:p.estado==='APROBADO'?1:0, k:'x:'+p.id, ic:'📊', t:p.estado==='APROBADO'?'Otro mercado aprobado':'Otro mercado en espera', b:p.estado==='APROBADO'?`${p.label} ${pzAm(p.price)} en ${p.book} · ${pzU(p.units)}`:`${p.label} ${pzAm(p.price)} en ${p.book}. Todavía no es recomendación: ${p.motivo||'falta confirmar algo'}.`, h:`#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}`, ts:p.start_ts*1000}));
   (((rt&&rt.parlays)||{}).today||[]).forEach(p=>out.push({k:'pa:'+p.day+p.kind, ic:'🎯', t:p.kind==='valor'?'Parlay del día con valor':'Parlay del día seguro', b:`${p.legs.length} patas · momio ${Number(p.dec).toFixed(2)} · prob ${pzPc(p.p)}`, h:'#/retos', ts:(p.first_ts||0)*1000}));
   const st=(rt&&rt.escalera&&rt.escalera.steps)||[]; const last=st[st.length-1];
   if(last&&last.status==='PENDIENTE') out.push({k:'es:'+last.id, ic:'🪜', t:`Escalón ${last.step} del reto`, b:`${last.label} ${pzAm(last.odds)} · en juego $${Math.round(last.bank_before)}`, h:'#/retos', ts:(last.start_ts||0)*1000});
@@ -217,17 +217,17 @@ function pzWhen(ts){ const d=new Intl.DateTimeFormat('en-CA',{timeZone:TZ}), t=d
   return (t===today?'HOY ':t===tm?'MAÑANA ':new Intl.DateTimeFormat('es-MX',{timeZone:TZ,weekday:'short',day:'numeric'}).format(new Date(ts)).toUpperCase()+' ')+esc(pzTime(new Date(ts).toISOString())); }
 function pzSeen(){ try{ return JSON.parse(localStorage.getItem('nrnm_inbox')||'{}'); }catch(e){ return {}; } }
 async function pzBellDot(){
-  try{ const it=await pzInbox(), seen=pzSeen(), n=it.filter(x=>!seen[x.k]).length;
+  try{ const it=await pzInbox(), seen=pzSeen(), n=it.filter(x=>x.ok&&!seen[x.k]).length;
     const b=document.querySelector('.v4hb[data-bell]'); if(!b) return; let d=b.querySelector('.pz-badge');
     if(n){ if(!d){ d=document.createElement('span'); d.className='pz-badge'; b.appendChild(d); } d.textContent=n>9?'9+':n; } else if(d) d.remove();
   }catch(e){}
 }
 async function viewAvisos(){
-  $app.innerHTML=`<div class="pz"><header class="pz-ph"><h1>Avisos</h1><p>Todo lo que tiene valor hoy, en orden de hora.</p></header><div id="pzl"><div class="skel">Cargando…</div></div></div>`;
+  $app.innerHTML=`<div class="pz"><header class="pz-ph"><h1>Avisos</h1><p>Lo de hoy con su estado, en orden de hora. La campana sólo cuenta lo que ya está aprobado.</p></header><div id="pzl"><div class="skel">Cargando…</div></div></div>`;
   const it=await pzInbox(); if(!location.hash.startsWith('#/avisos')) return;
   const seen=pzSeen();
   document.getElementById('pzl').innerHTML=(it.length?it.map(x=>`<a class="pz-row pz-ib ${seen[x.k]?'':'new'}" href="${x.h}"><div class="pz-meta m">${x.ts?pzWhen(x.ts):''}${seen[x.k]?'':' · NUEVO'}</div><div class="pz-ibr"><i aria-hidden="true">${x.ic}</i><div><b>${esc(x.t)}</b><span>${esc(x.b)}</span></div></div></a>`).join('')
-    :'<div class="pz-empty">Nada con valor por ahora. Cuando aparezca algo, la campana se marca.</div>')+
+    :'<div class="pz-empty">Nada aprobado ni en espera por ahora. Cuando algo se apruebe, la campana se marca.</div>')+
     `<a class="pz-cta" href="#/alertas"><b>🔔 Recibirlos en tu celular</b><span>Aviso al instante con ntfy, aunque no tengas la app abierta ›</span></a>`;
   it.forEach(x=>{ seen[x.k]=1; }); try{ localStorage.setItem('nrnm_inbox', JSON.stringify(seen)); }catch(e){}
   pzBellDot();
@@ -293,7 +293,7 @@ async function viewAlertas(){
     <div class="pz-sec"><span>Mientras la app está abierta</span></div>
     <p class="pz-foot">${ok?'También puede avisarte esta app cuando aparezca un pick nuevo (sólo si la tienes abierta o en segundo plano).':'Tu navegador no permite notificaciones de esta app; usa ntfy.'}</p>
     ${ok?`<button class="pz-btn" id="pznot">${Notification.permission==='granted'?'Notificaciones activadas ✓':'Activar notificaciones'}</button>`:''}</div>`;
-  const c=document.getElementById('pzcopy'); if(c) c.onclick=()=>{ try{ navigator.clipboard.writeText(topic); c.textContent='Copiado ✓'; }catch(e){} };
+  const c=document.getElementById('pzcopy'); if(c) c.onclick=async()=>{ let ok=true; try{ await navigator.clipboard.writeText(topic); }catch(e){ const a=document.createElement('textarea'); a.value=topic; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try{ ok=document.execCommand('copy'); }catch(z){ ok=false; } a.remove(); } c.textContent=ok?'Copiado ✓':'No se pudo copiar: selecciónalo arriba'; };
   const n=document.getElementById('pznot'); if(n) n.onclick=async()=>{ try{ const r=await Notification.requestPermission(); n.textContent=r==='granted'?'Notificaciones activadas ✓':'Permiso negado'; try{ localStorage.setItem('nrnm_notif', r==='granted'?'1':'0'); }catch(e){} }catch(e){} };
 }
 // aviso local al detectar picks con valor nuevos (lo llama el auto-refresh)
@@ -1109,12 +1109,12 @@ async function pzRevision(el, sp){
 async function viewPrecios(){
   $app.innerHTML=`<div class="pz gx"><div class="gx-aura"></div>
     <div class="gx-hero"><span class="gx-kicker">Price shopping</span><h1 class="gx-title">Mejores <em>precios</em></h1>
-      <p class="gx-sub">El precio justo de Pinnacle contra lo que paga cada casa. La ventaja está en el precio, no en el pronóstico.</p></div>
+      <p class="gx-sub">El precio justo de Pinnacle contra lo que paga cada casa. Sirve para comprar mejor: que un precio salga aquí no lo vuelve un pick aprobado.</p></div>
     <div id="gxb"><div class="gx-card gx-skel">Cargando precios…</div></div></div>`;
   const b=await v4get('/api/precios',120000).catch(()=>null); if(!location.hash.startsWith('#/precios')) return;
   const el=document.getElementById('gxb');
   if(!b){ el.innerHTML='<div class="gx-card gx-empty"><b>Sin precios todavía</b><span>Se publican en la próxima actualización.</span></div>'; return; }
-  const ST={valor:['CON VALOR','v'],cerca:['CERCA','c'],sin_valor:['SIN VALOR','n']};
+  const ST={valor:['PRECIO CON VALOR','v'],confirmar:['POR CONFIRMAR','c'],cerca:['CERCA','c'],sin_valor:['SIN VALOR','n']};
   const card=o=>{ const st=ST[o.status]||ST.sin_valor, fill=Math.max(0,Math.min(100,50+o.best.ev*5)), need=Math.min(100,50+o.need*5);
     const mv=o.pin_move_pp; const mvc=mv==null?'':o.against?'dn':mv>=2?'up':'';
     const tm=o.side==='home'?o.g.home:o.side==='away'?o.g.away:null;
@@ -1134,7 +1134,7 @@ async function viewPrecios(){
         <div><small>Sin valor por debajo de</small><b class="m">${pzAm(o.min_price)}</b></div>
         <div class="${mvc}"><small>Pinnacle desde que abrió</small><b class="m">${mv==null?'—':(mv>0?'▲ ':mv<0?'▼ ':'')+gxSign(mv)+' pp'}</b>${o.against?'<em>en contra</em>':''}</div>
       </div>
-      <div class="gx-books">${o.books.map(x=>`<span class="gx-bk ${x.ev>=o.need?'v':x.ev>0?'c':'n'}"><b>${esc(x.book)}</b><span class="m">${pzAm(x.price)}</span><em class="m">${gxSign(x.ev)}%</em></span>`).join('')}</div>${(o.por_confirmar||[]).length?`<p class="gx-duda">Por confirmar: ${o.por_confirmar.map(x=>`${esc(x.book)} ${pzAm(x.price)}`).join(' · ')}. Paga mucho más que las demás casas; no cuenta como valor.</p>`:''}</a>`; };
+      <div class="gx-books">${o.books.map(x=>`<span class="gx-bk ${x.ev>=o.need?'v':x.ev>0?'c':'n'}"><b>${esc(x.book)}</b><span class="m">${pzAm(x.price)}</span><em class="m">${gxSign(x.ev)}%</em></span>`).join('')}</div>${(o.por_confirmar||[]).length?`<p class="gx-duda">Por confirmar: ${o.por_confirmar.map(x=>`${esc(x.book)} ${pzAm(x.price)}`).join(' · ')}. Paga mucho más que las demás casas; no cuenta como valor.</p>`:''}${o.falta?`<p class="gx-duda">No cuenta como valor: ${esc(o.falta)}.</p>`:''}</a>`; };
   const pkc=x=>`<a class="gx-card gx-pk ${x.still?'ok':'bad'}" href="#/juego/${encodeURIComponent(x.league)}/${encodeURIComponent(x.eid)}">
       <div class="gx-pkh"><span class="gx-dot"></span><b>${esc(x.label||'')}</b><span class="gx-tag">${x.still?'Sigue con valor':'Ya sin valor'}</span></div>
       <div class="gx-pkg"><div><small>Tomado</small><b class="m">${pzAm(x.odds)}</b><span>${esc(x.book||'—')}</span></div>
@@ -1146,18 +1146,18 @@ async function viewPrecios(){
     ${PK.slice(0,3).map(pkc).join('')}${PK.length>3?`<details class="gx-more"><summary>Ver los ${PK.length-3} restantes</summary>${PK.slice(3).map(pkc).join('')}</details>`:''}`:'';
   const ops=(b.top||[]);
   el.innerHTML=`<section class="gx-kpis">
-      <div class="gx-card gx-kpi g"><small>Con valor</small><b>${b.counts.valor}</b><span>pagan más que el mínimo</span></div>
+      <div class="gx-card gx-kpi g"><small>Con valor</small><b>${b.counts.valor}</b><span>${b.counts.confirmar?`y ${b.counts.confirmar} por confirmar`:'pagan más que el mínimo'}</span></div>
       <div class="gx-card gx-kpi a"><small>Cerca</small><b>${b.counts.cerca}</b><span>valor positivo, sin llegar</span></div>
       <div class="gx-card gx-kpi b"><small>Comparadas</small><b>${b.counts.total}</b><span>${b.n_games} partidos</span></div></section>
     ${gxTopics('precios',[
-      ['ops','💲 Oportunidades',`<p class="gx-hint">Ordenadas por valor. Toca una para ver el partido.</p>${gxSeg('st',[['valor','Con valor'],['cerca','Cerca'],['todas','Todas']],'valor')}<div id="gxops"></div>`],
+      ['ops','💲 Oportunidades',`<p class="gx-hint">Ordenadas por valor. Toca una para ver el partido.</p>${gxSeg('st',[['valor','Con valor'],...(b.counts.confirmar?[['confirmar','Por confirmar']]:[]),['cerca','Cerca'],['todas','Todas']],'valor')}<div id="gxops"></div>`],
       ['mis',`📌 Mis picks${PK.length?' · '+PK.length:''}`,pk?`<p class="gx-hint">¿Todavía hay una casa que pague lo mínimo?</p>${pk}`:'<div class="gx-card gx-empty"><b>Sin picks pendientes</b><span>Cuando registres uno aparece aquí.</span></div>'],
       ['ayuda','📖 Cómo leerlo',`<div class="gx-card gx-help">
       <div><b style="color:var(--blue)">Precio justo</b><span>Pinnacle sin su margen. En fútbol se incluye el empate.</span></div>
       <div><b style="color:var(--green)">EV</b><span>Cuánto rinde por cada 100 a largo plazo a la cuota de esa casa.</span></div>
       <div><b style="color:var(--yellow)">Mínimo</b><span>Si la cuota baja de ahí, ya no conviene.</span></div>
       <div><b style="color:var(--red)">En contra</b><span>Pinnacle movió 2 pp o más contra esa selección.</span></div>
-      <p>Sólo cuentan precios vistos en las últimas 2 h. Si una casa paga más de 5 % sobre la segunda mejor queda «por confirmar» y no cuenta como valor. A más de 12 pp del justo se ignora: casi siempre es un dato cruzado.</p></div>`]],'ops')}`;
+      <p>Cuentan los precios vistos en los últimos 90 min, con cuota de 1.60 o más y otra casa que los respalde (3 % o menos de diferencia). Si falla algo quedan «por confirmar». A más de 12 pp del justo se ignoran: casi siempre es un dato cruzado. Son las mismas reglas de precio que usan los picks; para aprobar uno se exige además alineación, movimiento y vigencia.</p></div>`]],'ops')}`;
   const draw=(k,lim=6)=>{ const A=ops.filter(o=>k==='todas'||o.status===k), L=A.slice(0,lim), box=document.getElementById('gxops');
     box.innerHTML=L.map(card).join('')+(A.length>lim?`<button type="button" class="gx-btn" id="gxmore">Ver ${Math.min(6,A.length-lim)} más · quedan ${A.length-lim}</button>`:'');
     const mb=document.getElementById('gxmore'); if(mb) mb.onclick=()=>draw(k,lim+6);

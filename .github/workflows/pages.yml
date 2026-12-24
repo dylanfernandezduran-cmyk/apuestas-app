@@ -41,8 +41,8 @@ jobs:
       BETTINGDATA_API_KEY: ${{ secrets.BETTINGDATA_API_KEY || secrets.BETTINDATAAPI_KEY || secrets.BETTINGDATAAPI_KEY }}
       PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY || secrets.PROPLINE_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -121,7 +121,7 @@ jobs:
             echo "push falló (intento $i), reintento en $((i * 15)) s"; sleep $((i * 15))
           done
           cd "$GITHUB_WORKSPACE" && scripts/alerta.sh "No se pudo guardar la base" "El push a la rama estado falló 4 veces"; exit 1
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
   deploy:
@@ -135,7 +135,7 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - id: d
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
       # 15/16-dic: GitHub respondió «success» en cada publicación pero siguió sirviendo la versión vieja más de 24 h.
       # Revisamos el sitio en vivo: si su «built» tiene más de 60 min, se avisa (una vez, entre 60 y 75 min) por ntfy.
       - name: Verificar que el sitio en vivo sí cambió

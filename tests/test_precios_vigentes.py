@@ -64,14 +64,31 @@ def test_casa_sola_muy_arriba_queda_por_confirmar(db):
     assert all(x["book"] != "mozzart (PropLine)" for x in o["books"])
 
 
-def test_segunda_casa_cerca_respalda_y_la_misma_casa_no():
+def test_el_respaldo_lo_decide_el_contrato():
+    """La pantalla usaba 5 % y cinco casas; el contrato que aprueba los picks, 3 % y tres. Ahora es la misma función."""
     B = lambda *x: [dict(book=b, price=p, ev=0) for b, p in x]
-    ok, dud = PR._separar(B(("x", 140), ("y", 136), ("a", 102), ("b", 100), ("c", -102)))
-    assert ok[0]["book"] == "x" and dud == []
-    ok, dud = PR._separar(B(("DraftKings (The Odds API)", 140), ("DraftKings", 138), ("a", 102), ("b", 100), ("c", -102), ("d", -103)))
-    assert ok[0]["book"] == "a" and len(dud) == 2
-    ok, dud = PR._separar(B(("x", 140), ("a", 102), ("b", 100), ("c", -102)))
-    assert ok[0]["book"] == "x" and dud == []                 # con cuatro casas no hay con qué comparar
+    ok, dud, r = PR._separar(B(("x", 140), ("y", 136), ("a", 102), ("b", 100)))
+    assert ok[0]["book"] == "x" and dud == [] and r
+    ok, dud, r = PR._separar(B(("DraftKings (The Odds API)", 140), ("DraftKings", 138), ("a", 102), ("b", 100), ("c", -102)))
+    assert ok[0]["book"] == "a" and len(dud) == 2 and r       # la misma casa por dos fuentes no se respalda sola
+    ok, dud, r = PR._separar(B(("x", 110), ("a", 102), ("b", 100), ("c", -102)))
+    assert [x["book"] for x in dud] == ["x"] and ok[0]["book"] == "a"      # 4 % arriba: antes pasaba como valor
+    assert PR._separar(B(("x", 104), ("a", 102)))[2] is False              # dos casas no bastan
+
+
+def test_con_valor_exige_los_candados_de_precio_del_contrato(db):
+    base(db)
+    for b, p in (("a", 2.10), ("b", 2.09), ("c", 2.05)): ext(db, b, p, NOW - 60)
+    o = local(db); assert o["status"] == "valor" and o["falta"] is None
+    db.execute("DELETE FROM ext_odds WHERE book IN ('b','c')"); o = local(db)
+    assert o["status"] == "confirmar" and "respalda" in o["falta"]
+    db.execute("UPDATE ext_odds SET ts=?", (NOW - 100 * 60,)); assert local(db) is None      # más de 90 min: no se usa
+
+
+def test_cuota_baja_o_movimiento_en_contra_no_es_valor():
+    b = lambda p: dict(price=p, book="a")
+    assert "1.60" in PR._falta(b(-170), True, None) and PR._falta(b(-160), True, None) is None
+    assert "en contra" in PR._falta(b(110), True, -2.4) and PR._falta(b(110), True, -1.0) is None
 
 
 def test_seen_una_fila_por_precio_y_se_limpia(db):

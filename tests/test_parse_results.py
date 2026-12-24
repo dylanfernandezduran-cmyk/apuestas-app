@@ -20,16 +20,14 @@ def test_nhl_overtime_counts_everything():
     assert r["state"] == "final" and (r["home"], r["away"]) == (5, 4) and "home_t" not in r
     assert settle("total", "over", 9, r) == "PUSH"       # 9 goles en total incl. OT
 
-def test_nhl_shootout_total_excludes_shootout_goal():
+def test_nhl_penales_el_gol_del_ganador_cuenta_para_el_total():
+    """Así liquidan las casas (Pinnacle, FanDuel, BetMGM…): el ganador de la tanda suma un gol y ese gol entra al total."""
     r = parse_team_summary(fixture("nhl_so_401892616.json"), home_id="27", away_id="20", family="hockey")  # home 5, away 4 (penales)
-    assert (r["home"], r["away"]) == (5, 4) and (r["home_t"], r["away_t"]) == (4, 4)
-    assert settle("total", "over", 8.5, r) == "PERDIDO"       # 8 goles reales, no 9
-    assert settle("total", "under", 8.5, r) == "GANADO"
+    assert (r["home"], r["away"]) == (5, 4) and r["so"] and "home_t" not in r
+    assert settle("total", "over", 8.5, r) == "GANADO" and settle("total", "under", 8.5, r) == "PERDIDO"       # 9 goles, no 8
     assert settle("ml", "home", None, r) == "GANADO"
     r2 = parse_team_summary(fixture("nhl_so_401892589.json"), home_id="27", away_id="12", family="hockey")  # away 4, home 3
-    assert (r2["home"], r2["away"], r2["home_t"], r2["away_t"]) == (3, 4, 3, 3)
-    assert settle("total", "over", 6.5, r2) == "PERDIDO" and settle("total", "under", 6, r2) == "PUSH"
-    assert settle("spread", "home", 1.5, r2) == "GANADO"
+    assert (r2["home"], r2["away"]) == (3, 4) and settle("total", "over", 6.5, r2) == "GANADO"
 
 def test_laliga_final_1x2():
     r = parse_team_summary(fixture("laliga_401882820.json"), home_id="1538", away_id="1068", family="soccer")  # Levante 0 – Atlético 2

@@ -1,10 +1,11 @@
 # Vigía independiente de la cadena de actualizaciones (pages.yml se relanza solo; si esa cadena muere, esto la revive).
 # Cada hora (GitHub puede retrasar el cron): si la última corrida exitosa de pages.yml tiene más de 75 min, avisa y la relanza.
-# Una vez a la semana además prueba la restauración completa del último respaldo diario.
+# Una vez a la semana además prueba la restauración completa del último respaldo diario, y una vez al día abre la app publicada (tests/e2e_produccion.py).
 name: NRNM Vigía
 on:
   schedule:
     - cron: "17 * * * *"
+    - cron: "40 13 * * *"      # una vez al día: la app publicada, con un navegador de verdad
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +20,7 @@ jobs:
       REPO: ${{ github.repository }}
       NTFY_TOPIC: ${{ vars.NTFY_TOPIC || 'nrnm-59fff7981e' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: ¿La cadena sigue viva?
         run: |
           last=$(gh run list -R "$REPO" --workflow pages.yml --status success --limit 1 --json updatedAt --jq '.[0].updatedAt')
@@ -30,7 +31,7 @@ jobs:
             scripts/alerta.sh "NRNM estuvo sin actualizar" "La última actualización exitosa fue hace $age min. El vigía relanzó la cadena."
             [ "${running:-0}" -gt 0 ] || gh workflow run pages.yml --ref main -R "$REPO"
           fi
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Prueba de restauración (lunes a las 12 UTC, o manual)
@@ -43,3 +44,20 @@ jobs:
           gunzip -c "/tmp/r/$last" > /tmp/r/history.db
           python -m server.almacen check /tmp/r/history.db --full
           echo "restauración completa de $last: OK"
+  app:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '40 13 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      NTFY_TOPIC: ${{ vars.NTFY_TOPIC || 'nrnm-59fff7981e' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Todas las pantallas publicadas, en iPhone (WebKit) y escritorio
+        run: |
+          pip install -q playwright==1.66.1 && playwright install --with-deps webkit chromium >/dev/null
+          python tests/e2e_produccion.py || { scripts/alerta.sh "La app publicada tiene un fallo" "$(head -c 900 /tmp/e2e.txt 2>/dev/null || echo 'el revisor no terminó')"; exit 1; }

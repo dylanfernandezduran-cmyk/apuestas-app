@@ -87,7 +87,6 @@ setInterval(()=>{document.getElementById('clock').textContent = new Intl.DateTim
 const API_TIMEOUT_MS = 45000;
 // Modo GitHub Pages (pt90u): sin servidor; las respuestas de /api vienen de JSON estáticos que un GitHub Action regenera (cron +, si se configura, un disparo externo)
 const STATIC = typeof window!=='undefined' && !!window.NRNM_STATIC;
-let LOCAL_URL = 'http://DESKTOP-NOG66RU.local:8765'; // estable ante DHCP (mDNS); IP se refresca abajo
 const NOSTATIC = [/^\/api\/search/, /^\/api\/grade/, /^\/api\/history\//];
 function staticUrl(path){
   if(/^\/api\/record(\?|$)/.test(path)) path='/api/record?limit=80';            // filtros del récord: se aplican sobre el último récord publicado
@@ -98,10 +97,10 @@ function staticUrl(path){
 async function api(path, ms){
   const ac = new AbortController(), t = setTimeout(()=>ac.abort(), ms||API_TIMEOUT_MS);
   try{
-    if(STATIC && NOSTATIC.some(r=>r.test(path))) throw new Error('Esto necesita el servidor: no está disponible en la versión en línea (GitHub). Ábrelo en el link local '+LOCAL_URL+' con la PC encendida.');
+    if(STATIC && NOSTATIC.some(r=>r.test(path))) throw new Error('Esto necesita el servidor: no está disponible en la versión en línea.');
     const r = await fetch(STATIC ? staticUrl(path) : path, {signal: ac.signal, cache: STATIC ? 'no-store' : 'default'});
     if(STATIC && r.status===404 && /^\/api\/prop\//.test(path)) throw new Error('Este prop todavía no tiene su detalle publicado (se genera cada ~10 min). Regresa a la lista e intenta en unos minutos.');
-    if(STATIC && r.status===404) throw Object.assign(new Error('Sin datos publicados para esto todavía en la versión en línea (se refresca sola en GitHub; mira «actualizado hace»). Para datos al momento usa el link local '+LOCAL_URL+'.'), {status:404});
+    if(STATIC && r.status===404) throw Object.assign(new Error('Sin datos publicados para esto todavía en la versión en línea (se refresca sola en GitHub; mira «actualizado hace»).'), {status:404});
     if(!r.ok) throw new Error((await r.json().catch(()=>({detail:r.statusText}))).detail||r.statusText);
     return await r.json();
   }catch(e){
@@ -595,13 +594,25 @@ async function gamePreview(league, id){
     <div class="card gpv"><h2>Falta para el análisis</h2><p>${msg}</p></div>
     ${g.state==='pre'&&odds?`<div class="card gpv"><h2>Cuotas de ${esc(o.book||'la casa')}</h2>${odds}<p class="sub">Sólo informan: todavía no hay comparación contra Pinnacle ni pick.</p></div>`:''}`;
 }
+// Partido viejo (viene de un enlace del récord): su ficha ya no se publica, pero el resultado y los picks registrados sí existen.
+async function gameRecord(league, id){
+  const mio=r=>r.league===league&&String(r.eid)===String(id), lee=async p=>((await api(p).catch(()=>null))||{});
+  let day=window.__recDay||'', R=day?((await lee('/api/record/day?date='+encodeURIComponent(day))).picks||[]).filter(mio):[];
+  if(!R.length){ day=''; const ds=((await lee('/api/record/day')).days||[]).map(x=>x.date);
+    for(let i=0;i<ds.length&&!R.length;i+=6){ const L=await Promise.all(ds.slice(i,i+6).map(x=>lee('/api/record/day?date='+encodeURIComponent(x)))); L.forEach((d,j)=>{ const f=(d.picks||[]).filter(mio); if(f.length){ R=f; day=ds[i+j]; } }); } }
+  if(!R.length) return '';
+  const r=R[0], iso=new Date(r.start_ts*1000).toISOString();
+  return `<a class="back" href="#/record/dia/${esc(day)}">← Récord del día</a>
+    <div class="card gpv"><h2>${esc(r.away)} @ ${esc(r.home)}</h2><p>${esc(r.score_text||'Sin marcador registrado')}</p><p class="sub">${esc(fmtShort(iso))}, ${esc(fmtTime(iso))} (CDMX). El análisis completo sólo se publica alrededor del partido; esto es lo que quedó en el récord.</p></div>
+    <div class="card gpv"><h2>Lo que se registró</h2>${R.map(x=>{ const s=GRADE[x.status]||['','—','']; return `<div class="gpv-r"><small>${s[0]} ${esc(s[1])}</small><span><i>${esc(x.book||'')}${x.tier==='inclinacion'?' · inclinación, no recomendada':''}</i><b>${esc(x.label)} <span class="mono">${x.odds==null?'':(x.odds>0?'+':'')+x.odds}</span></b></span>${x.units==null?'':`<span><i>Unidades</i><b class="mono">${x.units>0?'+':''}${(+x.units).toFixed(2)}</b></span>`}</div>`; }).join('')}</div>`;
+}
 async function viewGame(league, id, silent){
   if(!silent) $app.innerHTML = gameSkel();
   let d;
   try{ d = await api(`/api/game/${encodeURIComponent(league)}/${id}`); }
   catch(e){
     if(!silent && location.hash.startsWith('#/juego/')){
-      if(e.status===404){ const h=await gamePreview(league,id); if(!location.hash.startsWith('#/juego/')) return; if(h){ $app.classList.add('gd'); $app.innerHTML=h; return; } }
+      if(e.status===404){ const h=await gamePreview(league,id)||await gameRecord(league,id); if(!location.hash.startsWith('#/juego/')) return; if(h){ $app.classList.add('gd'); $app.innerHTML=h; return; } }
       $app.innerHTML = errBox(e.message||'No se pudo analizar el partido.');
       const b=document.getElementById('retry'); if(b) b.onclick=()=>viewGame(league,id);
       return;
@@ -1004,28 +1015,7 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('tg')){ e.preventDefault(); e.target.parentElement.classList.toggle('open'); } });
 
-// barra de la versión en línea: hora de los datos + link local (.local estable; IP de lan.json /api/lan)
-async function refreshLocalUrl(){
-  // Preferir siempre .local (estable). lan.json /api/lan solo aportan la IP de respaldo.
-  try{
-    const embedded = (window.NRNM_STATIC && window.NRNM_STATIC.lan) || null;
-    if(embedded) window.__NRNM_LAN = embedded;
-    if(STATIC){
-      const r = await fetch('data/lan.json', {cache:'no-cache'});
-      if(r.ok){ const j = await r.json(); window.__NRNM_LAN = Object.assign({}, window.__NRNM_LAN||{}, j); }
-    }
-  }catch(e){}
-  if(window.__NRNM_LAN && window.__NRNM_LAN.url_local) LOCAL_URL = window.__NRNM_LAN.url_local;
-  // Si el iPhone/PC está en la misma Wi‑Fi, confirmar que el servidor vive (http desde Pages puede fallar por mixed content; no pasa nada)
-  try{
-    const probe = (window.__NRNM_LAN && window.__NRNM_LAN.url_ip) || LOCAL_URL;
-    // desde la versión en línea (https) el navegador bloquea pedir un http local: no se intenta (sólo llenaba la consola de errores)
-    if(location.protocol==='https:' && /^http:/.test(probe||'')) return;
-    const ac = new AbortController(); const t = setTimeout(()=>ac.abort(), 2500);
-    const r = await fetch(probe + '/api/lan', {signal:ac.signal}); clearTimeout(t);
-    if(r.ok){ const j = await r.json(); window.__NRNM_LAN = j; if(j.url_local) LOCAL_URL = j.url_local; }
-  }catch(e){}
-}
+// barra de la versión en línea: hora de los datos
 function fmtAgo(iso){
   const t=new Date(iso).getTime();
   if(!iso||!isFinite(t)) return 'sin dato de actualización';
@@ -1042,18 +1032,15 @@ if(STATIC){ try{ const b=document.createElement('div'); b.className='stbar';
   let newer=null;
   const stamp=()=>newer||built;
   const paint = ()=>{
-    const lan = window.__NRNM_LAN || (window.NRNM_STATIC && window.NRNM_STATIC.lan) || {};
-    const ip = lan.url_ip ? ` · <a href="${esc(lan.url_ip)}">${esc((lan.ip||'')+':8765')}</a>` : '';
     const iso=stamp();
     let dt='';
     try{ dt=new Intl.DateTimeFormat('es-MX',{timeZone:TZ,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(iso)); }catch(e){}
     const ref=(newer&&built&&newer!==built)?' · <button type="button" class="stbar-ref">Hay datos más nuevos — toca para actualizar</button>':'';
-    b.innerHTML=`🌐 Versión en línea · <b>${esc(fmtAgo(iso))}</b> · ${esc(dt)} CDMX · se refresca sola, sin la PC${ref} · <a href="${LOCAL_URL}">link local (en vivo)</a>${ip}`;
+    b.innerHTML=`🌐 Versión en línea · <b>${esc(fmtAgo(iso))}</b> · ${esc(dt)} CDMX · se refresca sola, sin la PC${ref}`;
   };
   b.addEventListener('click',e=>{ if(e.target.closest('.stbar-ref')) location.reload(); });
   paint();
   document.querySelector('header').after(b);
-  refreshLocalUrl().then(paint).catch(()=>{});
   const poll=async()=>{
     try{
       const r=await fetch('data/build.json',{cache:'no-store'});
