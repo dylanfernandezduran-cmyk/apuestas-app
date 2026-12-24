@@ -25,3 +25,18 @@ picks, pick_versions, predictions, extra_picks, prop_picks, pm_preds, cc_preds, 
 
 ## Pérdida conocida
 Del 21-dic 02:16 al 22-dic 10:24 UTC la base no se guardó (pasaba de 100 MB): esas ~32 h de cuotas no existen. No se pueden recuperar.
+
+## Cuotas de props y proveedores (24-dic-2026)
+
+En dos días la base comprimida pasó de 20 a 65 MB, camino otra vez al límite de 100 MB. La mitad eran cuotas de props, que llegan a un millón de filas por día.
+
+| Tabla | Se archiva completa | Sale de la base |
+|---|---|---|
+| `prop_odds` (sin Pinnacle) | 12 h después de la última cuota; quedan apertura y cierre | a los 2 días |
+| `ext_odds` | a los 2 días; quedan apertura y cierre | a los 5 días |
+
+- Van al release **archivo**, un `archivo-cuotas-AAAA-MM-DD-HHMM.db.gz` por noche. Para una investigación con cuotas viejas, descargarlos de ahí.
+- Una fila sólo sale si la tabla `archivadas` dice en qué archivo verificado quedó y no llegaron cuotas después.
+- Se quedan completas las cuotas de Pinnacle y las de partidos con un pick de BetMGM.
+- Medido en una copia de producción: 64 MB → 43 MB la primera noche → 28 MB tres noches después.
+- La alerta de tamaño ahora avisa a los 75 MB.

@@ -138,3 +138,52 @@ def test_clv_sentinel_migrated_to_null(tmp_path, monkeypatch):
     b = R.clv_breakdown()
     assert b["total"]["n"] == 1 and b["sin_dato"] == {"sin_cierre": 1}
     assert b["casa"][0]["grupo"] == "Pinnacle"
+
+
+# ---------- cuotas de props y de proveedores: archivo por corrida y salida de la base
+def _cuotas(p, t0):
+    c = sqlite3.connect(p)
+    c.execute("CREATE TABLE prop_odds(league TEXT, eid TEXT, src TEXT, book TEXT, player TEXT, pkey TEXT, aid TEXT, key TEXT, side TEXT, line REAL, price INTEGER, ts INTEGER)")
+    c.execute("CREATE TABLE ext_odds(provider TEXT, league TEXT, eid TEXT, book TEXT, market TEXT, side TEXT, line REAL, price INTEGER, ts INTEGER)")
+    try: c.execute("ALTER TABLE picks ADD COLUMN league TEXT"); c.execute("ALTER TABLE picks ADD COLUMN eid TEXT"); c.execute("ALTER TABLE picks ADD COLUMN book TEXT")
+    except sqlite3.OperationalError: pass
+    for src in ("propline", "pinnacle"):
+        c.executemany("INSERT INTO prop_odds VALUES('nba','9',?,'x','J','j','1','pts','over',20.5,?,?)", [(src, -110 - i, t0 + i) for i in range(6)])
+    for e in ("9", "8"): c.executemany("INSERT INTO ext_odds VALUES('propline','nba',?,'betmgm','ml','home',NULL,?,?)", [(e, -120 - i, t0 + i) for i in range(6)])
+    c.execute("UPDATE picks SET league='nba', eid='8', book='BetMGM' WHERE id=1"); c.commit(); c.close()
+
+
+def _noche(p, d, now):
+    man = A.archivar(p, d, now=now); json.dump(man, open(os.path.join(d, "manifest.json"), "w")); return man, A.compactar(p, d)
+
+
+def test_cuotas_de_props_salen_de_la_base_solo_despues_de_archivarse(tmp_path):
+    p = str(tmp_path / "h.db"); _db(p); t0 = 2 * 10**9; _cuotas(p, t0); h = 3600; D = 24 * h
+    q = lambda s: sqlite3.connect(p).execute(s).fetchone()[0]
+    man, out = _noche(p, str(tmp_path / "n0"), t0 + 6 * h); assert "prop_odds" not in man["tablas"]             # el partido acaba de terminar: no se toca
+    man, out = _noche(p, str(tmp_path / "n1"), t0 + 20 * h); f = [x for x in man["archivos"] if "cuotas" in x]
+    assert len(f) == 1 and out["prop_odds"] == 4 and q("SELECT COUNT(*) FROM prop_odds WHERE src='propline'") == 2                # apertura y cierre
+    a = sqlite3.connect(str(tmp_path / "n1" / f[0])); assert a.execute("SELECT COUNT(*) FROM prop_odds").fetchone()[0] == 6    # completo en el archivo
+    man, out = _noche(p, str(tmp_path / "n2"), t0 + 40 * h)
+    assert q("SELECT COUNT(*) FROM prop_odds WHERE src='propline'") == 2 and "prop_odds" not in man["tablas"]        # nada nuevo que archivar
+    man, out = _noche(p, str(tmp_path / "n3"), t0 + 6 * D)
+    assert q("SELECT COUNT(*) FROM prop_odds WHERE src='propline'") == 0 and q("SELECT COUNT(*) FROM prop_odds WHERE src='pinnacle'") == 6
+    assert q("SELECT COUNT(*) FROM ext_odds WHERE eid='9'") == 0 and q("SELECT COUNT(*) FROM ext_odds WHERE eid='8'") == 6        # tiene un pick de BetMGM: se queda entero
+
+
+def test_si_llegan_cuotas_despues_de_archivar_no_se_pierden(tmp_path):
+    p = str(tmp_path / "h.db"); _db(p); t0 = 2 * 10**9; _cuotas(p, t0); D = 86400
+    _noche(p, str(tmp_path / "n1"), t0 + D); c = sqlite3.connect(p)
+    c.execute("INSERT INTO prop_odds VALUES('nba','9','propline','x','J','j','1','pts','over',20.5,150,?)", (t0 + 3 * D,)); c.commit()
+    A.retirar(c, t0 + 9 * D); assert c.execute("SELECT COUNT(*) FROM prop_odds WHERE src='propline'").fetchone()[0] == 3; c.rollback(); c.close()
+    man, _ = _noche(p, str(tmp_path / "n2"), t0 + 4 * D); f = next(x for x in man["archivos"] if "cuotas" in x)      # primero se archiva la nueva
+    assert sqlite3.connect(str(tmp_path / "n2" / f)).execute("SELECT MAX(price) FROM prop_odds").fetchone()[0] == 150
+
+
+def test_archivo_incompleto_no_autoriza_a_retirar(tmp_path):
+    p = str(tmp_path / "h.db"); _db(p); t0 = 2 * 10**9; _cuotas(p, t0); d = str(tmp_path / "n1")
+    man = A.archivar(p, d, now=t0 + 6 * 86400); f = next(x for x in man["archivos"] if "cuotas" in x)
+    a = sqlite3.connect(os.path.join(d, f)); a.execute("DELETE FROM prop_odds WHERE price=-112"); a.commit(); a.close()
+    out = A.compactar(p, d); c = sqlite3.connect(p)
+    assert out["prop_odds"] == 0 and out["prop_odds:omitidos"] == 1 and c.execute("SELECT COUNT(*) FROM prop_odds").fetchone()[0] == 12
+    assert not c.execute("SELECT 1 FROM archivadas WHERE tabla='prop_odds'").fetchone()

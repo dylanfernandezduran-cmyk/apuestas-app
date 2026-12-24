@@ -10,6 +10,8 @@ Reglas:
   · Pinnacle no se compacta nunca (`lines` book='pin', `prop_odds` src='pinnacle'): es la referencia de toda la
     investigación. Sólo se compactan las cuotas de otras casas de partidos de hace más de N días: se conservan en la
     base la primera y la última cuota de cada clave (apertura y cierre); el historial completo queda en el archivo.
+  · Las cuotas de props y de proveedores (DIAS) se archivan al terminar el partido y, unos días después, salen de la base
+    (FUERA): sólo si la tabla `archivadas` dice en qué archivo verificado quedaron y no llegaron filas después.
   · Las tablas protegidas (picks, predicciones, registros prospectivos) no pueden perder filas entre corridas.
 
 CLI (lo usa .github/workflows/pages.yml):
@@ -41,6 +43,13 @@ ARCHIVABLES = {
     "prop_odds": ("src<>'pinnacle'", ("league", "eid", "src", "book", "pkey", "key", "side", "line"), ("league", "eid")),
     "ext_odds": ("1=1", ("provider", "league", "eid", "book", "market", "side", "line"), ("league", "eid")),
 }
+# Plazos propios, en días desde la última cuota del partido. Las de props llegan a un millón de filas por día (24-dic: la mitad de
+# la base comprimida en 4 días); con 30 días pasarían otra vez el límite de 100 MB de GitHub. Van a un archivo por corrida
+# (archivo-cuotas-AAAA-MM-DD-HHMM.db): uno mensual acumulativo habría que bajarlo y subirlo completo cada día.
+DIAS = {"prop_odds": 0.5, "ext_odds": 2}
+FUERA = {"prop_odds": 2, "ext_odds": 5}
+# partidos que se quedan completos: la segunda fuente comprueba el precio con que se registró un pick de BetMGM
+CONSERVAR = {"ext_odds": "SELECT league || '|' || eid FROM picks WHERE book='BetMGM'"}
 
 
 def _tables(c):
@@ -100,15 +109,41 @@ def _candidates(c, table, cutoff):
     filt, key, ev = ARCHIVABLES[table]
     k = ", ".join(key); e = ", ".join(ev)
     q = f"""SELECT {e}, MAX(ts) AS last, COUNT(*) AS n, COUNT(DISTINCT {" || '|' || ".join(f"COALESCE({x},'')" for x in key)}) AS nk
-            FROM {table} WHERE {filt} GROUP BY {e} HAVING MAX(ts) < ? AND COUNT(*) > 2 * nk"""
-    return c.execute(q, (int(cutoff),)).fetchall()
+            FROM {table} WHERE {filt} GROUP BY {e} HAVING MAX(ts) < ? AND ({'1' if table in FUERA else 'COUNT(*) > 2 * nk'})"""
+    quedan = _conservar(c, table); listos = _archivadas(c, table)
+    return [r for r in c.execute(q, (int(cutoff),)).fetchall() if f"{r[0]}|{r[1]}" not in quedan and listos.get((r[0], str(r[1])), -1) < r[2]]
+
+
+def _conservar(c, table):
+    try: return {r[0] for r in c.execute(CONSERVAR[table])} if table in CONSERVAR else set()
+    except sqlite3.OperationalError: return set()
+
+
+def _archivadas(c, table):
+    """{(liga, partido): última cuota que ya está en un archivo verificado}"""
+    if "archivadas" not in _tables(c): return {}
+    return {(r[0], str(r[1])): r[2] for r in c.execute("SELECT league, eid, MAX(hasta) FROM archivadas WHERE tabla=? GROUP BY 1, 2", (table,))}
+
+
+def retirar(c, now):
+    """Saca de la base las cuotas que ya están completas en un archivo y son de partidos viejos (FUERA). -> {tabla: filas}"""
+    out = {}
+    for t, dias in FUERA.items():
+        if t not in _tables(c): continue
+        filt = ARCHIVABLES[t][0]; quedan = _conservar(c, t)
+        for (lg, eid), hasta in _archivadas(c, t).items():
+            if hasta >= now - dias * 86400 or f"{lg}|{eid}" in quedan: continue
+            ult = c.execute(f"SELECT MAX(ts) FROM {t} WHERE league=? AND eid=? AND {filt}", (lg, eid)).fetchone()[0]
+            if ult is None or ult > hasta: continue      # nada que quitar, o llegaron cuotas después de archivar
+            out[t] = out.get(t, 0) + (c.execute(f"DELETE FROM {t} WHERE league=? AND eid=? AND {filt}", (lg, eid)).rowcount or 0)
+    return out
 
 
 def archivar(db, out_dir, dias=30, now=None):
     """Copia TODAS las filas (de casas que no son Pinnacle) de los eventos viejos a archivos mensuales
     out_dir/archivo-AAAA-MM.db (acumulativos: si el archivo ya existe se le agregan filas sin repetir).
     Escribe out_dir/manifest.json con los eventos y filas esperadas. No borra nada de la base."""
-    now = int(now or time.time()); cutoff = now - int(dias) * 86400
+    now = int(now or time.time()); cutoff = now - int(dias) * 86400; corrida = time.strftime("%Y-%m-%d-%H%M", time.gmtime(now))
     os.makedirs(out_dir, exist_ok=True)
     c = sqlite3.connect(db)
     tabs = _tables(c)
@@ -116,14 +151,14 @@ def archivar(db, out_dir, dias=30, now=None):
     files = set()
     for t, (filt, key, ev) in ARCHIVABLES.items():
         if t not in tabs: continue
-        cand = _candidates(c, t, cutoff)
+        cand = _candidates(c, t, now - min(dias, DIAS.get(t, dias)) * 86400)
         if not cand: continue
         cols = [r[1] for r in c.execute(f"PRAGMA table_info({t})")]
         evs = []
         by_month = {}
         for row in cand:
             lg, eid, last = row[0], row[1], row[2]
-            by_month.setdefault(_month(last), []).append((lg, eid))
+            by_month.setdefault(f"cuotas-{corrida}" if t in DIAS else _month(last), []).append((lg, eid))
             evs.append([lg, eid])
         total = 0
         for mon, lst in by_month.items():
@@ -131,7 +166,8 @@ def archivar(db, out_dir, dias=30, now=None):
             files.add(os.path.basename(fn))
             a = sqlite3.connect(fn)
             a.execute(f"CREATE TABLE IF NOT EXISTS {t}({', '.join(cols)})")
-            a.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS ux_{t} ON {t}({', '.join(cols)})")
+            if t in DIAS: a.execute(f"CREATE INDEX IF NOT EXISTS ix_{t} ON {t}(league, eid)")      # archivo nuevo: no hay con qué repetirse
+            else: a.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS ux_{t} ON {t}({', '.join(cols)})")
             for lg, eid in lst:
                 rows = c.execute(f"SELECT {', '.join(cols)} FROM {t} WHERE league=? AND eid=? AND {filt}", (lg, eid)).fetchall()
                 a.executemany(f"INSERT OR IGNORE INTO {t} VALUES({', '.join('?' * len(cols))})", rows)
@@ -165,6 +201,7 @@ def compactar(db, out_dir):
     man = json.load(open(os.path.join(out_dir, "manifest.json")))
     files = man.get("archivos") or []
     c = sqlite3.connect(db)
+    c.execute("CREATE TABLE IF NOT EXISTS archivadas(tabla TEXT, league TEXT, eid TEXT, hasta INTEGER, filas INTEGER, archivo TEXT)")
     out = {}
     for t, info in (man.get("tablas") or {}).items():
         filt, key, _ = ARCHIVABLES[t]
@@ -172,9 +209,10 @@ def compactar(db, out_dir):
         part = ", ".join(key)
         borr = omit = 0
         for lg, eid in info["eventos"]:
-            n_db = c.execute(f"SELECT COUNT(*) FROM {t} WHERE league=? AND eid=? AND {filt}", (lg, eid)).fetchone()[0]
+            n_db, hasta = c.execute(f"SELECT COUNT(*), MAX(ts) FROM {t} WHERE league=? AND eid=? AND {filt}", (lg, eid)).fetchone()
             if _archived_count(out_dir, files, t, cols, lg, eid) < n_db:
                 omit += 1; continue
+            if t in FUERA: c.execute("INSERT INTO archivadas VALUES(?,?,?,?,?,?)", (t, lg, eid, hasta, n_db, next((f for f in files if "cuotas" in f), None)))
             cur = c.execute(f"""DELETE FROM {t} WHERE rowid IN (
                     SELECT rowid FROM (SELECT rowid,
                         ROW_NUMBER() OVER (PARTITION BY {part} ORDER BY ts, rowid) AS a,
@@ -183,6 +221,7 @@ def compactar(db, out_dir):
             borr += cur.rowcount or 0
         out[t] = borr
         if omit: out[f"{t}:omitidos"] = omit
+    for t, n in retirar(c, man.get("creado") or time.time()).items(): out[t] = out.get(t, 0) + n
     c.commit(); c.close()
     return out
 
