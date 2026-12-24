@@ -179,7 +179,8 @@ def features(row):
             sigs = json.loads(raw) if isinstance(raw, str) else raw
         except Exception:
             sigs = None
-        if isinstance(sigs, dict):
+        from .evidencia import propia
+        if isinstance(sigs, dict) and propia(row):          # las de otro pick del mismo partido no describen a éste
             for k in ("steam", "rlm", "rest", "injury", "divergence_high"):
                 if sigs.get(k) is not None:
                     out[k] = sigs[k]

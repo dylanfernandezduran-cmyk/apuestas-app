@@ -89,7 +89,7 @@ def _public_line(analysis):
     s = _sig(analysis, "publico")
     t = (s.get("figures") or {}).get("tickets")
     if s.get("verdict") == "en_contra" and t is not None:
-        return dict(t=f"Sólo {t:.0f}% de las apuestas van de este lado: ir contra el público ha perdido en el récord.", k="neg")
+        return dict(t=f"Sólo {t:.0f}% de las apuestas van de este lado: por precaución no se publica (regla en evaluación).", k="neg")
     return None
 
 

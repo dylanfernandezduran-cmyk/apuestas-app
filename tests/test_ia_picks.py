@@ -123,12 +123,17 @@ FICHA = dict(estado="ESPERAR", codigo="alineacion", motivo="jugador clave en dud
              fuentes=[dict(fuente="Pinnacle", ts=1)], registrados=[dict(label="Osos -4.5", odds=-110, estado="INVALIDADO", motivo="se registró sin precio de Pinnacle para comparar")], lados={})
 AUT = dict(lost=3, total=6, counts={}, labels={}, causas=[dict(code="mercado_en_contra", label="El mercado se movió en contra", n=2), dict(code="variacion", label="Variación normal", n=1)], juicio=dict(error=2, bien_perdida=1, sin_saber=0),
            recent=[dict(id=1, label="Lobos ML", sport="nfl", league="nfl", eid="77", home="Zorros", away="Lobos", odds=120, book="Casa Uno", status="PERDIDO", score="Lobos 10 @ Zorros 20", clv=2.0, p=.46, causas=[dict(code="variacion", label="Variación normal", evidencia="CLV +2.0 pp")], juicio="bien_perdida")])
+AUT["counts"] = dict(error_precio=2, sorpresa=1)
+AUT["signals"] = [dict(key="rlm", name="Dinero vs público", n=129, pct=59.7, esperado=48.9, clase="sin_mejora", verdict="Sin mejora demostrable", todos=dict(n=277, pct=44.8, esperado=44.8)), dict(key="modelo", name="Modelo", n=90, pct=55.0, esperado=54.0, clase="insuficiente", verdict="Evidencia insuficiente", todos=None)]
+AUT["vigilancia"] = dict(series=[dict(nombre="Sugerencias", estado="estable"), dict(nombre="Fútbol, ganador visitante", estado="degradado")], cambios=[dict(nombre="Quitar un bloqueo", estado="en simulación", partidos=12, minimo=300)])
 EST = dict(updated=1, counts=dict(APROBADO=1, ESPERAR=0, PASS=0, INVALIDADO=1), reglas=dict(cuota_minima=1.6), nota="", picks=[dict(label="Toros +2.5", home="Toros", away="Ranas", start_ts=5, league="nfl", eid="9", odds=105, book="Casa Uno", estado="APROBADO", motivo="ok")],
            invalidados=[dict(label="Osos -4.5", home="Osos", away="Patos", start_ts=5, league="nfl", eid="8", odds=-110, book="Casa Uno", estado="INVALIDADO", motivo="se registró sin precio de Pinnacle para comparar")])
 J8, J77 = dict(juego=dict(liga="nfl", eid="8")), dict(juego=dict(liga="nfl", eid="77"))
 DIEZ = [("¿Por qué se recomienda este pick?", J8, ["Hoy no se recomienda Osos -3.5", "Esperar", "Fulano Pérez", "1.89", "Invalidado"], ["Está aprobado"]),
         ("¿Qué puede salir mal?", J8, ["Sigue en duda Fulano Pérez"], []), ("¿Qué información falta confirmar?", J8, ["si juega Fulano Pérez"], []),
         ("¿Qué evidencia histórica respalda esta selección?", J8, ["6-4", "sin prueba"], []), ("¿Por qué perdió este pick?", J77, ["Lobos ML", "Variación normal", "buena apuesta que perdió"], ["Osos"]),
+        ("¿Qué señales ayudan?", {}, ["ninguna señal demuestra", "Dinero vs público (44.8% contra 44.8% esperado, n=277)", "Con muestra insuficiente: Modelo"], ["favorable:"]),
+        ("¿Hay algún mercado que haya empeorado?", {}, ["Rinde peor de lo prometido: Fútbol, ganador visitante", "Quitar un bloqueo (en simulación, 12 de 300 partidos)", "Ninguno se activa solo"], []),
         ("¿Por qué perdió este pick?", J8, ["No tengo un pick calificado de ese partido"], ["Lobos"]), ("¿Qué picks están aprobados?", {}, ["Aprobados ahora: 1", "Toros +2.5", "Osos -4.5", "Invalidados: 1"], ["Aprobado: Osos"])]
 
 

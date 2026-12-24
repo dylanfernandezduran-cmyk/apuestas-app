@@ -1716,3 +1716,7 @@ body.pzui .mono,body.pzui .m,body.pzui .pz .m{font-family:var(--font)}
 .fi-reg{margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(var(--bg-rgb),.24);border:1px solid rgba(var(--fg-rgb),.08);font-size:13px}.fi-reg>b{font-size:11px;letter-spacing:.08em;margin-right:6px}.fi-reg small{display:block;margin-top:4px;color:rgba(var(--lbl-rgb),.65);line-height:1.4}
 .fi-h{font:700 13px var(--font);margin:16px 0 2px}.fi-rv{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--pz-line);color:var(--pz-tx);text-decoration:none}
 .fi-rv>div{min-width:0}.fi-rv b{font-size:14px;display:block}.fi-rv small{display:block;font-size:12px;line-height:1.4;color:var(--pz-mut)}.fi-rv>span{text-align:right;white-space:nowrap;font-size:14px}
+/* Errores: señales con clase estadística, vigilancia y simulación */
+.evs{padding:12px 0;border-bottom:1px solid var(--sep)}.evs-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.evs-h b{font-weight:600;min-width:0}.evs-c{flex:none;font-size:13px;font-weight:600;text-align:right}.evs-c.mut{font-weight:500}
+.evs>small{display:block;margin-top:4px;color:var(--label-2);line-height:1.4}.evs .ali-d{margin-top:6px}.evs-c.pe,.pz .pe{color:var(--orange)}
+.pz .evs .pz-tr{gap:14px}.pz .evs .pz-tr>span:last-child{text-align:right}

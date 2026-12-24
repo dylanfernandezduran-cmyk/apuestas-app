@@ -605,7 +605,7 @@ def _lesiones(out, cand):
         return _sig("lesiones", "neutral", " · ".join(parts) or "bajas similares", figs)
 
     if confirmed:
-        return _sig("lesiones", "a_favor", " · ".join(parts) or "alineaciones confirmadas, sin baja clave", figs)
+        return _sig("lesiones", "neutral", " · ".join(parts) or "alineaciones confirmadas, sin baja clave", figs)      # vale igual para los dos lados: no es «a favor»
     if parts:
         return _sig("lesiones", "sin_dato" if unpublished and not confirmed else "neutral",
                     " · ".join(parts), figs)
@@ -747,7 +747,9 @@ def _fisico(out, cand):
 
 
 def _publico(cand, out):
-    """Público = % de apuestas (tickets) de este lado. En el récord (4-dic), los picks con ≤35% de las apuestas
+    """OJO (exp. 32, 24-dic): la regla no se sostuvo después de escribirla (49 picks: 59 % contra 51 % esperado) y en 1,920 lecturas de todos los
+    partidos no hay diferencia. Sigue activa hasta que la simulación (vigilancia.CAMBIOS, «sin-bloqueo-publico») permita decidir.
+    Público = % de apuestas (tickets) de este lado. En el récord (4-dic), los picks con ≤35% de las apuestas
     perdieron fuerte aun controlando por el momio (112 picks, 30% de acierto vs 44% esperado, −42u). Contrario a la
     creencia de «ir contra el público»; un estudio académico tampoco encontró rentable seguir el RLM. Se marca en contra."""
     r = _rlm(cand, out); f = r.get("figures") or {}
@@ -759,7 +761,7 @@ def _publico(cand, out):
     if t is None: return _sig("publico", "sin_dato", "% de apuestas: sin dato", dict(tickets=None, money=m))
     figs = dict(tickets=t, money=m)
     if t <= CONTRARIAN_MAX:
-        return _sig("publico", "en_contra", f"Sólo {t:.0f}% de las apuestas de este lado: ir contra el público ha perdido en el récord", figs)
+        return _sig("publico", "en_contra", f"Sólo {t:.0f}% de las apuestas de este lado: el lado menos apostado no se publica por precaución (regla en evaluación)", figs)
     return _sig("publico", "neutral", f"{t:.0f}% de las apuestas de este lado", figs)
 
 
@@ -830,7 +832,7 @@ def publish_reason(cand, analysis, conf, status, ctx=None):
     pub = next((x for x in ((analysis or {}).get("signals") or []) if x.get("key") == "publico"), None)
     if pub and pub.get("verdict") == "en_contra":
         t = (pub.get("figures") or {}).get("tickets")
-        return f"contra el público: sólo {t:.0f}% de las apuestas de este lado (en el récord esos picks perdieron fuerte)"
+        return f"contra el público: sólo {t:.0f}% de las apuestas de este lado (freno preventivo, en evaluación)"
     ctx = ctx or {}
     if ctx.get("key_doubt"):
         names = ", ".join((ctx.get("key_doubt_names") or [])[:3])
@@ -881,7 +883,7 @@ def lean_probable(c):
 
 def _against_reason(k):
     return ("la línea se movió en contra de este lado" if k == "movimiento" else "RLM / dinero profesional en contra de este lado") + \
-           " (en el récord esos picks pierden: 72-86, −32u)"
+           " (freno preventivo, en evaluación)"
 
 
 def _fam(out):
