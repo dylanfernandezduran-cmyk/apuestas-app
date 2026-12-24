@@ -204,3 +204,11 @@ def test_el_worker_acepta_todas_las_herramientas():
 def test_ia_explica_acarreos_de_nfl_y_no_inventa_otras_estadisticas():
     a, b = _ia("¿Cómo afectan las bajas a los acarreos de D'Andre Swift?", "¿Cómo afectan las lesiones de los Packers a los acarreos de Josh Jacobs?")
     for r, n in ((a, "Swift"), (b, "Jacobs")): assert n in r["t"] and "acarreos con quien juega hoy" in r["t"] and "Pinnacle sin margen" in r["t"] and not r["malas"], r
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="sin node")
+def test_ia_habla_del_equipo_por_el_que_se_pregunta():
+    """En el sitio, «las bajas de los Hornets» empezaba con Franz Wagner, que es de Orlando."""
+    a, b, c = _ia("¿Cómo afectan las lesiones de los Hornets?", "¿Quién absorbe las bajas de Orlando?", "¿Cómo afectan las bajas al partido Hornets Magic?")
+    assert "Wagner" not in a["t"] and "Charlotte Hornets" in a["t"] and "Orlando Magic: bajas" not in a["t"]; assert "Franz Wagner" in b["t"] and "Charlotte Hornets: " not in b["t"]
+    assert "Orlando Magic" in c["t"] and "Charlotte Hornets" in c["t"]; assert not any(x["malas"] for x in (a, b, c))
