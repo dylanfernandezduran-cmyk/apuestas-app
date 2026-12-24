@@ -1,0 +1,53 @@
+{
+ "turnos_al_bat": {
+  "n": 16392,
+  "mae_sin": 0.5805,
+  "mae_con": 0.5725,
+  "mejora_mae": 0.008,
+  "ic": [
+   0.0055,
+   0.0104
+  ]
+ },
+ "turnos_por_lugar": {
+  "1": 4.52,
+  "2": 4.42,
+  "3": 4.32,
+  "4": 4.21,
+  "5": 4.07,
+  "6": 3.92,
+  "7": 3.81,
+  "8": 3.63,
+  "9": 3.5
+ },
+ "hits": {
+  "n": 16392,
+  "partidos": 939,
+  "mejora_pct": 0.047,
+  "ic_pct": [
+   -0.004,
+   0.097
+  ],
+  "p": 0.0355,
+  "mae_sin": 0.6841,
+  "mae_con": 0.6841,
+  "afectados_pct": 0.104,
+  "n_afectados": 4193,
+  "cumple": false
+ },
+ "bases": {
+  "n": 16392,
+  "partidos": 939,
+  "mejora_pct": 0.026,
+  "ic_pct": [
+   -0.02,
+   0.072
+  ],
+  "p": 0.137,
+  "mae_sin": 1.3524,
+  "mae_con": 1.35,
+  "afectados_pct": 0.035,
+  "n_afectados": 4193,
+  "cumple": false
+ }
+}

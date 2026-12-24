@@ -1,0 +1,74 @@
+{
+ "carries": {
+  "real": {
+   "n": 1214,
+   "partidos": 381,
+   "mejora_pct": 2.23,
+   "ic_pct": [
+    1.556,
+    2.908
+   ],
+   "p": 0.0005,
+   "mae_sin": 4.2475,
+   "mae_con": 4.0998,
+   "afectados_pct": 6.265,
+   "n_afectados": 304
+  },
+  "conocido": {
+   "n": 1214,
+   "partidos": 381,
+   "mejora_pct": 1.557,
+   "ic_pct": [
+    0.87,
+    2.246
+   ],
+   "p": 0.0005,
+   "mae_sin": 4.2475,
+   "mae_con": 4.1411,
+   "afectados_pct": 4.87,
+   "n_afectados": 304
+  },
+  "regularizacion": 10.0,
+  "por_temporada": {
+   "2025": 1.78,
+   "2026": 1.24
+  },
+  "cumple": true
+ },
+ "rush_yds": {
+  "real": {
+   "n": 1226,
+   "partidos": 381,
+   "mejora_pct": 0.565,
+   "ic_pct": [
+    0.334,
+    0.803
+   ],
+   "p": 0.0005,
+   "mae_sin": 25.7295,
+   "mae_con": 25.2701,
+   "afectados_pct": 1.733,
+   "n_afectados": 307
+  },
+  "conocido": {
+   "n": 1226,
+   "partidos": 381,
+   "mejora_pct": 0.469,
+   "ic_pct": [
+    0.244,
+    0.711
+   ],
+   "p": 0.0005,
+   "mae_sin": 25.7295,
+   "mae_con": 25.1208,
+   "afectados_pct": 1.585,
+   "n_afectados": 307
+  },
+  "regularizacion": 10.0,
+  "por_temporada": {
+   "2025": 0.52,
+   "2026": 0.39
+  },
+  "cumple": false
+ }
+}

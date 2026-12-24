@@ -32,6 +32,8 @@ La base SQLite vive comprimida (`history.db.gz`) en la rama `estado`. El usuario
 
 ## Mapa rápido
 - Experimentos prospectivos: `server/experimentos.py`, tablas `cc_preds`, `pm_preds`, `fj_preds`, `exp_preds`, `sim_preds`. Evaluación automática en `server/evaluacion.py`.
+- Alineación en props (exp. 29, experimental, no genera picks): NBA `server/alineacion.py` (motor `li-v1`, tabla `li_box`), `server/impacto.py` (pantalla, revisión de picks en `prop_reeval`, control de calidad); NFL acarreos `server/nfl_ausencias.py`. Coeficientes congelados en `server/datos/*_v1.json`: una versión nueva lleva otro nombre. `/api/alineacion/{nba|nfl}/{eid}`, pantalla en `static/alineacion.js`.
+- Errores de props: `server/errores_props.py` (tabla `prop_errores`). Clasifica hechos en ganados y perdidos por igual; no cambies un modelo por un grupo con menos de 30 casos o sin señal estadística.
 - Monte Carlo: `server/montecarlo.py`. Escáner: `server/escaner.py`. Métricas: `server/metricas.py`.
 - Avance y pendientes: `docs/PROGRESO.md` y `docs/registro_tareas.json`.
 

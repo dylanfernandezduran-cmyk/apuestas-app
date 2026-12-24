@@ -137,11 +137,11 @@ async function viewRadar(scope, sp){
 const PZ_SIDE = s => s==='over'?'Más de':'Menos de';
 function pzPropRow(p){
   const h=p.hit10||{};
-  return `<a class="pz-row" href="#/juego/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}">
+  return `<a class="pz-row" href="#/prop/${encodeURIComponent(p.league)}/${encodeURIComponent(p.eid)}/${encodeURIComponent(p.aid)}/${encodeURIComponent(p.key)}">
     <div class="pz-meta m">${esc((p.league||'').toUpperCase())} · ${esc(pzTime(new Date((p.start_ts||0)*1000).toISOString()))} · ${esc((p.team||'').toUpperCase())} · PROP</div>
     <div class="pz-main"><div><div class="pz-pick">${esc(p.player)}</div><div class="pz-mk">${PZ_SIDE(p.side)} ${p.line} ${esc((p.label||'').toLowerCase())}</div></div>
       <div class="pz-odds"><b class="m">${pzAm(p.price)}</b><small class="m">${esc((p.book||'').toUpperCase())}</small></div></div>
-    <div class="pz-st m"><span class="pos">apuesta ${pzU(p.units)}</span><span>EV ${pzSg(p.ev,1,'%')}</span><span>Pinnacle ${pzPc(p.p_pin)}</span><span>modelo ${pzPc(p.p_model)}</span>${p.mu!=null?`<span>proyección ${Number(p.mu).toFixed(1)}</span>`:''}</div>
+    <div class="pz-st m"><span class="pos">apuesta ${pzU(p.units)}</span><span>EV ${pzSg(p.ev,1,'%')}</span><span>Pinnacle ${pzPc(p.p_pin)}</span><span>modelo ${pzPc(p.p_model)}</span>${p.mu!=null?`<span>proyección ${Number(p.mu).toFixed(1)}</span>`:''}</div>${p.calidad&&typeof aliChip==='function'?`<div class="ali-c">${aliChip(p.calidad)}</div>`:''}
   </a>`;
 }
 const pzDayOf = ts => new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(ts*1000));
@@ -685,6 +685,7 @@ async function viewErrores(){
     <div class="pz-sec"><span>Por qué se perdió</span><span class="m">${tot(lost)}</span></div>${lost.map(k=>bar(k,'neg')).join('')}
     <div class="pz-sec"><span>Por qué se ganó</span><span class="m">${tot(won)}</span></div>${won.map(k=>bar(k,'pos')).join('')}
     ${C.dato_cruzado?`<p class="pz-foot">${C.dato_cruzado} picks tenían un momio sospechoso (casa con los lados cruzados). Ya se filtran: una casa que difiere más de 12 pp del precio justo se ignora.</p>`:''}
+    ${typeof aliErrores==='function'?aliErrores(b):''}
     <div class="pz-sec"><span>Señales: ¿aciertan?</span><span class="m">MÍN. ${b.min_n} PARA CONCLUIR</span></div>${(b.signals||[]).map(sig).join('')||'<div class="pz-empty">Sin datos de señales todavía.</div>'}
     <div class="pz-sec"><span>Lo que más falla</span><span class="m">SE BLOQUEA SOLO</span></div>${(b.fails||[]).map(x=>seg(x,true)).join('')||'<div class="pz-empty">Ningún grupo pierde de forma consistente con suficientes picks todavía.</div>'}
     <div class="pz-sec"><span>Lo que funciona</span></div>${(b.works||[]).map(x=>seg(x,false)).join('')||'<div class="pz-empty">Todavía no hay grupos con suficientes picks y resultado positivo.</div>'}

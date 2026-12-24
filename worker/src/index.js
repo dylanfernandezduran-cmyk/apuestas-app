@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { REGLAS, MODOS, VISION } from './prompt.js';
 import HERRAMIENTAS from './herramientas.js';
 
-export const LIM = { cuerpo: 60000, imagen: 1000000, mensajes: 26, texto: 9000, total: 42000, herramientas: 32, salida: { rapido: 380, otro: 850 }, espera: 14000 };
+export const LIM = { cuerpo: 60000, imagen: 1000000, mensajes: 26, texto: 9000, total: 42000, herramientas: 40, salida: { rapido: 380, otro: 850 }, espera: 14000 };
 const CF = { gemma: { m: '@cf/google/gemma-4-26b-a4b-it', n: 'Gemma 4', ent: 9091, sal: 27273, vista: true }, glm: { m: '@cf/zai-org/glm-4.7-flash', n: 'GLM 4.7 Flash', ent: 5500, sal: 36400 } };   // neuronas por millón de tokens
 const POR_NOMBRE = new Map(HERRAMIENTAS.map(h => [h.name, h]));
 class Falla extends Error { constructor(codigo, estado, reintentar) { super(codigo); this.codigo = codigo; this.estado = estado || 400; this.reintentar = !!reintentar; } }
