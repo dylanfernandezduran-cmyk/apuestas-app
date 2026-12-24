@@ -32,7 +32,7 @@ import time
 # tablas cuyo conteo NUNCA puede bajar (registros que no se recuperan si se pierden)
 PROTEGIDAS = ("picks", "pick_versions", "predictions", "extra_picks", "prop_picks", "pm_preds", "cc_preds",
               "conf_log", "sim_preds", "lineup_snap", "inj_events", "splits", "fut_partido", "fut_jp", "fj_preds", "exp_preds", "nfl_jp", "revisiones", "nba_min_snap",
-              "li_box", "prop_reeval", "prop_errores")
+              "li_box", "prop_reeval", "prop_errores", "pick_estados", "clv_correcciones")
 # tablas que deben existir en una base sana
 REQUERIDAS = ("picks", "lines", "predictions")
 # tabla -> (filtro de filas compactables, columnas de la clave de una cuota, columnas del evento)

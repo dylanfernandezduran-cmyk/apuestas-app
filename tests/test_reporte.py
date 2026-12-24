@@ -57,13 +57,13 @@ def _mx(monkeypatch, books, age_s=600):
     monkeypatch.setattr(MC, "snapshot", lambda lg, eid, max_age_h=36, now=None: (books, time.time() - age_s))
 
 
-def test_casa_de_mexico_con_valor_da_apostar_a_confirmar(monkeypatch):
+def test_casa_de_mexico_con_valor_pide_confirmar(monkeypatch):
     _patch(monkeypatch)
     # EE. UU. no llega (-1.0%), pero Betano MX paga 1.95 con prob. justa 0.55 -> +7.25% (exige 4% en fútbol)
     _mx(monkeypatch, {"pinnacle": {"home": 1.75, "draw": 4.0, "away": 5.0}, "betano.mx": {"home": 1.95, "draw": 3.5, "away": 4.4},
                       "bet365.de": {"home": 2.30, "draw": 3.0, "away": 4.0}})
     r = R.build(_out([_c("Home ML", -1.0, 0.55, price=-125, market="ML")], league="eng.1"))
-    assert r["verdict"] == "APOSTAR" and "Betano MX" in r["title"] and "confirma" in r["title"]
+    assert r["verdict"] == "ESPERAR" and "Betano MX" in r["title"] and "confirma" in r["title"]      # una sola casa sin respaldo no aprueba
     assert r["best"]["mx"]["book"] == "betano.mx"          # bet365.de paga más, pero no es una casa de México
     assert r["mx"]["n_mx"] == 1
 

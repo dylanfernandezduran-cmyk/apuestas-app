@@ -7,12 +7,15 @@ def _mk(pin_home=-120, pin_away=+100, dk_home=-105, dk_away=-115, spread_line=-3
                spread=dict(home=dict(line=spread_line, price=-110), away=dict(line=-spread_line, price=-110)))
     dk = dict(id="dk", name="DraftKings", kind="book", ml=dict(home=dk_home, away=dk_away),
               spread=dict(home=dict(line=spread_line, price=-102), away=dict(line=-spread_line, price=-118)))
+    fd = dict(id="fd", name="FanDuel", kind="book", ml=dict(home=dk_home - 3, away=dk_away - 3))      # respalda el precio de DraftKings
     cons = dict(id="cons", name="Consenso", kind="consensus", ml=dict(home=-130, away=+110))
     from server.market import nv_of
-    return dict(books=[pin, dk, cons], sharp_nv=nv_of(pin))
+    return dict(books=[pin, dk, fd, cons], sharp_nv=nv_of(pin))
 
 def _c(market="ML", side="home", price=-130, p_model=0.60, p_nv=0.55, line=None, w=0.5):
     return M._cand(market, side, f"x {side}", price, p_model, p_nv, w, line=line)
+
+CUMPLE = dict(ev_pin=3.0, nv_src="Pinnacle", book_real=True, respaldo=True)      # lo que pide server/contrato.py
 
 def test_reprice_usa_pinnacle_y_mejor_cuota():
     mk = _mk()
@@ -92,7 +95,7 @@ def test_jugador_en_duda_y_abridor_sin_confirmar_no_se_publican():
     from server.data import _is_doubt
     assert _is_doubt("Questionable") and _is_doubt("Day-To-Day") and _is_doubt("Doubtful")
     assert not _is_doubt("Out") and not _is_doubt("Probable")       # el OUT ya está en el precio de Pinnacle
-    c = _c(price=-110); c["ev"] = 3.0
+    c = dict(_c(price=-110), ev=3.0, **CUMPLE)
     ok = dict(n_present=6, n_agree=6)
     assert Q.publish_reason(c, ok, dict(level="Alta"), "PICK", dict(key_doubt=True, key_doubt_names=["J. Doe (Questionable)"])).startswith("jugador clave en duda")
     assert Q.publish_reason(c, ok, dict(level="Alta"), "PICK", dict(critical_missing="abridor de MLB sin confirmar")) == "abridor de MLB sin confirmar"
@@ -232,7 +235,7 @@ def test_futbol_sin_modelo_en_lado_y_sin_duplicar_menos_medio():
 
 # ---- público / sharp
 def test_contra_el_publico_no_se_publica_y_se_explica():
-    c = _c(price=-110); c["ev"] = 3.0; c["signals"] = dict(tickets=28, money=40)
+    c = dict(_c(price=-110), ev=3.0, **CUMPLE); c["signals"] = dict(tickets=28, money=40)
     an = Q.panel(dict(market={}), c, None)
     pub = next(x for x in an["signals"] if x["key"] == "publico")
     assert pub["verdict"] == "en_contra"

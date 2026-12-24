@@ -21,7 +21,7 @@ function nbCard(it){
       <div><span>NRNM</span><b class="mono">${it.p_final.toFixed(1)}%</b></div>
       <div><span>Implícita</span><b class="mono">${it.p_implied.toFixed(1)}%</b></div>
       <div><span>Ventaja</span><b class="mono ${it.edge_pp>0?'pos':it.edge_pp<0?'neg':''}">${nbSign(it.edge_pp,1,' pp')}</b></div>
-      <div><span>Confianza</span><b>${esc(it.confidence==='no aplica'?'—':it.confidence)}</b></div>
+      <div><span>Cuota</span><b class="mono">${it.odds==null?'—':(it.odds>0?1+it.odds/100:1+100/-it.odds).toFixed(2)}</b></div>
     </div>
     <div class="nb-line"><span>Apertura → actual</span><span class="mono">${lineTxt}</span>${moved?'<i class="nb-mv">movió</i>':''}</div>
     ${locks.length?`<div class="nb-locks">${locks.map(l=>`<span title="${esc(l.reason)}"><b>🔒 ${esc(l.label)}</b> ${esc(l.reason)}</span>`).join('')}</div>`:''}

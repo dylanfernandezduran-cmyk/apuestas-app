@@ -137,9 +137,10 @@ def _am_dec(a):
     a = float(a); return 1 + a / 100 if a > 0 else 1 + 100 / -a
 
 
-def outcome(mk, side, line, fh, fa):
-    """1 gana · 0 pierde · None push/no aplica."""
+def outcome(mk, side, line, fh, fa, empate=False):
+    """1 gana · 0 pierde · None push/no aplica. `empate`: 1X2 (fútbol), donde el empate es un resultado: pierden local y visitante."""
     if mk == "ml":
+        if empate and (fh == fa or side == "draw"): return int((fh == fa) == (side == "draw"))
         if fh == fa: return None
         return int((fh > fa) == (side == "home"))
     if mk == "spread":
@@ -153,16 +154,7 @@ def outcome(mk, side, line, fh, fa):
 
 
 def _closing_nv(c, lg, eid, mk, side, line, st):
-    other = {"home": "away", "away": "home", "over": "under", "under": "over"}.get(side)
-    last = {}
-    for s_, ln, pr in c.execute("SELECT side, line, price FROM lines WHERE league=? AND eid=? AND book='pin' AND market=? AND ts<=? ORDER BY ts",
-                                (lg, eid, mk, st)):
-        if mk != "ml" and (ln is None or abs((ln if s_ in ("home", "over") else (-ln if mk == "spread" else ln)) - (line if side in ("home", "over") else (-line if mk == "spread" else line))) > 1e-6):
-            continue
-        last[s_] = pr
-    if side in last and other in last:
-        a, b = 1 / _am_dec(last[side]), 1 / _am_dec(last[other]); return a / (a + b)
-    return None
+    return history.cierre_pin(c, lg, eid, mk, side, None if mk == "ml" else line, st)
 
 
 def _stats(rows):
@@ -209,7 +201,7 @@ def evaluate(now=None):
             if sport == "tenis" and mk != "ml":
                 if gh is None: continue
                 fh, fa = gh, ga
-            y = outcome(mk, side, line if mk != "ml" else None, fh, fa)
+            y = outcome(mk, side, line if mk != "ml" else None, fh, fa, sport == "futbol")
             if y is None: continue
             cl = _closing_nv(c, lg, str(eid), mk, side, line, st)
             rows.append(dict(bucket=bk, y=y, p=p_nv, price=price, clv=(cl - 1 / _am_dec(price)) if cl is not None else None, ev=ev, mk=mk, lg=lg))
@@ -223,7 +215,7 @@ def retro(max_days=60, now=None):
     se ponen en su valor neutral (7 y 5). Momento de decisión: 3 h antes del inicio."""
     from .reporte import need_ev
     now = now or time.time()
-    AN = ("an68", "an69", "an75", "an123", "an71", "an79", "an2988", "an247")
+    AN = ("an68", "an69", "an123", "an71", "an79", "an2988", "an247")
     rows = []
     with history._lock:
         c = history._open()
@@ -271,7 +263,7 @@ def retro(max_days=60, now=None):
                         + 7 + 5 + (5 if T - mine[2] <= 3 * 3600 else 0) + (5 if nb >= 4 else 0)
                     ffh, ffa = (gh, ga) if (f[0] == "tenis" and mk != "ml" and gh is not None) else (fh, fa)
                     if f[0] == "tenis" and mk != "ml" and gh is None: continue
-                    y = outcome(mk, side, line if mk != "ml" else None, ffh, ffa)
+                    y = outcome(mk, side, line if mk != "ml" else None, ffh, ffa, sport == "futbol")
                     if y is None: continue
                     cl = _closing_nv(c, lg, str(eid), mk, side, line, st)
                     rows.append(dict(bucket=bucket(sc), y=y, p=p_nv, price=bp, ev=ev, mv=mv, lg=lg, mk=mk, book=bk, sport=f[0],

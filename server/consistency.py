@@ -394,9 +394,9 @@ def _close_price(c, league, eid, start_ts, market, side, line):
     """Última cuota pre-saque en `lines` para ese mercado/lado/línea. Prefiere book pin; si no, mediana."""
     args = [league, str(eid), market, side, int(start_ts)]
     if line is None:
-        sql = "SELECT book, price, ts FROM lines WHERE league=? AND eid=? AND market=? AND side=? AND ts<=? AND price IS NOT NULL"
+        sql = "SELECT book, price, ts FROM lines WHERE league=? AND eid=? AND market=? AND side=? AND ts<=? AND price IS NOT NULL AND book<>'an75'"
     else:
-        sql = "SELECT book, price, ts FROM lines WHERE league=? AND eid=? AND market=? AND side=? AND ts<=? AND price IS NOT NULL AND line IS NOT NULL AND ABS(line-?)<1e-6"
+        sql = "SELECT book, price, ts FROM lines WHERE league=? AND eid=? AND market=? AND side=? AND ts<=? AND price IS NOT NULL AND book<>'an75' AND line IS NOT NULL AND ABS(line-?)<1e-6"
         args.append(float(line))
     rows = list(c.execute(sql, args))
     if not rows:

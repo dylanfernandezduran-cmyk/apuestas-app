@@ -11,6 +11,7 @@ from . import market as MK
 from . import probs as PR
 from . import prediction as PRED
 from . import record as REC
+from . import contrato as CT
 from . import live as LV
 
 CDMX = ZoneInfo(TZ)
@@ -657,7 +658,7 @@ async def picks(scope="24h"):
             return dict(game=a.get("game") or g, lean=None, approved=False, block_reason=None, status="SIN_MODELO", confidence=None,
                         has_odds=bool(a.get("odds")), pred=None, top=[], model=None, brief=None, published=False,
                         discard_reason="sin modelo: muestra insuficiente o equipos de ligas distintas (no se fuerza un pick)",
-                        analysis=None, suggestions=[], quality_ok=False)
+                        analysis=None, suggestions=[], quality_ok=False, estado=CT.veredicto(None))
         p = a["picks"]
         try:
             from . import validation as VAL
@@ -668,13 +669,15 @@ async def picks(scope="24h"):
                     pred=_pred_brief(a.get("pred")),
                     top=[c for c in p["candidates"][:3]], model=a.get("model"), brief=PR.brief(a.get("probs")),
                     published=bool(p.get("published")), discard_reason=p.get("discard_reason"),
-                    analysis=p.get("analysis"), suggestions=p.get("suggestions") or [], quality_ok=bool(p.get("quality_ok")))
+                    analysis=p.get("analysis"), suggestions=p.get("suggestions") or [], quality_ok=bool(p.get("quality_ok")),
+                    estado=dict(CT.veredicto(p, bool(a.get("odds"))), **{k: (p.get("contrato") or {})[k] for k in ("label", "min_price", "min_dec") if (p.get("contrato") or {}).get(k)}))
     rs = [r for r in await asyncio.gather(*[one(g) for g in games]) if r]
     # Pick YA REGISTRADO con valor: se sigue mostrando aunque después cambie el precio (antes desaparecía de la pantalla pero
     # seguía contando en el récord). Se muestra con el momio y la casa a los que se registró.
     try:
         from . import record as _REC
-        by = {}
+        from . import revision as RV
+        by, est = {}, RV.ultimos()
         for lg in {r["game"]["league"] for r in rs}:
             for row in [x for v in (_REC.games_rows(lg, [r["game"]["id"] for r in rs if r["game"]["league"] == lg]) or {}).values() for x in v]:
                 if row.get("tier") in ("valor", "seguro") and row.get("status") == "PENDIENTE" and row.get("type", "main") == "main":
@@ -687,6 +690,8 @@ async def picks(scope="24h"):
                 r["recorded"] = dict(label=row.get("label"), odds=row.get("odds"), book=row.get("book"), tier=row.get("tier"),
                                      line=row.get("line"), market=row.get("market"), selection=row.get("selection"),
                                      p_final=row.get("p_final"), p_nv=row.get("p_nv"), ev=row.get("ev"), created_at=row.get("created_at"))
+                e = est.get(row.get("id"))
+                if e: r["recorded"].update(estado=e["estado"], codigo=e["codigo"], motivo=e["motivo"], revisado=e["ts"])
     except Exception:
         pass
     from . import quality as Q

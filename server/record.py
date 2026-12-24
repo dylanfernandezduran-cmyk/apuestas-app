@@ -220,10 +220,24 @@ def record_analysis(a, now=None):
         try: reconcile(rows, now, pred=(a or {}).get("pred"))
         except Exception: pass
         n = record_rows(rows)
+    if pre and key:
+        try: _reprogramado(key, g, now)
+        except Exception: pass
     if pre and key and a:
         try: enforce_pred(a.get("pred"), key, now, sport=g.get("sport"))
         except Exception: pass
     return n
+
+
+def _reprogramado(key, g, now):
+    """Si el partido cambió de hora, los picks abiertos se quedaban con la vieja: se cerraba mal el CLV y se calificaba antes de tiempo."""
+    from .data import parse_dt
+    d = parse_dt(g.get("date")); st = int(d.timestamp()) if d else 0
+    if st <= now: return
+    with history._lock:
+        c = _c()
+        if c is None: return
+        c.execute("UPDATE picks SET start_ts=?, updated_at=? WHERE league=? AND eid=? AND status='PENDIENTE' AND ABS(start_ts-?)>300", (st, int(now), *key, st)); c.commit()
 
 
 def _fam_sport(sport):
@@ -563,19 +577,8 @@ def clv_pp(c, league, eid, start_ts, market, selection, line, odds):
     registrada. Positivo = se consiguió mejor precio que el justo de cierre (la señal más confiable de que hay ventaja).
     En hándicap/total sólo si Pinnacle cerró en la misma línea. None si no hay dato (nunca se estima)."""
     if odds is None or market not in ("ml", "spread", "total") or selection not in _OTHER: return None
-    ts = c.execute("SELECT MAX(ts) FROM lines WHERE league=? AND eid=? AND book='pin' AND market=? AND side=? AND ts<?",
-                   (league, str(eid), market, selection, start_ts)).fetchone()[0]
-    if ts is None: return None
-    rows = c.execute("SELECT side, line, price FROM lines WHERE league=? AND eid=? AND book='pin' AND market=? AND ts=?",
-                     (league, str(eid), market, ts)).fetchall()
-    mine = next((r for r in rows if r[0] == selection), None)
-    if not mine or mine[2] is None: return None
-    if market != "ml" and (mine[1] is None or line is None or abs(float(mine[1]) - float(line)) > 1e-9): return None
-    # ML de fútbol es 1X2: se quita el vig con los TRES lados (local, empate, visitante); si falta uno, no hay dato
-    sides = ("home", "draw", "away") if market == "ml" and any(r[0] == "draw" for r in rows) else (selection, _OTHER[selection])
-    ps = {r[0]: am_to_prob(int(r[2])) for r in rows if r[0] in sides and r[2] is not None}
-    if len(ps) != len(sides): return None
-    return round((ps[selection] / sum(ps.values()) - am_to_prob(int(odds))) * 100, 2)
+    p = history.cierre_pin(c, league, eid, market, selection, line, start_ts)
+    return None if p is None else round((p - am_to_prob(int(odds))) * 100, 2)
 
 def clv_reason(market, selection, odds):
     """Por qué un pick no puede tener CLV (None = sí podría tenerlo si hay cierre de Pinnacle)."""
@@ -596,7 +599,7 @@ def _set_clv(c, pid, v, r=None):
 def backfill_clv(limit=2000, recheck_days=3):
     """Calcula el CLV de picks calificados que aún no lo tienen. Si no hay cierre se guarda NULL + clv_status
     (no se vuelve a buscar salvo que el partido sea de los últimos `recheck_days` días: el cierre pudo llegar tarde)."""
-    n = 0
+    n = corregir_clv()
     with history._lock:
         c = _c()
         if c is None: return 0
@@ -608,6 +611,25 @@ def backfill_clv(limit=2000, recheck_days=3):
             except Exception: v = None
             _set_clv(c, pid, v, r); n += 1
         c.commit()
+    return n
+
+
+def corregir_clv():
+    """Una sola vez: recalcula el CLV guardado con history.cierre_pin (exp. 31). Es una MEDICIÓN sobre el cierre, no una predicción:
+    el pick, su cuota, su línea y su resultado no se tocan, y el valor anterior queda en `clv_correcciones`."""
+    n = 0
+    with history._lock:
+        c = _c()
+        if c is None or c.execute("SELECT 1 FROM meta WHERE k='clv_v3'").fetchone(): return 0
+        c.execute("CREATE TABLE IF NOT EXISTS clv_correcciones(pick_id INTEGER, ts INTEGER, antes REAL, despues REAL, motivo TEXT)")
+        now = int(time.time())
+        for pid, lg, eid, st, mk, sel, ln, od, v0 in c.execute("SELECT id, league, eid, start_ts, market, selection, line, odds, clv FROM picks WHERE graded_at IS NOT NULL").fetchall():
+            if clv_reason(mk, sel, od): continue
+            v = clv_pp(c, lg, eid, st, mk, sel, ln, od)
+            if (v is None and v0 is None) or (v is not None and v0 is not None and abs(v - v0) <= 0.05): continue
+            c.execute("INSERT INTO clv_correcciones VALUES(?,?,?,?,?)", (pid, now, v0, v, "cierre por lado y 1X2 con empate"))
+            _set_clv(c, pid, v, (lg, eid, st, mk, sel, ln, od)); n += 1
+        c.execute("INSERT INTO meta VALUES('clv_v3', ?)", (str(now),)); c.commit()
     return n
 
 

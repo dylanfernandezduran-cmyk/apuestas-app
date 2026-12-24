@@ -21,10 +21,12 @@ def pending(now=None, window_h=2):
         c = history._open()
         if c is None: return out
         _ensure(c)
+        from . import revision as RV
+        RV._c()
         try:
             prow = c.execute("""SELECT id, sport, home, away, label, odds, line, book, ev, stake, start_ts FROM picks
                               WHERE tier='valor' AND type='main' AND status='PENDIENTE' AND created_at>=? AND start_ts>?
-                              AND id NOT IN (SELECT ref FROM alerts_sent WHERE kind='pick')""", (now - window_h * 3600, now)).fetchall()
+                              AND id NOT IN (SELECT ref FROM alerts_sent WHERE kind='pick') AND """ + RV.SIN_INVALIDOS, (now - window_h * 3600, now)).fetchall()
         except Exception:
             prow = []
         for r in prow:

@@ -3,7 +3,7 @@
    El historial vive sólo en este navegador (localStorage) y se puede borrar o exportar. */
 (function(){
 'use strict';
-const V='5', MODS=['calc','datos','entidades','herramientas','herramientas_datos','motor','bloques','llm','vision'];
+const V='6', MODS=['calc','datos','entidades','herramientas','herramientas_datos','motor','bloques','llm','vision'];
 const BASE=(document.currentScript&&document.currentScript.src||'static/ia/ui.js').replace(/ui\.js.*$/,''), IA=window.NRNMIA=window.NRNMIA||{}; IA.BASE=BASE;
 const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>[...(r||document).querySelectorAll(s)], e=s=>String(s==null?'':s).replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
 const ic=(n,c)=>window.dsIcon?window.dsIcon(n,c||''):'';

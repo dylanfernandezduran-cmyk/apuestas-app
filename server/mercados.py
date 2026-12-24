@@ -11,12 +11,13 @@ from . import history
 from .cache import get_json
 from .config import LEAGUES
 from .market import (_pin_get, pin_league_ids, pin_wanted_names, PIN_SPORT, odds_ttl, match_event, _dt, _sim, AN_SLUG, AN_BOOKS, UA, ET)
+from . import contrato as CT
 from .odds import am_to_dec, am_to_prob, devig, prob_to_am
 
 EV_MIN = 2.5
 EV_SANE = 15.0          # más de 15% de valor contra Pinnacle casi siempre es un dato roto (mercado distinto, línea equivocada): no se publica
 MAX_BOOK_GAP = 0.12     # precio de casa a más de 12 pp del justo: se ignora (mismo candado que en los picks principales)
-PRICE_MIN, PRICE_MAX = -200, 150
+PRICE_MIN, PRICE_MAX = -166, 150      # −166 = 1.60, la cuota mínima de una recomendación (contrato.DEC_MIN)
 EV_MAX_PUB = 5.0       # autopsia 17-dic: mercados extra con 5% o más de «valor» van 1-5 (líneas mal emparejadas); con menos, 41-42
 AN_URL = "https://api.actionnetwork.com/web/v2/scoreboard/{slug}"
 BOOKS = {bid: nm for bid, (nm, kind) in AN_BOOKS.items() if kind == "book"}
@@ -247,10 +248,12 @@ async def game_extra(league, game, btts_dk=None):
         r["fair"] = _fair_am(r["p"]); r["min"] = _min_am(r["p"])
         cands = book_cands(r, rows, bp)
         if cands:
-            pr, bk = max(cands, key=lambda c: am_to_dec(c[0]))
-            r["book"], r["book_price"] = bk, pr
+            q = CT.elegir(cands)
+            pr, bk = q["price"], q["book"]
+            r["book"], r["book_price"], r["respaldo"], r["n_casas"] = bk, pr, q["respaldo"], q["n_casas"]
             r["ev"] = round((r["p"] * am_to_dec(pr) - 1) * 100, 2)
-            if EV_MIN <= r["ev"] < EV_MAX_PUB and PRICE_MIN <= pr <= PRICE_MAX and (not best or r["ev"] > best["ev"]):
+            # sin otra casa que respalde el precio no hay recomendación (contrato): una sola casa puede traer el mercado mal etiquetado
+            if q["respaldo"] and EV_MIN <= r["ev"] < EV_MAX_PUB and PRICE_MIN <= pr <= PRICE_MAX and (not best or r["ev"] > best["ev"]):
                 best = r
         r["p"] = round(r["p"], 4)
     order = {"Partido": 0, "1ª mitad": 1, "1er cuarto": 2, "2ª mitad": 3, "1er periodo": 1, "Primeras 5 entradas": 1}
@@ -267,6 +270,8 @@ def _ensure():
                      home_id TEXT, away_id TEXT, start_ts INTEGER, code TEXT, mkt TEXT, sel TEXT, line REAL, label TEXT, price INTEGER, book TEXT,
                      p_fair REAL, ev REAL, units REAL, created_at INTEGER, status TEXT DEFAULT 'PENDIENTE', result_u REAL, score TEXT, graded_at INTEGER,
                      UNIQUE(league, eid))""")
+        try: c.execute("ALTER TABLE extra_picks ADD COLUMN respaldo INTEGER")      # ¿otra casa respaldaba la cuota al registrarlo?
+        except Exception: pass
         # picks con valor imposible (dato roto: p. ej. ganador del 1er periodo de 3 opciones contra uno de 2) quedan anulados
         c.execute("UPDATE extra_picks SET status='ANULADO', score='dato roto: mercados distintos' WHERE status='PENDIENTE' AND ev>?", (EV_SANE,))
         c.execute("""UPDATE extra_picks SET status='ANULADO', score='ganador de periodo no comparable (con/sin empate)'
@@ -283,11 +288,11 @@ def record(league, game, best, now=None):
     with history._lock:
         c = history._open()
         if c is None: return
-        c.execute("""INSERT OR IGNORE INTO extra_picks(league,eid,home,away,home_id,away_id,start_ts,code,mkt,sel,line,label,price,book,p_fair,ev,units,created_at)
-                     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        c.execute("""INSERT OR IGNORE INTO extra_picks(league,eid,home,away,home_id,away_id,start_ts,code,mkt,sel,line,label,price,book,p_fair,ev,units,created_at,respaldo)
+                     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                   (league, game["id"], game["home"]["name"], game["away"]["name"], str(game["home"]["id"]), str(game["away"]["id"]), int(st.timestamp()),
                    best["code"], best["mkt"], best["sel"], best["line"], best["label"], best["book_price"], best["book"], best["p"], best["ev"],
-                   units_for(best["p"], best["book_price"]), nt))
+                   units_for(best["p"], best["book_price"]), nt, int(bool(best.get("respaldo")))))
         c.commit()
 
 
@@ -359,6 +364,8 @@ def board(now=None):
     _ensure()
     nt = int(now or time.time())
     open_ = _rows("SELECT * FROM extra_picks WHERE status='PENDIENTE' AND start_ts>? ORDER BY start_ts", (nt - 3 * 3600,))
+    from . import revision as RV
+    for r in open_: r["estado"], r["codigo"], r["motivo"] = RV.extra(r)
     done = _rows("SELECT * FROM extra_picks WHERE status IN ('GANADO','PERDIDO','PUSH') ORDER BY start_ts DESC")
     w = sum(1 for r in done if r["status"] == "GANADO"); l = sum(1 for r in done if r["status"] == "PERDIDO")
     flat = round(sum((am_to_dec(r["price"]) - 1) if r["status"] == "GANADO" else -1 if r["status"] == "PERDIDO" else 0 for r in done), 2)

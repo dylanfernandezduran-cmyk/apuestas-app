@@ -113,3 +113,30 @@ def test_orden_por_valor_y_sin_contradicciones(pregunta):
 def test_manana_no_lista_lo_de_hoy_y_otras_intenciones(pregunta):
     t = pregunta("mejores picks mañana")["t"]; assert "Arsenal" not in t and "Chiefs" not in t and "Wales ML" in t
     assert pregunta("arma un parlay de nba")["i"] == "combinacion" and pregunta("record de hoy")["i"] == "registro"
+
+
+# ---------- las diez preguntas del motor (estados, ficha y autopsia), con datos sintéticos
+FICHA = dict(estado="ESPERAR", codigo="alineacion", motivo="jugador clave en duda: Fulano Pérez", actualizado=1, apuesta=dict(label="Osos -3.5", market="Spread", side="home", line=-3.5, price=100, dec=2.0, book="Casa Uno"),
+             probabilidad=dict(p=.53, fuente="Pinnacle sin su margen", implicita=.5), cuota=dict(justa=1.887, justa_am=-113, disponible=2.0, minima=1.925, minima_am=-108), ventaja=dict(ev=6.0, exige=2.0, rango=dict(bajo=-3.0, alto=15.0)),
+             incertidumbre=dict(bajo=48.0, alto=58.0, error_calibracion_pp=5.0, medido_en=dict(grupo="nfl · hándicap", n=200)), datos=dict(ok=4, de=5, lista=[dict(k="jugadores", ok=False, t="Sin jugador clave en duda", g="datos")]),
+             historico=dict(record="6-4", n=10, units=1.2, roi=12.0, estado="sin prueba", tipo="Hándicap con valor"), favor=["valor contra Pinnacle +6.0%"], contra=[], riesgo="Sigue en duda Fulano Pérez: si cambia, este precio deja de servir.", falta=["si juega Fulano Pérez"],
+             fuentes=[dict(fuente="Pinnacle", ts=1)], registrados=[dict(label="Osos -4.5", odds=-110, estado="INVALIDADO", motivo="se registró sin precio de Pinnacle para comparar")], lados={})
+AUT = dict(lost=3, total=6, counts={}, labels={}, causas=[dict(code="mercado_en_contra", label="El mercado se movió en contra", n=2), dict(code="variacion", label="Variación normal", n=1)], juicio=dict(error=2, bien_perdida=1, sin_saber=0),
+           recent=[dict(id=1, label="Lobos ML", sport="nfl", league="nfl", eid="77", home="Zorros", away="Lobos", odds=120, book="Casa Uno", status="PERDIDO", score="Lobos 10 @ Zorros 20", clv=2.0, p=.46, causas=[dict(code="variacion", label="Variación normal", evidencia="CLV +2.0 pp")], juicio="bien_perdida")])
+EST = dict(updated=1, counts=dict(APROBADO=1, ESPERAR=0, PASS=0, INVALIDADO=1), reglas=dict(cuota_minima=1.6), nota="", picks=[dict(label="Toros +2.5", home="Toros", away="Ranas", start_ts=5, league="nfl", eid="9", odds=105, book="Casa Uno", estado="APROBADO", motivo="ok")],
+           invalidados=[dict(label="Osos -4.5", home="Osos", away="Patos", start_ts=5, league="nfl", eid="8", odds=-110, book="Casa Uno", estado="INVALIDADO", motivo="se registró sin precio de Pinnacle para comparar")])
+J8, J77 = dict(juego=dict(liga="nfl", eid="8")), dict(juego=dict(liga="nfl", eid="77"))
+DIEZ = [("¿Por qué se recomienda este pick?", J8, ["Hoy no se recomienda Osos -3.5", "Esperar", "Fulano Pérez", "1.89", "Invalidado"], ["Está aprobado"]),
+        ("¿Qué puede salir mal?", J8, ["Sigue en duda Fulano Pérez"], []), ("¿Qué información falta confirmar?", J8, ["si juega Fulano Pérez"], []),
+        ("¿Qué evidencia histórica respalda esta selección?", J8, ["6-4", "sin prueba"], []), ("¿Por qué perdió este pick?", J77, ["Lobos ML", "Variación normal", "buena apuesta que perdió"], ["Osos"]),
+        ("¿Por qué perdió este pick?", J8, ["No tengo un pick calificado de ese partido"], ["Lobos"]), ("¿Qué picks están aprobados?", {}, ["Aprobados ahora: 1", "Toros +2.5", "Osos -4.5", "Invalidados: 1"], ["Aprobado: Osos"])]
+
+
+def test_las_preguntas_del_motor_salen_de_la_ficha_y_del_registro():
+    juego = dict(game=dict(id="8", league="nfl", sport="nfl", state="pre", date="2027-01-15T18:00Z", home=dict(id="1", name="Osos"), away=dict(id="2", name="Patos")), ficha=FICHA, market={}, updated=1)
+    codigo = """const {crear}=require('./tests/ia/arnes.cjs'); const E=JSON.parse(require('fs').readFileSync(0,'utf8')); const {IA,cx}=crear(null,{interceptar:r=>r==='/api/game/nfl/8'?E.juego:r==='/api/autopsia'?E.aut:r==='/api/estados'?E.est:/movimientos|games|home|picks/.test(r)?{games:[],items:[]}:undefined});
+      (async()=>{ const o=[]; for(const [q,ctx] of E.qs){ const R=await IA.responder(q,{cx,ctx,modo:'rapido'}); o.push({t:IA.textoPlano(R),f:R.fuentes.length}); } console.log(JSON.stringify(o)); })().catch(e=>{ console.error(e); process.exit(1); });"""
+    r = subprocess.run(["node", "-e", codigo], cwd=RAIZ, input=json.dumps(dict(juego=juego, aut=AUT, est=EST, qs=[[q, c] for q, c, _, _ in DIEZ])), capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr[-1500:]
+    for (q, _, si, no), x in zip(DIEZ, json.loads(r.stdout)):
+        assert x["f"] >= 1, (q, "sin fuentes"); assert all(s in x["t"] for s in si), (q, x["t"]); assert not any(s in x["t"] for s in no), (q, x["t"])

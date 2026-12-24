@@ -16,21 +16,22 @@ function v4recLean(rc){
   const mk={ml:'ML',spread:'Spread',total:'Total',btts:'BTTS'}[String(rc.market||'').toLowerCase()]||null;
   return {label:rc.label, market:mk, side:rc.selection||null, line:rc.line, price:rc.odds, book:rc.book, tier:rc.tier, recorded:true,
           p_final:(rc.p_final!=null&&isFinite(rc.p_final))?rc.p_final:null, ev:(rc.ev!=null&&isFinite(rc.ev))?rc.ev:null, units:null,
-          why_short:[{k:'info', t:`Registrado a ${v4am(rc.odds)} en ${rc.book||'—'}: cuenta en el récord. El precio ya cambió; hoy ya no pasa los filtros.`}]};
+          why_short:[{k:'info', t:`Registrado a ${v4am(rc.odds)} en ${rc.book||'—'}: cuenta en el récord. ${rc.motivo?rc.motivo[0].toUpperCase()+rc.motivo.slice(1)+'.':''}`}]};
 }
 function v4pick(it){
   if(!it) return {};
-  if(!it.published&&!it.approved&&it.recorded&&it.recorded.tier==='valor') return v4recLean(it.recorded);
+  if(!it.published&&!it.approved&&it.recorded&&it.recorded.tier==='valor'&&it.recorded.estado==='APROBADO') return v4recLean(it.recorded);
   return it.lean||{};
 }
-// 1 pick por juego: CON VALOR = pasa TODOS los filtros; INCLINACIÓN = el lado del modelo sin valor suficiente (se registra aparte)
+// Cuatro estados (server/contrato.py). Sólo APROBADO es recomendación. Un pick registrado que resultó INVALIDADO, o que hoy está en
+// ESPERAR/PASS, no se enseña como activo: va aparte, con su motivo (pzRevision), y sigue contando en el récord.
+const V4EST={APROBADO:{k:'ok',t:'APROBADO'},ESPERAR:{k:'wait',t:'ESPERAR'},PASS:{k:'no',t:'PASS'},INVALIDADO:{k:'bad',t:'INVALIDADO'}};
 function v4state(it){
-  const l=it.lean||{};
-  if(it.published||it.approved||l.tier==='valor') return {k:'ok', t:'CON VALOR', why:'Pasa todos los filtros'};
-  // ya registrado con valor (cuenta en el récord): se sigue mostrando con el momio al que se registró
-  if(it.recorded&&it.recorded.tier==='valor') return {k:'ok', t:'CON VALOR', rec:true, why:`Registrado a ${v4am(it.recorded.odds)} en ${it.recorded.book||'—'}; el precio ya cambió`};
-  if(l.price!=null) return {k:'wait', t:'INCLINACIÓN', why:it.discard_reason||it.block_reason||'No pasa todos los filtros de valor'};
-  return {k:'no', t:'SIN LÍNEA', why:'Sin cuota disponible'};
+  const l=it.lean||{}, e=it.estado||{}, rc=it.recorded&&it.recorded.tier==='valor'?it.recorded:null;
+  if(it.published) return Object.assign({why:'Cumple todos los requisitos'}, V4EST.APROBADO);
+  if(rc&&rc.estado==='APROBADO') return Object.assign({rec:true, why:rc.motivo||''}, V4EST.APROBADO);
+  if(e.estado&&e.estado!=='APROBADO'&&V4EST[e.estado]) return Object.assign({label:e.label||null, desde:e.min_dec||null, why:e.motivo||it.discard_reason||''}, V4EST[e.estado]);
+  return Object.assign({why:it.discard_reason||it.block_reason||(l.price!=null?'No cumple los requisitos de valor':'Sin cuota disponible')}, V4EST.PASS);
 }
 // «por qué» del pick: renglones cortos con cifras reales (✓ a favor · ✕ en contra · • contexto)
 function v4whyList(w, max){
@@ -82,9 +83,9 @@ function v4card(it, compact){
   const href=`#/juego/${encodeURIComponent(g.league)}/${encodeURIComponent(g.id)}`;
   const dec=v4dec(l.price);
   const proj=sc&&sc[s0]!=null?`${sc[s0]} - ${sc[s1]}`:'—';
-  const ttl=st.k==='ok'?'Pick con valor':'Inclinación (sin valor)';
+  const ttl=st.k==='ok'?'Pick aprobado':'Lado más probable (no es recomendación)';
   const sg=(it.suggestions||[])[0];
-  const sgHtml=sg?`<div class="v4sg"><span class="v4sgk">${v4i('shield')} Sugerencia segura</span><b>${esc(v4short(sg,g))}</b><span class="mono">${v4am(sg.price)}${sg.book?' · '+esc(sg.book):''}</span><span class="mono v4pkc">${v4pc(sg.p_final)}</span>${(sg.why_short&&sg.why_short[1])?`<small class="v4sgw">${esc(sg.why_short[1].t)}</small>`:''}</div>`:'';
+  const sgHtml=sg?`<div class="v4sg"><span class="v4sgk">${v4i('shield')} Favorito (sin valor comprobado)</span><b>${esc(v4short(sg,g))}</b><span class="mono">${v4am(sg.price)}${sg.book?' · '+esc(sg.book):''}</span><span class="mono v4pkc">${v4pc(sg.p_final)}</span>${(sg.why_short&&sg.why_short[1])?`<small class="v4sgw">${esc(sg.why_short[1].t)}</small>`:''}</div>`:'';
   return `<article class="v4g glow ${compact?'cmp':''}"><div class="v4gh"><span>${v4lg(g)} · ${esc(v4when(g.date))}</span><span class="v4b v4b-${st.k}" title="${esc(st.why)}">${st.k==='ok'?v4i('crown'):''}${st.t}</span></div>
     <div class="v4gm">${v4team(g[s0])}<div class="v4pj"><small>Proyección</small><b class="mono">${proj}</b></div>${v4team(g[s1])}</div>
     <div class="v4pk"><div class="v4pl"><small class="${st.k==='ok'?'v4pkc':''}">${ttl}</small><b>${esc(v4short(l,g)||'—')}</b></div>
@@ -95,7 +96,7 @@ function v4card(it, compact){
     ${v4whyList(l.why_short, compact?2:3)}
     <div class="v4mvl" data-mv="${esc(g.league+'/'+g.id)}" data-mk="${esc(V4MK[l.market]||'')}" data-sd="${esc(l.side||'')}"></div>
     ${sgHtml}
-    <div class="v4gf"><span class="v4why">${st.k==='ok'?'✓ Pasa todos los filtros':'ⓘ '+esc(st.why)}</span><a class="v4btn" href="${href}">Análisis ${v4i('arrow')}</a></div></article>`;
+    <div class="v4gf"><span class="v4why">${st.k==='ok'?'✓ Cumple todos los requisitos':'ⓘ '+esc(st.why)}</span><a class="v4btn" href="${href}">Análisis ${v4i('arrow')}</a></div></article>`;
 }
 // movimiento de la línea/momio del mercado del pick, en la tarjeta (de /api/movimientos)
 async function v4fillMoves(root){
@@ -128,7 +129,7 @@ function v4kpis(items, nr){
   const appr=items.filter(x=>v4state(x).k==='ok').length;
   const bySp={}; items.forEach(x=>{ bySp[x.game.league]=(bySp[x.game.league]||0)+1; });
   return [v4tile('cal','Eventos hoy',String(items.length),v4bars(Object.values(bySp))),
-    v4tile('target','Picks con valor',String(appr),v4bars(items.map(x=>v4state(x).k==='ok'?1:0.08))),
+    v4tile('target','Picks aprobados',String(appr),v4bars(items.map(x=>v4state(x).k==='ok'?1:0.08))),
     v4tile('medal','Precisión histórica',mn.n?mn.hit_pct.toFixed(1)+'%':'—',v4spark(hits),mn.hit_pct>=52.4?'pos':''),
     v4tile('coins','ROI verificado',mn.n?v4sg(mn.roi,1,'%'):'—',v4spark(cum),mn.roi>0?'pos':mn.roi<0?'neg':'')].join('');
 }
@@ -141,7 +142,7 @@ if(typeof viewHome==='function' && !window.__v4home){
     const h=document.querySelector('#app .hm-h'); if(h) h.remove();
     const top=document.createElement('div'); top.id='v4home';
     top.innerHTML=`<section class="v4hero glow"><span class="v4mode">● PAPER TRADING</span><div class="v4hx"><h1>Inteligencia<br>deportiva.</h1><p>El dato antes que la intuición.</p><small>MODELO · MERCADO · RIESGO · CALIBRACIÓN</small><a class="v4cta" href="#/partidos">${v4i('bars')} Explorar partidos ›</a></div></section>
-      <div class="v4tiles" id="v4k">${v4tile('cal','Eventos hoy','…')}${v4tile('target','Picks con valor','…')}${v4tile('medal','Precisión histórica','…')}${v4tile('coins','ROI verificado','…')}</div>
+      <div class="v4tiles" id="v4k">${v4tile('cal','Eventos hoy','…')}${v4tile('target','Picks aprobados','…')}${v4tile('medal','Precisión histórica','…')}${v4tile('coins','ROI verificado','…')}</div>
       <div class="v4sh"><div><h2>Radar NBA</h2><p>Partidos de hoy con análisis NRNM</p></div><a href="#/partidos/nba">Ver todo ›</a></div><div class="v4car" id="v4car"><div class="skel">Cargando…</div></div>`;
     $app.prepend(top);
     try{
@@ -175,8 +176,8 @@ async function viewPartidos(sp, scope){
 // ---- Picks: 1 pick por juego (CON VALOR primero) + a lo sumo 1 sugerencia segura
 async function viewRadar(sp, sort){
   sp=sp||'todos'; sort=sort||V4.sort; V4.sort=sort;
-  $app.innerHTML=`${v4hdr('PICK ENGINE','Picks del día','Un pick por juego. Con valor = pasa todos los filtros; inclinación = el lado del modelo sin valor suficiente.','<span class="v4mode">● PAPER TRADING</span>')}
-    <div class="v4strict glow">${v4i('shield','big')}<div><b>Cómo leerlo</b><span>Apuesta los CON VALOR en la casa y al momio que dice la tarjeta (si el momio empeora, ya no hay valor). La sugerencia segura es un favorito con alta probabilidad pero que paga poco.</span></div></div>
+  $app.innerHTML=`${v4hdr('PICK ENGINE','Picks del día','Aprobado = cumple todo. Esperar = falta confirmar algo. Pass = no hay ventaja.','<span class="v4mode">● PAPER TRADING</span>')}
+    <div class="v4strict glow">${v4i('shield','big')}<div><b>Cómo leerlo</b><span>Sólo los APROBADOS son recomendación, en la casa y al momio que dice la tarjeta. Que un equipo sea favorito no lo hace buena apuesta.</span></div></div>
     ${v4chips(sp,'#/picks/radar')}<div class="v4sort"><label>Ordenar por: <select id="v4sort"><option value="ev" ${sort==='ev'?'selected':''}>Valor (EV)</option><option value="p" ${sort==='p'?'selected':''}>Probabilidad</option><option value="t" ${sort==='t'?'selected':''}>Hora</option></select></label><a class="v4lnk" href="#/picks/clasica">Vista detallada ›</a></div>
     <div id="v4list"><div class="skel">Cargando…</div></div>`;
   document.getElementById('v4sort').onchange=e=>{ V4.sort=e.target.value; location.hash=`#/picks/radar/${sp}/${e.target.value}`; };
@@ -185,7 +186,7 @@ async function viewRadar(sp, sort){
   const f=items.filter(x=>x.lean&&x.lean.price!=null&&(sp==='todos'||v4spOf(x)===sp));
   const val=f.filter(x=>v4state(x).k==='ok').sort(by), inc=f.filter(x=>v4state(x).k!=='ok').sort(by);
   const sec=(t,sub,arr)=>arr.length?`<div class="v4sh"><div><h2>${t} <span class="mono mut">${arr.length}</span></h2><p>${sub}</p></div></div>${arr.map(x=>v4card(x)).join('')}`:'';
-  document.getElementById('v4list').innerHTML=(f.length?sec('Con valor','Pasan todos los filtros: estos son los picks a jugar.',val)+(val.length?'':`<div class="card mut">Ningún juego tiene valor ahora mismo. Es normal: el mercado suele estar bien. Revisa más tarde (se actualiza cada ~15 min).</div>`)+sec('Inclinaciones','Sin valor suficiente: se registran y califican aparte para medirlas, no para apostar fuerte.',inc):`<div class="card mut">Sin juegos con cuota para este filtro.</div>`)+
+  document.getElementById('v4list').innerHTML=(f.length?sec('Aprobados','Cumplen todos los requisitos.',val)+(val.length?'':`<div class="card mut">Ningún pick aprobado ahora mismo. Es normal: el mercado suele estar bien puesto.</div>`)+sec('Esperar o pass','No son recomendación. El lado más probable se registra aparte sólo para medirlo.',inc):`<div class="card mut">Sin juegos con cuota para este filtro.</div>`)+
     `<p class="nb-foot">Probabilidad = Probabilidad oficial NRNM (Pinnacle sin vig ± modelo). Momio = mejor precio entre casas. EV = valor esperado a ese momio. El movimiento compara apertura vs ahora en Pinnacle.</p>`;
   v4fillMoves(document.getElementById('v4list'));
 }

@@ -132,7 +132,7 @@ def _graba(n, gana, hechos=("natural",), base=5000, eid=None, key=("Puntos", "ov
     c = history._open(); E._c()
     for i in range(n):
         w = i < gana; k = base + i
-        c.execute("INSERT INTO prop_picks VALUES(?,'nba',?,'1','X','ORL','pts',?,?,10.5,-110,'DK',.55,.56,3,11,1,?, 'A','B',?,.55,?,?,0,0)", (k, eid or f"e{k}", key[0], key[1], TS + i, TS - 9000, "GANADO" if w else "PERDIDO", 12 if w else 8))
+        c.execute("INSERT INTO prop_picks(id,league,eid,aid,player,team,key,label,side,line,price,book,p_pin,p_model,ev,mu,units,start_ts,home,away,created_at,close_p,status,actual,result_u,graded_at) VALUES(?,'nba',?,'1','X','ORL','pts',?,?,10.5,-110,'DK',.55,.56,3,11,1,?, 'A','B',?,.55,?,?,0,0)", (k, eid or f"e{k}", key[0], key[1], TS + i, TS - 9000, "GANADO" if w else "PERDIDO", 12 if w else 8))
         c.execute("INSERT INTO prop_errores VALUES(?,?,?,?,?)", (k, E.VER, TS, json.dumps(list(hechos)), "{}"))
     c.commit()
 

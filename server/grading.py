@@ -161,6 +161,13 @@ def parse_tennis_event(ev_comp, home_id, away_id):
         return dict(state="void", note="El partido cambió de jugadores (baja antes de jugar / lucky loser): el pick registrado se anula")
     sh = [_ival(x) for x in H.get("linescores", [])]; sa = [_ival(x) for x in A.get("linescores", [])]
     if not sh or len(sh) != len(sa) or None in sh + sa: return dict(state="pending", note="Marcador por sets no disponible")
+    # Next Gen Finals y otros torneos con sets cortos (a 4 juegos, mejor de 5): el marcador es normal para su formato. El ganador y los
+    # sets sí se califican; los mercados de JUEGOS no, porque las líneas de juegos suponen sets de 6 (quedaban pendientes para siempre).
+    if len(sh) >= 3 and all(max(x, y) == 4 and min(x, y) <= 3 for x, y in zip(sh, sa)):
+        wh = sum(1 for x, y in zip(sh, sa) if x > y); wa = len(sh) - wh
+        if max(wh, wa) == 3 and bool(H.get("winner")) == (wh > wa) and bool(A.get("winner")) == (wa > wh):
+            return dict(state="retired", winner="home" if wh > wa else "away", score_text=" ".join(f"{x}-{y}" for x, y in zip(sh, sa)),
+                        note="Formato de sets a 4 juegos: se califica el ganador; los mercados de juegos y sets se anulan")
     if any(max(x, y) > 7 or max(x, y) < 6 for x, y in zip(sh, sa)):
         return dict(state="pending", note="Marcador de sets atípico (¿súper tie-break?); no se califica")
     swon_h = sum(1 for x, y in zip(sh, sa) if x > y); swon_a = sum(1 for x, y in zip(sh, sa) if y > x)

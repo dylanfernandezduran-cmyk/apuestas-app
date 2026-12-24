@@ -134,7 +134,6 @@ function dayLabel(iso){ const k=dayKey(iso); const t=todayKey(); const tm=dayKey
 
 const STATUS = {PICK:['🔥','PICK','b-pick'],LEAN:['🟡','LEAN LIGERO','b-lean'],REVISAR:['⚠️','REVISAR','b-rev'],PASS:['⛔','PASS','b-pass'],SIN_LINEA:['🔍','SIN LÍNEA','b-sl']};
 const badgeSt = s => { const x=STATUS[s]||STATUS.PASS; return `<span class="badge ${x[2]}">${x[0]} ${x[1]}</span>` };
-const confBadge = c => c ? `<span class="badge b-conf">${c.emoji} Confianza ${c.level}</span>` : '';
 
 // ------------------------------------------------------------ calificación (ganó / perdió)
 const GRADE = {GANADO:['✅','Ganado','g-w'],PERDIDO:['❌','Perdido','g-l'],PUSH:['➖','Push','g-p'],PENDIENTE:['⏳','Pendiente','g-n'],
@@ -436,7 +435,7 @@ function mkAltLines(d, key){
     return {price:o.price, line:o.line!=null?o.line:blk.line};
   };
   for(const b of books){
-    const blk=b[key]||(b.odds&&b.odds[key]); if(!blk) continue;
+    const blk=b[key]||(b.odds&&b.odds[key]); if(!blk||b.kind==='dudosa') continue;
     const name=b.name||b.book||'';
     if(key==='total'||key==='corners'||key==='stotal'){
       for(const sd of ['over','under']){ const x=sidePrice(blk,sd); if(x) put(x.line,sd,x.price,name,(sd==='over'?'Más de ':'Menos de ')+x.line); }
@@ -734,7 +733,7 @@ function capasOf(r){
   } else if(l.line_stable!=null) stab=!!l.line_stable;
   const items=[
     {ok:evOk, label:'EV'},
-    {ok:confOk, label:conf?('Confianza '+conf):'Confianza'},
+    {ok:confOk, label:conf?('Datos: '+conf.toLowerCase()):'Datos'},
     {ok:stab, label: stab==null?'Estabilidad de línea: sin dato':'Estabilidad de línea'}
   ];
   const n=items.filter(i=>i.ok===true).length;
@@ -795,7 +794,7 @@ async function viewPicks(scope){
     const evTxt=evv==null?SD:((evv>0?'+':'')+evv.toFixed(1)+'%');
     return `<a class="card pk pk-card" href="${href}"><div class="pk-l"><div class="pkt">${esc(l.label||'')} <span class="mono">${l.price_txt?esc(l.price_txt):''}</span></div>
       <div class="sub">${esc(g.league_name||'')} · ${matchup(g)} · ${fmtShort(g.date)} ${fmtTime(g.date)} CDMX</div>
-      ${capasChips(cap)}<div class="sub">${esc(conf?('Confianza '+conf):'')} · ${esc(stak)}</div>
+      ${capasChips(cap)}<div class="sub">${esc(conf?('Datos: '+conf.toLowerCase()):'')} · ${esc(stak)}</div>
       ${l.price!=null&&r.has_odds?`<div class="tkrow">${tkBtn(tkLegFromCand(g,Object.assign({official:r.status==='PICK'},l)),'Agregar al ticket')}</div>`:''}</div>
       <div class="pk-ev ${evv>0?'pos':evv<0?'neg':'mut'}">${evTxt}</div></a>`; };
   const featOf=()=>{
@@ -813,7 +812,7 @@ async function viewPicks(scope){
       <div class="pk-nums"><div class="pc"><small>Ventaja pp</small><b class="mono">${esc(edgeTxt)}</b></div>
         <div class="pc"><small>EV %</small><b class="mono ${evv>0?'pos':evv<0?'neg':''}">${evTxt}</b></div>
         <div class="pc"><small>Stake u</small><b class="mono">${esc(stak)}</b></div></div>
-      ${capasChips(cap)}<div class="sub">${esc(conf?('Confianza '+conf):'Confianza: sin dato')} · ${cap.items[2].ok==null?'Estabilidad de línea: sin dato':(cap.items[2].ok?'Línea estable':'Línea inestable')}</div>
+      ${capasChips(cap)}<div class="sub">${esc(conf?('Datos: '+conf.toLowerCase()):'Datos: sin evaluar')} · ${cap.items[2].ok==null?'Estabilidad de línea: sin dato':(cap.items[2].ok?'Línea estable':'Línea inestable')}</div>
       ${l.price!=null?`<div class="tkrow">${tkBtn(tkLegFromCand(g,Object.assign({official:r.status==='PICK'},l)),'Agregar al ticket')}</div>`:''}
       <div class="sub"><a href="#/juego/${encodeURIComponent(g.league)}/${g.id}">Ver juego →</a></div></div>`;
   };
@@ -866,7 +865,7 @@ const tsFmt = t => t==null ? SD : new Intl.DateTimeFormat('es-MX',{timeZone:TZ,d
 const dec2 = a => a==null ? null : (a>0 ? 1+a/100 : 1+100/Math.abs(a));
 const probRaw = a => a==null ? null : (a>0 ? 100/(a+100) : Math.abs(a)/(Math.abs(a)+100));
 const fairAm = p => p==null||p<=0||p>=1 ? null : (p>=.5 ? Math.round(-100*p/(1-p)) : Math.round(100*(1-p)/p));
-const KIND = {sharp:['SHARP','b-model'],consensus:['CONSENSO','b-conf'],open:['APERTURA','b-pass'],book:['','']};
+const KIND = {dudosa:['NO SE USA','b-pass'],sharp:['SHARP','b-model'],consensus:['CONSENSO','b-conf'],open:['APERTURA','b-pass'],book:['','']};
 const TAG_CLS = {rlm_for:'t-pos',sharp_for:'t-pos',rlm_against:'t-neg',sharp_against:'t-neg',move_with:'t-neu'};
 const tagChips = c => (c&&c.tags&&c.tags.length) ? `<div class="tags">${c.tags.map(t=>`<span class="tag ${TAG_CLS[t[0]]||'t-neu'}" title="${esc(t[1])}">${esc(t[1])}</span>`).join('')}</div>` : '';
 const VERD = {a_favor:['✅','Señales de mercado a favor','pos'],en_contra:['⚠️','Señales de mercado en contra','neg'],mixto:['↔️','Señales mixtas','amb'],neutral:['➖','Sin señal clara de mercado','mut'],sin_dato:['🕳️','Señales de mercado: '+SD,'mut']};
@@ -985,7 +984,7 @@ function viewInfo(){
   <details class="card kv"><summary>RLM y dinero</summary>
     <p>STEAM: el consenso se mueve ≥ 3 pp, al menos 3 casas en la misma dirección (≥ 2 pp) en una ventana de 180 min. RLM: el consenso de ese lado sube ≥ 3 pp y el % de tickets de ese lado es ≤ 45% (el público está del otro lado). Si no hay % de tickets, no se etiqueta RLM. CASA REZAGADA: una casa queda ≥ 2 pp de implícita peor/mejor que la mediana (precio mejor que el consenso). Solo se listan movimientos de 3 pp o más.</p></details>
   <details class="card kv"><summary>Confianza</summary>
-    <p>La confianza (Alta / Media / Baja) combina tamaño de muestra, si hay precio de mercado, lesiones clave y si hay abridores confirmados. Stake: ¼ Kelly, tope 2% del bankroll por pick y 8% de exposición diaria; si EV ≤ 0, «no apostar». 1u = 1% del bankroll (configurable). Evitar piernas correlacionadas del mismo juego. Los tickets se califican solos con el marcador final.</p></details>
+    <p>La etiqueta de confianza (Alta / Media / Baja) se quitó: fuera de muestra no distinguió aciertos de fallos (experimento 31). En su lugar, cada pick enseña por separado probabilidad, calidad de los datos, incertidumbre, valor y rendimiento histórico. Stake: ¼ Kelly, tope 2% del bankroll por pick y 8% de exposición diaria; si EV ≤ 0, «no apostar». 1u = 1% del bankroll (configurable). Evitar piernas correlacionadas del mismo juego. Los tickets se califican solos con el marcador final.</p></details>
   <div class="card" style="border-color:var(--amb);margin-top:12px"><b>Límite del modelo.</b> El modelo no ve lesiones de último minuto ni descansos. Un pick en REVISAR no se promociona: hay que esperar o no apostar.</div>
   <p class="fine ctr metodo-note">Paper trading / estimaciones, no garantía.</p>`;
 }

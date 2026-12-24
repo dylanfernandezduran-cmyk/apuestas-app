@@ -11,9 +11,10 @@ Dos filtros más para no anunciar valor donde no lo hay:
 from __future__ import annotations
 
 import time
-from . import history
+from . import contrato as CT, history
 
-BOOKS = {"an68": "DraftKings", "an69": "FanDuel", "an75": "BetMGM", "an123": "Caesars", "an71": "BetRivers", "an79": "bet365",
+# sin el BetMGM de Action Network (contrato.DUDOSAS); el de PropLine sí entra, por su propia fuente
+BOOKS = {"an68": "DraftKings", "an69": "FanDuel", "an123": "Caesars", "an71": "BetRivers", "an79": "bet365",
          "an2988": "Fanatics", "an247": "Unibet"}
 MAX_GAP = 0.12
 NICE = {"draftkings": "DraftKings", "fanduel": "FanDuel", "betmgm": "BetMGM", "caesars": "Caesars", "betrivers": "BetRivers", "bovada": "Bovada",

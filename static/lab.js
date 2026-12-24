@@ -126,7 +126,8 @@ function dOfficial(d){
     const imp=impAm(best.price), edge=imp==null?null:(best.p_final-imp)*100, fair=amFromP(best.p_final);
     const isLean=lean.market===best.market&&lean.side===best.side&&lean.line===best.line;
     const isFav=best===fav, hasVal=best.ev!=null&&best.ev>0;
-    const st=isLean&&P.approved?'APROBADO':(hasVal&&val.state==='ESPERAR'?'ESPERAR':'PASAR');
+    const ct=P.contrato||{}, suyo=isLean&&ct.label===lean.label;      // el estado de la app, si habla de esta misma apuesta
+    const st=isLean&&P.approved&&P.published!==false?'APROBADO':suyo?ct.estado:(hasVal&&val.state==='ESPERAR'?'ESPERAR':'PASS');
     const locks=isLean&&!P.approved?(P.locks||[]).map(x=>x.reason).filter(Boolean).join('; '):'';
     const FV=k==='ML'?'Favorito deportivo':'Lado más probable', NF=k==='ML'?'No es el favorito deportivo':'No es el lado más probable';
     const why=(isFav?(hasVal?FV+' y con valor al precio disponible.':FV+', pero sin valor al precio disponible.'):(hasVal?NF+', pero tiene valor al precio disponible.':NF+' y no tiene valor al precio disponible.'))

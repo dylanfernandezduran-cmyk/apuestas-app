@@ -90,6 +90,6 @@ def test_same_rule_everywhere():
     app = pathlib.Path("static/app.js").read_text(); det = pathlib.Path("static/detalle.js").read_text(); ch = pathlib.Path("static/ia/herramientas_datos.js").read_text(encoding="utf-8")
     assert "function pickLine" in app and "approved:m.approved" in app and "approved:okP" in app
     assert "okP=!!p.approved" in det and "Lado del modelo" in det
-    assert "ap=L.filter(i=>i.approved)" in ch and "no pasa los filtros" in ch
+    assert "ap=L.filter(ok)" in ch and "no pasa los filtros" in ch
     from server import chat
     assert "aprobado=true" in chat.SYSTEM if hasattr(chat, "SYSTEM") else True

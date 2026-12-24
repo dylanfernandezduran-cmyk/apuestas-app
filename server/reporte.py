@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import time
 
+from . import contrato as CT
 from .config import EV_PICK as EV_PIN_MIN
 
 EV_SOCCER_MIN = 4.0
@@ -120,13 +121,15 @@ def _main_options(out):
         evp = c.get("ev_pin")
         need = need_ev(lg, c.get("market"), c.get("side"))
         fails = []
-        if c.get("book_real") is False: fails.append("sin precio de una casa real")
+        r = CT.revisar(c, need, pk.get("ctx"))       # el mismo contrato que decide la publicación
+        if r and r[1] not in ("sin_valor", "precio_cerca", "sin_pinnacle"): fails.append(r[2])
         if mkt_against: fails.append("la línea o el dinero se movió en contra (en el récord: 72-86, −32u)")
         if evp is None: fails.append("sin precio de Pinnacle para comparar")
         elif evp < need: fails.append(f"valor contra Pinnacle {evp:+.1f}% (se exige {need:.1f}%)")
         if c.get("blocked"): fails.append(str(c.get("blocked")))
+        if not fails and pk.get("published") is False: fails.append("no se publicó: " + str(pk.get("discard_reason") or "no pasa los filtros"))      # misma decisión que la lista de picks
         seg = seg_view(("main", _fam(lg), c["market"].lower(), "valor"))
-        mn_am, mn_dec = min_price(c.get("p_nv"), need)
+        mn_am, mn_dec = _piso(min_price(c.get("p_nv"), need))
         opts.append(dict(kind="principal", label=c.get("label"), market=MK_ES.get(c["market"], c["market"]), side=c.get("side"), line=c.get("line"), price=c.get("price"), nv_src=c.get("nv_src"), book_real=c.get("book_real"),
                          book=c.get("book"), p_nv=c.get("p_nv"), p_model=c.get("p_final"), ev_pin=evp, need=need,
                          fair=dec_am(1 / c["p_nv"]) if c.get("p_nv") else None, min_price=mn_am, min_dec=mn_dec,
@@ -136,30 +139,42 @@ def _main_options(out):
     return opts
 
 
+def _piso(m):
+    """La cuota de entrada nunca baja de la mínima de una recomendación (1.60)."""
+    return m if not m or m[1] is None or m[1] >= CT.DEC_MIN else (-166, CT.DEC_MIN)
+
+
+def _hay(c, tabla):
+    return c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (tabla,)).fetchone() is not None
+
+
+def _reg(kind, label, market, price, book, ev, p, seg, ts=None):
+    fails = [f"paga {am_dec(price):.2f}: se exige una cuota de {CT.DEC_MIN:.2f} o más"] if am_dec(price) < CT.DEC_MIN - 1e-9 else []
+    if kind == "extra" and book == "BetMGM": fails.append("la cuota viene de una fuente que falla (BetMGM de Action Network)")
+    h = (time.time() - ts) / 3600 if ts else 0
+    if h * 3600 > CT.EDAD_MAX: fails.append(f"cuota de hace {h:.0f} h: confirma que siga antes de jugarla")
+    mn = _piso(min_price(p, EV_PIN_MIN))
+    return dict(kind=kind, label=label, market=market, price=price, book=book, p_nv=p, ev_pin=ev, need=EV_PIN_MIN, fair=dec_am(1 / p) if p else None, min_price=mn[0], min_dec=mn[1],
+                probable=(p or 0) >= 0.5, market_against=None, fails=fails, segment=seg, ok=not fails and seg["estado"] != "negativo")
+
+
 def _recorded_options(league, eid):
     """Props y mercados extra con valor YA registrados para este juego (pasaron sus propios filtros contra Pinnacle)."""
     opts = []
     try:
+        # Se leen las filas y se suelta la base ANTES de pedir el historial del segmento: seg_view también la bloquea y, si su caché
+        # estaba vacía, la corrida se quedaba colgada (el candado no es reentrante).
         from . import history
         with history._lock:
             c = history._open()
-            for label, player, key, line, side, price, book, ev, p_pin in c.execute(
-                    "SELECT label, player, key, line, side, price, book, ev, p_pin FROM prop_picks WHERE league=? AND eid=? AND status='PENDIENTE' "
-                    "ORDER BY ev DESC", (league, str(eid))).fetchall():
-                seg = seg_view(("prop", league, key, ""))
-                name = f"{player}: {'Más' if side == 'over' else 'Menos'} de {line} {label or key}"
-                opts.append(dict(kind="prop", label=name, market="Prop", price=price, book=book, p_nv=p_pin, ev_pin=ev,
-                                 need=EV_PIN_MIN, fair=dec_am(1 / p_pin) if p_pin else None,
-                                 min_price=min_price(p_pin, EV_PIN_MIN)[0], min_dec=min_price(p_pin, EV_PIN_MIN)[1],
-                                 probable=(p_pin or 0) >= 0.5, market_against=None, fails=[], segment=seg, ok=seg["estado"] != "negativo"))
-            for label, code, price, book, ev, p_nv in c.execute(
-                    "SELECT label, code, price, book, ev, p_nv FROM extra_picks WHERE league=? AND eid=? AND status='PENDIENTE' ORDER BY ev DESC",
-                    (league, str(eid))).fetchall():
-                seg = seg_view(("extra", _fam(league), code or "", ""))
-                opts.append(dict(kind="extra", label=label, market="Mercado extra", price=price, book=book, p_nv=p_nv, ev_pin=ev,
-                                 need=EV_PIN_MIN, fair=dec_am(1 / p_nv) if p_nv else None,
-                                 min_price=min_price(p_nv, EV_PIN_MIN)[0], min_dec=min_price(p_nv, EV_PIN_MIN)[1],
-                                 probable=(p_nv or 0) >= 0.5, market_against=None, fails=[], segment=seg, ok=seg["estado"] != "negativo"))
+            props = c.execute("SELECT label, player, key, line, side, price, book, ev, p_pin, created_at FROM prop_picks WHERE league=? AND eid=? AND status='PENDIENTE' "
+                              "ORDER BY ev DESC", (league, str(eid))).fetchall() if _hay(c, "prop_picks") else []
+            extras = c.execute("SELECT label, code, price, book, ev, p_fair, created_at FROM extra_picks WHERE league=? AND eid=? AND status='PENDIENTE' ORDER BY ev DESC",
+                               (league, str(eid))).fetchall() if _hay(c, "extra_picks") else []
+        for label, player, key, line, side, price, book, ev, p_pin, ts in props:
+            opts.append(_reg("prop", f"{player}: {'Más' if side == 'over' else 'Menos'} de {line} {label or key}", "Prop", price, book, ev, p_pin, seg_view(("prop", league, key, "")), ts))
+        for label, code, price, book, ev, p, ts in extras:
+            opts.append(_reg("extra", label, "Mercado extra", price, book, ev, p, seg_view(("extra", _fam(league), code or "", "")), ts))
     except Exception:
         pass
     return opts
@@ -301,7 +316,7 @@ def build(out):
     pro, con = _context(out, best)
     if not ok and mx_ok and mx_ok[0]["mx"]["age_h"] <= MX_FRESH_H:
         b = mx_ok[0]; m = b["mx"]
-        verdict, title = "APOSTAR", f"APOSTAR (confirma el momio): {b['label']} a {m['dec']} en {_bk(m['book'])}"
+        verdict, title = "ESPERAR", f"ESPERAR: confirma {b['label']} a {m['dec']} en {_bk(m['book'])}"
         summary = (f"En EE. UU. no llega ({_am(b['price'])}, {b['ev_pin']:+.1f}%), pero {_bk(m['book'])} pagaba {m['dec']} ({_am(m['am'])}) "
                    f"hace {m['age_h']} h: valor {m['ev']:+.1f}% contra Pinnacle (se exige {b['need']:.1f}%). Va con el mercado y es el lado probable. "
                    f"Entra sólo si tu casa paga {b['min_dec']} ({_am(b['min_price'])}) o más.")

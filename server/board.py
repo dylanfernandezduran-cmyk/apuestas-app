@@ -112,8 +112,7 @@ def _key(it):
     return (
         0 if it["value"] else 1,
         1 if it["divergence_high"] else 0,
-        -(it["ev_pct"] or 0) - 0.5 * CONF_RANK.get(it["confidence"], 0),
-        -CONF_RANK.get(it["confidence"], 0),
+        -(it["ev_pct"] or 0),      # sin la «confianza»: fuera de muestra no ordena mejor (exp. 31)
         it.get("kickoff_ts") or 0,
     )
 

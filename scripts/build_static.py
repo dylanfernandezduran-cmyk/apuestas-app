@@ -150,6 +150,7 @@ async def main_():
             if ret: print("retirados por cambio de portero:", [r["label"] for r in ret])
         except Exception as e: print("retiro por portero:", type(e).__name__)
         # 5) resúmenes (después de analizar: picks registrados/actualizados en este ciclo)
+        await get("/api/estados")      # antes que las listas: un pick invalidado no puede salir como recomendación
         for sc in ("24h", "hoy", "manana", "72h"): await get(f"/api/picks?scope={sc}")
         await get("/api/picks/agreeing")
         await get("/api/nrnm")

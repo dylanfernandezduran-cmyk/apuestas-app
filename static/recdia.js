@@ -77,7 +77,6 @@ async function viewRecordDay(date){
    <div class="rdstrip" id="rdstrip">${strip.map(chip).join('')}</div>
    ${date!==today?`<div style="text-align:center;margin:-2px 0 8px"><a class="pill" href="#/record">↩ Volver a hoy</a></div>`:''}
    <div class="pills">${[['','Todos'],['valor','Con valor'],['inclinacion','Inclinaciones'],['seguro','Sugerencias seguras']].map(([v,l])=>`<span class="pill ${RD.tier===v&&!RD.type?'on':''}" onclick="RD.type='';RD.tier='${v}';route()">${l}</span>`).join('')}</div>
-   <div class="pills">${[['media','Confianza Media y Alta'],['all','Ver todos']].map(([v,l])=>`<span class="pill ${RD.conf===v?'on':''}" onclick="RD.conf='${v}';route()">${l}</span>`).join('')}${hiddenConf&&RD.conf!=='all'?`<span class="sub" style="margin-left:8px">Se ocultan ${hiddenConf} de confianza Baja o sin dato</span>`:''}</div>
    <div class="card hoy-card"><div class="sub-k">${rdName(date,today)}</div><div class="kpis">${kpi('G-P-E',A.W+A.L+A.P?`${rdN(A.W)}-${rdN(A.L)}-${rdN(A.P)}`:SD)}${kpi('% acierto',A.win_pct==null?SD:A.win_pct.toFixed(1)+'%',A.win_pct>=52.4?'pos':A.win_pct!=null?'neg':'')}
     ${kpi('Unidades',A.n_priced?units(A.units):SD,A.units>0?'pos':A.units<0?'neg':'')}${kpi('ROI',A.roi==null?SD:sg(A.roi)+'%',A.roi>0?'pos':A.roi<0?'neg':'')}</div></div>
    <div class="kpis s">${kpi('Picks',A.n)}${kpi('⏳ Pendientes',A.pending)}${kpi('⚪ Anulados',A.void)}</div>`;

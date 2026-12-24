@@ -1,0 +1,125 @@
+{
+ "nota": "«Inversión» = la casa publica (a, b) y en el siguiente cambio exactamente (b, a).",
+ "casas": {
+  "betmgm·nhl": {
+   "partidos": 344,
+   "cambios": 3695,
+   "inversiones": 2182,
+   "partidos_con_inversion": 137
+  },
+  "draftkings·nhl": {
+   "partidos": 344,
+   "cambios": 992,
+   "inversiones": 10,
+   "partidos_con_inversion": 8
+  },
+  "pin·nba": {
+   "partidos": 315,
+   "cambios": 3491,
+   "inversiones": 8,
+   "partidos_con_inversion": 7
+  },
+  "bet365·nba": {
+   "partidos": 316,
+   "cambios": 3401,
+   "inversiones": 7,
+   "partidos_con_inversion": 5
+  },
+  "fanatics·nhl": {
+   "partidos": 344,
+   "cambios": 1321,
+   "inversiones": 7,
+   "partidos_con_inversion": 7
+  },
+  "pin·nhl": {
+   "partidos": 344,
+   "cambios": 2852,
+   "inversiones": 6,
+   "partidos_con_inversion": 6
+  },
+  "unibet·nhl": {
+   "partidos": 344,
+   "cambios": 2635,
+   "inversiones": 6,
+   "partidos_con_inversion": 4
+  },
+  "unibet·nba": {
+   "partidos": 317,
+   "cambios": 1937,
+   "inversiones": 4,
+   "partidos_con_inversion": 3
+  },
+  "fanduel·nba": {
+   "partidos": 304,
+   "cambios": 2118,
+   "inversiones": 3,
+   "partidos_con_inversion": 3
+  },
+  "betmgm·nfl": {
+   "partidos": 118,
+   "cambios": 1803,
+   "inversiones": 3,
+   "partidos_con_inversion": 2
+  },
+  "bet365·nfl": {
+   "partidos": 119,
+   "cambios": 1564,
+   "inversiones": 3,
+   "partidos_con_inversion": 1
+  },
+  "caesars·nhl": {
+   "partidos": 344,
+   "cambios": 1224,
+   "inversiones": 3,
+   "partidos_con_inversion": 3
+  },
+  "bet365·nhl": {
+   "partidos": 344,
+   "cambios": 1673,
+   "inversiones": 3,
+   "partidos_con_inversion": 3
+  },
+  "draftkings·nba": {
+   "partidos": 318,
+   "cambios": 1808,
+   "inversiones": 2,
+   "partidos_con_inversion": 1
+  },
+  "fanatics·nba": {
+   "partidos": 318,
+   "cambios": 1901,
+   "inversiones": 2,
+   "partidos_con_inversion": 2
+  },
+  "an15·nba": {
+   "partidos": 318,
+   "cambios": 4638,
+   "inversiones": 2,
+   "partidos_con_inversion": 2
+  },
+  "betmgm·nba": {
+   "partidos": 203,
+   "cambios": 560,
+   "inversiones": 1,
+   "partidos_con_inversion": 1
+  },
+  "fanduel·nfl": {
+   "partidos": 119,
+   "cambios": 1301,
+   "inversiones": 1,
+   "partidos_con_inversion": 1
+  },
+  "unibet·nfl": {
+   "partidos": 119,
+   "cambios": 1553,
+   "inversiones": 1,
+   "partidos_con_inversion": 1
+  },
+  "an15·nfl": {
+   "partidos": 119,
+   "cambios": 4306,
+   "inversiones": 1,
+   "partidos_con_inversion": 1
+  }
+ }
+}

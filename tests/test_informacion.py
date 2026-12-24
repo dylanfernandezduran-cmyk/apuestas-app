@@ -186,7 +186,11 @@ def test_record_de_props_y_alertas(db, monkeypatch):
     PV.record([f], datetime.now(timezone.utc))
     PV.record([f], datetime.now(timezone.utc))          # no se duplica
     rows = PV.open_rows()
-    assert len(rows) == 1 and rows[0]["clv"] == round((0.52 - 100 / 210) * 100, 2)
+    assert len(rows) == 1 and rows[0]["clv"] is None      # todavía no se ha vuelto a ver Pinnacle: no hay CLV que decir
+    pin = dict(key="pts", player="Jugador X", line=20.5, over=-120, under=100)
+    PV._update_close("nba", "1", [pin], {}); assert PV.open_rows()[0]["clv"] == round((round((120 / 220) / (120 / 220 + 0.5), 4) - 100 / 210) * 100, 2)
+    PV._update_close("nba", "1", [dict(pin, line=21.5)], {}); r = PV.open_rows()[0]
+    assert r["clv"] is None and r["close_line"] == 21.5      # Pinnacle movió la línea: el precio viejo ya no es un cierre
     items = AL.pending()
     assert any(i["kind"] == "prop" and "Jugador X" in i["title"] for i in items)
     assert AL.send(topic="") == 0                         # sin tema: no se manda nada…

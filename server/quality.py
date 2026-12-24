@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from . import core as CORE
 from . import model as M
+from . import contrato as CT
 
 SIGNALS = (
     ("modelo", "Modelo (probabilidad oficial NRNM)"),
@@ -803,6 +804,14 @@ UNDER_BONUS = 0.5       # Under: se exige 0.5 pp menos de valor
 EV_SOCCER_MIN = 4.0     # fútbol con valor 11-12 en el récord (11-dic): sólo con ventaja amplia hasta que demuestre ganancia
 
 
+def need_ev(cand, ctx=None):
+    """EV (%) contra Pinnacle que se exige. Un solo lugar: lo usan el filtro, el estado del partido y la revisión de picks abiertos.
+    Under: 0.5 pp menos (64 % de acierto en 125 picks, pero su CLV promedio es negativo: ajuste chico y vigilado). En fútbol, 4 % (2.5 % el Under)."""
+    under = cand.get("market") == "Total" and cand.get("side") == "under"
+    if _is_soccer(cand, ctx): return EV_SOCCER_MIN - 1.5 if under else EV_SOCCER_MIN
+    return EV_PIN_MIN - UNDER_BONUS if under else EV_PIN_MIN
+
+
 def _is_soccer(cand, ctx):
     fam = (ctx or {}).get("family") or (ctx or {}).get("fam") or cand.get("family") or cand.get("fam")
     return fam == "soccer" or cand.get("p_draw") is not None     # el valor tiene que existir contra Pinnacle sola, sin el empujón del modelo
@@ -832,19 +841,14 @@ def publish_reason(cand, analysis, conf, status, ctx=None):
         return "EV: sin dato (no se publica sin valor esperado)"
     if ev <= 0:
         return f"EV no positivo ({ev_as_pct(ev):+.1f}%)"
-    if cand.get("book_real") is False:
-        return "sin precio de una casa real (sólo el consenso de Action Network, que no se puede apostar)"
-    evp = cand.get("ev_pin")
-    # Menos de (Under): 64% de acierto en 125 picks (fútbol 65%, tenis 69%): se pide un poco menos de ventaja.
-    # Ojo: su CLV promedio es negativo, así que es un ajuste chico y se vigila en el récord.
-    under = cand.get("market") == "Total" and cand.get("side") == "under"
-    need, need_soccer = (EV_PIN_MIN - UNDER_BONUS, EV_SOCCER_MIN - 1.5) if under else (EV_PIN_MIN, EV_SOCCER_MIN)
-    if evp is not None and _is_soccer(cand, ctx) and evp < need_soccer:
-        return f"fútbol: se exige {need_soccer:.1f}% de valor contra Pinnacle (hay {evp:+.1f}%); en el récord el fútbol con valor chico no gana"
-    if evp is not None and evp < need:
-        return f"el valor sale sólo del modelo propio: contra Pinnacle el EV es {evp:+.1f}% (en el récord esos picks no ganan)"
+    # contrato: mercado y línea exactos en Pinnacle, precio real, respaldado y vigente, cuota ≥ 1.60 y valor suficiente. Lo que falta, bloquea.
+    r = CT.revisar(cand, need_ev(cand, ctx), ctx)
+    if r:
+        return r[2]
     if level not in CONF_OK:
-        return f"confianza {level or 'sin dato'} (se exige Media o Alta)"
+        # este nivel mide si hay DATOS suficientes (muestra, línea, abridores, bajas clave); no predice aciertos (exp. 31), por eso sólo frena
+        why = [x for x in ((conf or {}).get("reasons") or []) if not x.startswith("Aviso")] if isinstance(conf, dict) else []
+        return "datos insuficientes" + (": " + "; ".join(why[:2]) if why else "")
     # las señales ya no se exigen «a favor» (casi nunca había 4 con dato): el valor sale del precio vs Pinnacle.
     # Sólo se frena si varias señales con dato van EN CONTRA.
     n_against = (analysis or {}).get("n_against") or 0
@@ -967,14 +971,14 @@ def apply(out):
     # 1) el primer candidato coherente (por EV) que pasa TODOS los filtros es el pick CON VALOR
     first_reason = None
     sport = (out.get("game") or {}).get("sport")
+    def porque(c, an):
+        """Primer filtro que no pasa ESTE candidato (None = pasa todos)."""
+        return (publish_reason(c, an, conf, raw_status or c.get("status"), picks.get("ctx")) or _learn_reason(c, an, conf, pred) or policy_block(c)
+                or (_against_reason(market_against(an)) if market_against(an) else None))
     for c in mains[:4]:
         if c.get("price") is None: continue
         c["_sport"] = sport
-        an = panel(out, c, pred)
-        why = publish_reason(c, an, conf, raw_status or c.get("status"), picks.get("ctx"))
-        if why is None: why = _learn_reason(c, an, conf, pred)
-        if why is None: why = policy_block(c)
-        if why is None and market_against(an): why = _against_reason(market_against(an))
+        an = panel(out, c, pred); why = porque(c, an)
         if why is None:
             cand, analysis, published = c, an, True
             status = c.get("status") if c.get("status") in ("PICK", "LEAN") else "PICK"
@@ -1028,6 +1032,7 @@ def apply(out):
     picks["published"] = published
     picks["quality_ok"] = published
     picks["discard_reason"] = None if published else reason
+    picks["contrato"] = None if published else _estado(mains, lean, picks.get("ctx"), out, pred, reason, porque)
     picks["analysis"] = analysis
     picks["suggestions"] = sugg
     # «por qué» en español sencillo, con cifras reales (pick y sugerencia)
@@ -1049,6 +1054,28 @@ def apply(out):
     out["picks"] = picks
     out["analysis"] = analysis
     return out
+
+
+def _estado(mains, lean, ctx, out, pred, reason, porque=lambda c, an: None):
+    """Por qué no hay recomendación. Estado, etiqueta y motivo son SIEMPRE de la misma apuesta (nunca el motivo del ganador pegado al total).
+    ESPERAR: a una apuesta con valor sólo le falta algo que se puede resolver antes del inicio, o la principal todavía no tiene con qué
+    compararse. Si la principal ya se comparó y no conviene, es PASS aunque a un mercado secundario le falte Pinnacle."""
+    ver = []
+    for c in ([lean] if lean else []) + [m for m in mains if m is not lean]:
+        r = CT.revisar(c, need_ev(c, ctx), ctx); an = panel(out, c, pred)
+        if r is None: r = (CT.PASS, "filtros", porque(c, an) or reason)
+        elif r[0] == CT.ESPERAR:       # esperar no arregla un mercado bloqueado por el récord ni uno que ya se movió en contra
+            firme = c.get("blocked") or policy_block(c) or (_against_reason(market_against(an)) if market_against(an) else None)
+            if firme: r = (CT.PASS, "filtros", firme if isinstance(firme, str) else reason)
+        ver.append((c, r))
+    if not ver: return dict(estado=CT.PASS, codigo="filtros", motivo=reason)
+    c, r = next(((c, r) for c, r in ver if r[0] == CT.ESPERAR and r[1] not in ("sin_pinnacle", "sin_cuota")), ver[0])
+    d = dict(estado=r[0], codigo=r[1], motivo=r[2], label=c.get("label"))
+    if r[1] in ("precio_cerca", "precio_solo") and c.get("p_nv"):
+        from .reporte import min_price
+        d["min_price"], d["min_dec"] = min_price(c["p_nv"], need_ev(c, ctx))
+        if d["min_dec"] and d["min_dec"] < CT.DEC_MIN: d["min_price"], d["min_dec"] = -166, CT.DEC_MIN
+    return d
 
 
 def refresh(out):
@@ -1186,7 +1213,7 @@ def _learn_reason(cand, analysis, conf, pred):
             ev = ev_as_pct(cand.get("ev")) if cand.get("ev") is not None else None
             level = (conf or {}).get("level") if isinstance(conf, dict) else conf
             if level != "Alta":
-                return (fb.get("reason") or "récord flojo") + " (se exige confianza Alta)"
+                return (fb.get("reason") or "récord flojo") + " (se exigen datos completos)"
             if ev is None or ev < 5:
                 return (fb.get("reason") or "récord flojo") + " (se exige EV ≥ 5%)"
         # se adjunta el similar en _stamp_why
