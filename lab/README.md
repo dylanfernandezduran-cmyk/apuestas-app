@@ -541,3 +541,9 @@ Pregunta: ¿saber quién falta mejora la proyección de un jugador? Criterios fi
 En la app, quién falta sale del plantel de ESPN (reserva de lesionados, equipo de práctica) y del reporte de lesiones. El reporte solo no basta: ESPN lo corta en 25 movimientos por equipo. «Active» no cuenta como que juega, porque también lo lleva quien el entrenador deja fuera.
 
 Datos: SportsDataverse (origen ESPN y NHL) y nflverse, ambos CC-BY-4.0.
+
+### Experimento 30 · réplica de «Beating the bookies with their own numbers» (23-dic-2026)
+
+`kaunitz.py` replica la estrategia de Kaunitz, Zhong y Kreiner (arXiv:1710.02824): probabilidad de consenso = 1/momio promedio − ajuste (0.034 / 0.057 / 0.037); apostar si el mejor momio supera 1/(consenso − α), con α = 0.05. Se prueba en 13,265 partidos de las 5 ligas grandes (football-data.co.uk, 2014-2027), antes del partido y al cierre, y con la misma regla usando Pinnacle sin margen. Corrección Benjamini-Hochberg sobre las 12 variantes.
+
+**Resultado: no se puede confirmar en ligas grandes.** Con α = 0.05 la regla casi no encuentra apuestas: 12 antes del partido y 28 al cierre en 13 mil partidos. El consenso y el mejor precio rara vez se separan tanto en mercados líquidos. Los ROI altos salen de muestras diminutas (IC de −58 % a +133 %) y ninguna variante con ≥ 100 apuestas queda demostrada. La más interesante es Pinnacle sin margen con α = 0.02 antes del partido: 399 apuestas, +12.5 % (IC −2.2 a +28.5). No es significativa y contrasta con el exp. 22 (12,441 apuestas al cierre, −1.1 %); queda sólo como candidata a seguimiento en papel. El artículo obtuvo 56 mil apuestas en 818 ligas, sobre todo ligas chicas con líneas lentas, y las casas limitaron sus cuentas al ganar.
