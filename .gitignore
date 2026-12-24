@@ -19,3 +19,5 @@ shots4.py
 shots5.py
 shots6.py
 shots7.py
+# IP y nombre de la PC: sólo para la red local, nunca al repo público
+lan.json

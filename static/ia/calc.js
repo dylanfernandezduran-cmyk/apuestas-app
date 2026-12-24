@@ -12,6 +12,7 @@ const momioOk=o=>fin(o)&&Math.abs(o)>=100&&Math.abs(o)<=100000;
 function implicita(o){ return momioOk(o)?(o<0?-o/(-o+100):100/(o+100)):null; }
 function decimalDe(o){ return momioOk(o)?(o<0?1+100/-o:1+o/100):null; }
 function americanoDe(dec){ return fin(dec)&&dec>1?(dec>=2?Math.round((dec-1)*100):Math.round(-100/(dec-1))):null; }
+const exactoDe=dec=>fin(dec)&&dec>1?(dec>=2?(dec-1)*100:-100/(dec-1)):null;      // sin redondear: 1.95 debe dar 7.25 % de valor, no el de −105
 function justa(p){ return fin(p)&&p>0&&p<1?americanoDe(1/p):null; }
 function sinMargen(momios){ // reparto proporcional: el mismo método que usa la app
   const ps=momios.map(implicita); if(!ps.length||ps.some(p=>p==null)) return null;
@@ -97,6 +98,6 @@ const F={
   l:v=>fin(v)?(v>0?'+':'')+v:'—',
   u:v=>fin(v)?(v>0?'+':'')+v.toFixed(2)+' u':'—',
 };
-IA.calc={fin,nums,momioOk,implicita,decimalDe,americanoDe,justa,sinMargen,ve,media,mediana,cuantil,desv,icMedia,wilson,sobreLinea,tendencia,racha,
+IA.calc={fin,nums,momioOk,implicita,decimalDe,americanoDe,exactoDe,justa,sinMargen,ve,media,mediana,cuantil,desv,icMedia,wilson,sobreLinea,tendencia,racha,
   difProporciones,difMedias,correlacion,histograma,muestra,expresion,t975,F};
 })(typeof globalThis!=='undefined'?globalThis:this);

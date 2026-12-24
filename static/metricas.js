@@ -34,7 +34,7 @@ async function viewMetricas(){
   const est=t.estabilidad;
   const pros=Object.entries(P).map(([k,v])=>`<tr><td>${esc(k)}<br><small class="m">${esc(v.version||'')}</small></td><td class="m">${v.n}</td>
      <td class="m">${v.brier_modelo??'—'}</td><td class="m">${v.brier_pinnacle??'—'}</td><td class="m">${v.logloss_modelo??'—'}</td><td class="m">${v.logloss_pinnacle??'—'}</td>
-     <td>${v.n?(v.mejor_que_pinnacle?'<b class="pos">mejor</b>':'<b class="neg">peor</b>'):'—'}<br><small class="m">${esc(v.estado||'')}</small></td></tr>`).join('');
+     <td>${v.n?(v.veredicto?`<b class="${v.veredicto==='mejor'?'pos':v.veredicto==='peor'?'neg':''}">${esc(v.veredicto)}</b>`:'—'):'—'}<br><small class="m">${esc(v.estado||'')}</small></td></tr>`).join('');
   const au=Object.entries(A).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="m">${v.revisados??v.con_dato??'—'}</td><td class="m ${v.diferencias?'amb':''}">${v.diferencias??v.marcas_invalidas??0}</td><td><small>${esc(v.formula||'')}${v.nota?' · '+esc(v.nota):''}</small></td></tr>`).join('');
   const roll=(t.ventanas||[]).length?`<svg viewBox="0 0 320 120" style="width:100%;max-width:460px">${(()=>{ const v=t.ventanas.filter(w=>w.roi!=null); if(!v.length) return '';
       const mx=Math.max(20,...v.map(w=>Math.abs(w.roi))), X=i=>10+i*(300/Math.max(1,v.length-1)), Y=r=>60-r/mx*50;

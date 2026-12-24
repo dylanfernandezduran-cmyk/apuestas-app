@@ -1,8 +1,8 @@
-"""Detecta la IPv4 LAN de esta máquina y escribe lan.json (para el banner de Pages).
+"""Detecta la IPv4 LAN de esta máquina y escribe lan.json (sólo para uso local: está en .gitignore y no se publica).
 Uso en la PC (o en el box vía Shell a la PC):
   python scripts/publish_lan_url.py
 No cambia el adaptador ni el router. El hostname .local es el link estable;
-este archivo solo publica la IP actual como respaldo en el build de Pages.
+este archivo sólo guarda la IP actual como respaldo en esta PC.
 """
 from __future__ import annotations
 import json, os, socket, sys
@@ -35,7 +35,7 @@ def lan_ipv4() -> str | None:
 
 def main():
     ip = lan_ipv4()
-    host = (socket.gethostname() or "DESKTOP-NOG66RU").split(".")[0]
+    host = (socket.gethostname() or "localhost").split(".")[0]
     local = f"http://{host}.local:{PORT}"
     by_ip = f"http://{ip}:{PORT}" if ip else None
     prev = {}

@@ -711,7 +711,7 @@ async def lan():
     """IP/URL LAN actuales + hostname .local (estable ante DHCP). Sin secretos."""
     import socket
     ip = _lan_ipv4()
-    host = (socket.gethostname() or "DESKTOP-NOG66RU").split(".")[0]
+    host = (socket.gethostname() or "localhost").split(".")[0]
     local = f"http://{host}.local:8765"
     by_ip = f"http://{ip}:8765" if ip else None
     return dict(ok=True, ip=ip, port=8765, hostname=host, url_local=local, url_ip=by_ip, preferred=local)

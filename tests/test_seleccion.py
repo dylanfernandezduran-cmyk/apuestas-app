@@ -89,5 +89,5 @@ def test_precios_ev_and_min_price(tmp_path, monkeypatch):
     assert abs(o["p_fair"] - 0.5) < 1e-6 and o["fair"] == 100
     assert o["best"]["book"] == "DraftKings" and o["best"]["ev"] == pytest.approx(5.0, abs=0.01)
     assert all(x["book"] != "bet365" for x in o["books"])           # +900 a 50 %: dato cruzado, descartado
-    assert o["min_price"] >= 102 and o["status"] == "valor"
+    assert o["min_price"] >= 102 and o["status"] == "confirmar" and "respalda" in o["falta"]      # sólo dos casas: paga más que el mínimo, pero el contrato exige tres
     assert o["pin_move_pp"] is not None and o["pin_move_pp"] < 0     # abrió más favorito: se movió en contra

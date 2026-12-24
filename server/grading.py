@@ -11,7 +11,8 @@ Reglas por mercado (selection = home|away|draw|over|under|1X|X2|12; line = líne
   total   over/under del total de puntos/carreras/goles. Tenis: total de JUEGOS.
   sspread / stotal (sólo tenis, sets): hándicap y total de SETS.
   Líneas de cuarto (x.25 / x.75): se parte la apuesta en dos medias líneas → medio ganado / medio perdido (o G/P completo si ambas coinciden).
-Marcadores: tiempo extra cuenta en NBA/NFL/NHL/MLB. NHL: el gol decisivo de la tanda de penales NO cuenta para el total (sí para ML/puck line).
+Marcadores: tiempo extra cuenta en NBA/NFL/NHL/MLB. NHL: si se define en penales, al ganador se le suma un gol, y ese gol
+cuenta para todo, también para el total (así liquidan las casas; hasta el 24-dic-2026 aquí se descontaba del total).
 Fútbol: si hubo tiempo extra/penales (copas) se usa la suma de los dos tiempos (90'); si ESPN no la trae, queda PENDIENTE (no se adivina)."""
 import asyncio, re, time
 from .cache import get_json
@@ -36,7 +37,7 @@ def frac_to_status(f):
     return {1: "GANADO", 0.5: "MEDIO_GANADO", 0: "PUSH", -0.5: "MEDIO_PERDIDO", -1: "PERDIDO"}[f]
 
 def settle(market, selection, line, res, three_way=False):
-    """res: dict(home, away, [home_t, away_t para totales], [gh, ga, sh, sa para tenis]). Devuelve status (GANADO/PERDIDO/PUSH/MEDIO_*) o None si falta dato."""
+    """res: dict(home, away, [gh, ga, sh, sa para tenis]). Devuelve status (GANADO/PERDIDO/PUSH/MEDIO_*) o None si falta dato."""
     if market in ("spread", "total", "sspread", "stotal") and line is None and market != "ml": return None
     tennis = "gh" in res
     if market == "ml":
@@ -63,10 +64,7 @@ def settle(market, selection, line, res, three_way=False):
         if not tennis: return None
         h, a = res["sh"], res["sa"]
     elif market == "total":
-        if tennis: tot = res["gh"] + res["ga"]
-        else:
-            ht, at = res.get("home_t", res["home"]), res.get("away_t", res["away"])
-            tot = ht + at
+        tot = res["gh"] + res["ga"] if tennis else res["home"] + res["away"]
     elif market == "stotal":
         if not tennis: return None
         tot = res["sh"] + res["sa"]
@@ -94,7 +92,7 @@ def _ival(x):
     except Exception: return None
 
 def parse_team_summary(summ, home_id=None, away_id=None, family=None):
-    """Interpreta ESPN summary -> dict(state=final|void|pending, home, away, [home_t, away_t], score_text, note)."""
+    """Interpreta ESPN summary -> dict(state=final|void|pending, home, away, score_text, note)."""
     try:
         comp = summ["header"]["competitions"][0]
         st = (comp.get("status") or {}).get("type") or summ["header"].get("status", {}).get("type", {}) or {}
@@ -126,11 +124,7 @@ def parse_team_summary(summ, home_id=None, away_id=None, family=None):
             else:
                 return dict(state="pending", note="Hubo tiempo extra/penales y la fuente no trae el marcador a 90'; no se califica (no se adivina)")
     if family == "hockey" and detail.endswith("SO"):
-        if len(lh) >= 5 and len(la) >= 5 and None not in lh + la:
-            out.update(home_t=sum(lh[:4]), away_t=sum(la[:4]), note="Tanda de penales: el gol decisivo no cuenta para el total")
-            out["so"] = True
-        else:
-            out["unsure_total"] = True
+        out.update(so=True, note="Definido en penales: el gol del ganador cuenta también para el total")      # ESPN ya lo trae en el marcador final
     return out
 
 def parse_tennis_event(ev_comp, home_id, away_id):
@@ -219,13 +213,10 @@ def grade_row(row, res, now=None):
             return ("ANULADO", None, None, None, None, "Sin resultado confirmado en ESPN 5 días después: anulado (no cuenta)")
         return None
     mk = row["market"]
-    if mk == "total" and res.get("unsure_total"):
-        return None
     if row["sport"] == "tenis":
         rr = res
     else:
         rr = dict(home=res["home"], away=res["away"])
-        if "home_t" in res: rr.update(home_t=res["home_t"], away_t=res["away_t"])
     st = settle(mk, row["selection"], row["line"], rr, three_way=(row["sport"] == "futbol"))
     if st is None: return None
     # marcador mostrado: local-visitante como en el título "visitante @ local"

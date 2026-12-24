@@ -158,10 +158,12 @@ def run(now=None, write_reviews=True):
             c = history._open()
             c.execute("CREATE TABLE IF NOT EXISTS revisiones(modelo TEXT, umbral INTEGER, ts INTEGER, n INTEGER, veredicto TEXT, detalle TEXT, PRIMARY KEY(modelo, umbral))")
             for k, r in res.items():
+                alta = None      # si de golpe cruza varios umbrales se registran todos, pero se avisa una sola vez (el más alto)
                 for u in UMBRALES:
                     if r.get("jugadores", r["n"]) >= u and not c.execute("SELECT 1 FROM revisiones WHERE modelo=? AND umbral=?", (k, u)).fetchone():
                         c.execute("INSERT INTO revisiones VALUES(?,?,?,?,?,?)", (k, u, now, r["n"], r["veredicto"], json.dumps(r["comparaciones"], ensure_ascii=False)))
-                        nuevas.append(dict(modelo=k, umbral=u, n=r["n"], veredicto=r["veredicto"]))
+                        alta = dict(modelo=k, umbral=u, n=r["n"], veredicto=r["veredicto"])
+                if alta: nuevas.append(alta)
             c.commit()
             hist = _q(c, "SELECT modelo, umbral, ts, n, veredicto FROM revisiones ORDER BY ts DESC LIMIT 100")
         p = os.environ.get("ALMACEN_REVISIONES")

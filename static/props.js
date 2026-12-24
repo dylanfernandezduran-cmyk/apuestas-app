@@ -146,7 +146,7 @@ function pDraw(){
 document.addEventListener('click',async e=>{
   const C = PDET.cur; if(!C || !location.hash.startsWith('#/prop/')) return;
   const n=e.target.closest('.pp-fil [data-n]'), sd=e.target.closest('.pp-fil [data-sd]'), md=e.target.closest('.pp-fil [data-md]'), mk=e.target.closest('.pp-fil [data-mk]');
-  if(n){ PDET.n=+n.dataset.n; if(PDET.n>(C.d.hist_n||0) && C.d.line.kind==='ou' && C.d.line.ref===false){ try{ PDET.cur.d=await api(`/api/prop/${encodeURIComponent(C.league)}/${encodeURIComponent(C.eid)}/${encodeURIComponent(C.aid)}/${encodeURIComponent(C.key)}?hist=${PDET.n}`,50000); }catch(err){} } pDraw(); }
+  if(n){ PDET.n=+n.dataset.n; if(PDET.n>Math.max(C.d.hist_n||0,(C.d.games||[]).length) && !window.NRNM_STATIC && C.d.line.kind==='ou' && C.d.line.ref===false){ try{ PDET.cur.d=await api(`/api/prop/${encodeURIComponent(C.league)}/${encodeURIComponent(C.eid)}/${encodeURIComponent(C.aid)}/${encodeURIComponent(C.key)}?hist=${PDET.n}`,50000); }catch(err){} } pDraw(); }
   else if(sd){ PDET.side=sd.dataset.sd; pDraw(); }
   else if(md){ PDET.mode=md.dataset.md; pDraw(); }
   else if(mk){ location.hash=`#/prop/${encodeURIComponent(C.league)}/${encodeURIComponent(C.eid)}/${encodeURIComponent(C.aid)}/${mk.dataset.mk}`; }

@@ -115,21 +115,27 @@ def prospectivo():
         bm = sum((r["pm"] - r["y"]) ** 2 for r in rows) / n; bp = sum((r["pp"] - r["y"]) ** 2 for r in rows) / n
         lm = sum(ll(r["pm"], r["y"]) for r in rows) / n; lp = sum(ll(r["pp"], r["y"]) for r in rows) / n
         clv = [r["clv"] for r in rows if r.get("clv") is not None]
+        # «mejor» o «peor» sólo si el intervalo de 95 % (bootstrap por partido: varias líneas del mismo juego no son independientes) no toca el cero
+        from . import evaluacion as EV
+        d = [(r["pm"] - r["y"]) ** 2 - (r["pp"] - r["y"]) ** 2 for r in rows]; igual = all(r["pm"] == r["pp"] for r in rows)
+        if rows[0].get("g") is not None: d = EV._por_grupo(d, [r["g"] for r in rows])
+        lo, hi = EV._boot(d) if len(d) >= 15 and not igual else (None, None)
+        ver = "es el mismo precio" if igual else "faltan partidos" if lo is None else "mejor" if hi < 0 else "peor" if lo > 0 else "sin diferencia demostrada"
         out[name] = dict(n=n, version=version, brier_modelo=round(bm, 4), brier_pinnacle=round(bp, 4), logloss_modelo=round(lm, 4), logloss_pinnacle=round(lp, 4),
-                         mejor_que_pinnacle=bm < bp, clv_pp=(round(sum(clv) / len(clv) * 100, 2) if clv else None),
+                         mejor_que_pinnacle=ver == "mejor", veredicto=ver, partidos=len(d), ic95=(None if lo is None else [round(lo, 4), round(hi, 4)]), clv_pp=(round(sum(clv) / len(clv) * 100, 2) if clv else None),
                          estado=("en simulación" if n < 150 else "revisión inicial (150 calificados; no es garantía de significancia)"))
     if "cc_preds" in T:
         for kind, nm in (("corners", "Córners por equipo y total"), ("cards", "Tarjetas por equipo y total")):
-            rows = _q("SELECT p_model pm, p_pin pp, CASE result WHEN 'over' THEN 1 WHEN 'under' THEN 0 END y, close_p - p_pin clv FROM cc_preds "
+            rows = _q("SELECT eid g, p_model pm, p_pin pp, CASE result WHEN 'over' THEN 1 WHEN 'under' THEN 0 END y, close_p - p_pin clv FROM cc_preds "
                       "WHERE kind=? AND status='CALIFICADO' AND mkt<>'hcp'", (kind,))
             summ(nm, rows, "cc-v1")
-            rows = _q("SELECT p_model pm, p_pin pp, CASE result WHEN 'over' THEN 1 WHEN 'under' THEN 0 END y FROM cc_preds WHERE kind=? AND status='CALIFICADO' AND mkt='hcp'", (kind,))
+            rows = _q("SELECT eid g, p_model pm, p_pin pp, CASE result WHEN 'over' THEN 1 WHEN 'under' THEN 0 END y FROM cc_preds WHERE kind=? AND status='CALIFICADO' AND mkt='hcp'", (kind,))
             summ(f"Hándicap de {'córners' if kind == 'corners' else 'tarjetas'}", rows, "cc-hcp-#70")
     if "pm_preds" in T:
-        summ("Props NFL (modelo genérico)", _q("SELECT p_model pm, p_pin pp, CASE result WHEN 'over' THEN 1 WHEN 'under' THEN 0 END y, close_p - p_pin clv FROM pm_preds WHERE status='CALIFICADO'"), "pm-v1")
-        summ("Anotador de TD (oportunidades, congelado)", _q("SELECT p_model2 pm, p_pin pp, CASE result WHEN 'over' THEN 1 WHEN 'under' THEN 0 END y FROM pm_preds WHERE status='CALIFICADO' AND key='td' AND p_model2 IS NOT NULL"), "pm-td-#70")
+        summ("Props NFL (modelo genérico)", _q("SELECT eid g, p_model pm, p_pin pp, CASE result WHEN 'over' THEN 1 WHEN 'under' THEN 0 END y, close_p - p_pin clv FROM pm_preds WHERE status='CALIFICADO'"), "pm-v1")
+        summ("Anotador de TD (oportunidades, congelado)", _q("SELECT eid g, p_model2 pm, p_pin pp, CASE result WHEN 'over' THEN 1 WHEN 'under' THEN 0 END y FROM pm_preds WHERE status='CALIFICADO' AND key='td' AND p_model2 IS NOT NULL"), "pm-td-#70")
     if "fj_preds" in T:
-        rows = _q("SELECT p_over pm, price_over po, price_under pu, book, y FROM fj_preds WHERE y IS NOT NULL")
+        rows = _q("SELECT eid g, p_over pm, price_over po, price_under pu, book, y FROM fj_preds WHERE y IS NOT NULL")
         for r in rows:
             r["pp"] = None
             if r["book"] == "Pinnacle" and r["po"] is not None and r["pu"] is not None:      # hoy se guarda el de DraftKings: no es Pinnacle
@@ -138,7 +144,7 @@ def prospectivo():
         if rows and not out["Jugadores de fútbol (especializados)"]["n"]:
             out["Jugadores de fútbol (especializados)"]["estado"] = f"{len(rows)} calificados, sin precio de Pinnacle para comparar"
     if "sim_preds" in T:
-        rows = _q("""SELECT s.market, s.line, s.p pm, p.final_home fh, p.final_away fa FROM sim_preds s JOIN predictions p ON p.league=s.league AND p.eid=s.eid
+        rows = _q("""SELECT s.eid g, s.market, s.line, s.p pm, p.final_home fh, p.final_away fa FROM sim_preds s JOIN predictions p ON p.league=s.league AND p.eid=s.eid
                      WHERE p.status='GRADED' AND p.final_home IS NOT NULL AND s.ts < s.start_ts""")
         ys = []
         for r in rows:
@@ -146,7 +152,7 @@ def prospectivo():
             y = {"btts": int(fh > 0 and fa > 0), "cs_home": int(fa == 0), "cs_away": int(fh == 0)}.get(r["market"])
             if r["market"] == "tt_home" and fh != ln: y = int(fh > ln)
             if r["market"] == "tt_away" and fa != ln: y = int(fa > ln)
-            if y is not None: ys.append(dict(pm=r["pm"], pp=r["pm"], y=y))
+            if y is not None: ys.append(dict(g=r["g"], pm=r["pm"], pp=r["pm"], y=y))
         summ("Simulaciones por partido (derivadas de Pinnacle)", ys, "mc-v1")
         if "Simulaciones por partido (derivadas de Pinnacle)" in out:
             out["Simulaciones por partido (derivadas de Pinnacle)"]["nota"] = "La simulación ES el precio de Pinnacle: comparar contra Pinnacle no tiene sentido; sólo se mide calibración."

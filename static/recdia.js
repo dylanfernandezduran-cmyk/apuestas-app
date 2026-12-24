@@ -54,7 +54,7 @@ async function viewRecordDay(date){
   SPORTS = SPORTS || await api('/api/sports');
   loading('Cargando récord del día…');
   const d = await api('/api/record/day'+(date?'?date='+encodeURIComponent(date):''));
-  date = d.date; const today=d.today;
+  date = d.date; const today=d.today; window.__recDay=date;      // para que la ficha de un partido viejo sepa en qué día buscar
   const byDay = Object.fromEntries(d.days.map(x=>[x.date,x]));
   // franja de días: desde el primer día con picks hasta mañana (o el último día con picks), más reciente a la derecha
   const first = d.days.length ? d.days[d.days.length-1].date : today, last0 = d.days.length ? d.days[0].date : today;

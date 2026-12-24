@@ -5,9 +5,11 @@ También revisa los picks registrados que siguen pendientes: ¿todavía hay una 
 Datos: tabla común `lines` (Pinnacle + casas de Action Network) y fuentes con llave (`ext_odds`). Nada se inventa:
 una casa a más de 12 pp del precio justo se descarta (dato cruzado o roto), igual que en los picks.
 Dos filtros más para no anunciar valor donde no lo hay:
-  · vigencia: sólo cuentan precios que la casa seguía publicando hace 2 h o menos (tabla `seen`; si no hay registro, la hora del último cambio)
-  · por confirmar: si la mejor casa paga más de 5 % sobre la segunda, nadie más respalda ese precio; se enseña aparte y no cuenta como valor.
-    El 5 % sale de los datos (20–23 dic 2026, 7,354 cortes de PropLine): la separación mediana es 0.5 %, y sólo 2.4 % de las veces pasa de 5 %."""
+  · vigencia: sólo cuentan precios que la casa seguía publicando hace 90 min o menos (tabla `seen`; si no hay registro, la hora del último cambio)
+  · respaldo: si la mejor casa paga más de 3 % sobre la segunda, nadie más respalda ese precio; se enseña aparte y no cuenta como valor.
+Los dos y la cuota mínima (1.60) son los del contrato central (contrato.py): hasta el 24-dic-2026 esta pantalla usaba 2 h, 5 % y ninguna cuota
+mínima, y anunciaba «CON VALOR» precios que el contrato no aprueba.
+Es una comparación de precios: aprobar un pick exige además alineación, movimiento y vigencia (ver revision.py)."""
 from __future__ import annotations
 
 import time
@@ -22,9 +24,7 @@ NICE = {"draftkings": "DraftKings", "fanduel": "FanDuel", "betmgm": "BetMGM", "c
 PROV = {"theoddsapi": "The Odds API", "betstack": "BetStack", "bettingdata": "Betting Data", "propline": "PropLine", "therundown": "TheRundown"}
 SKIP_EXT = ("pinnacle", "betstack")      # Pinnacle es la referencia; «betstack» es consenso, no una casa
 MOVE_PP = 2.0
-MAX_AGE = 2 * 3600       # s: después de esto el precio ya no se usa
-SOLO_GAP = 0.05         # cuánto puede pagar de más la mejor casa sobre la segunda sin quedar «por confirmar»
-SOLO_MIN = 5            # con menos casas no hay con qué comparar
+MAX_AGE = CT.EDAD_MAX    # s: después de esto el precio ya no se usa
 MK_ES = {"ml": "Ganador", "spread": "Hándicap", "total": "Total"}
 
 
@@ -46,14 +46,19 @@ def _need(league, mk, side):
 
 
 def _separar(books):
-    """books ordenados de mejor a peor -> (confirmados, por_confirmar). La misma casa por dos fuentes no se respalda sola."""
-    casa = lambda b: b["book"].split(" (")[0]
-    ok, dud = list(books), []
-    while len({casa(b) for b in ok}) >= SOLO_MIN:
-        otra = next(b for b in ok if casa(b) != casa(ok[0]))
-        if _dec(ok[0]["price"]) <= _dec(otra["price"]) * (1 + SOLO_GAP): break
-        dud.append(ok.pop(0))
-    return ok, dud
+    """books ordenados de mejor a peor -> (confirmados, por_confirmar, respaldo). Decide contrato.elegir: la misma regla que aprueba los picks."""
+    r = CT.elegir([(b["price"], b["book"]) for b in books])
+    if not r: return [], [], False
+    n = len(r["descartados"])
+    return books[n:], books[:n], r["respaldo"]
+
+
+def _falta(best, respaldo, move):
+    """Qué le falta a un precio con valor para cumplir los candados de precio del contrato; None si no le falta nada."""
+    if _dec(best["price"]) < CT.DEC_MIN - 1e-9: return f"paga {_dec(best['price']):.2f} y se exige una cuota de {CT.DEC_MIN:.2f} o más"
+    if not respaldo: return "ninguna otra casa respalda ese precio"
+    if move is not None and move <= -MOVE_PP: return "Pinnacle se movió en contra desde que abrió"
+    return None
 
 
 def game_prices(c, league, eid, sport, now):
@@ -106,7 +111,7 @@ def game_prices(c, league, eid, sport, now):
                 books.append(dict(book=name, price=int(pr), ev=round(ev, 2), age_min=round((now - t) / 60)))
             if not books: continue
             books.sort(key=lambda x: -x["ev"])
-            books, dudosos = _separar(books)
+            books, dudosos, respaldo = _separar(books)
             best = books[0]
             dmin = (1 + need / 100) / p
             o0 = first.get(("pin", mk, side)); o1 = first.get(("pin", mk, s2 if side == s1 else s1))
@@ -114,12 +119,14 @@ def game_prices(c, league, eid, sport, now):
             if o0 and o1 and (mk == "ml" or o0[0] == line):
                 p0 = (1 / _dec(o0[1])) / (1 / _dec(o0[1]) + 1 / _dec(o1[1]) + (1 / _dec(dr[1]) if dr else 0))
                 move = round((p - p0) * 100, 1)
+            falta = _falta(best, respaldo, move) if best["ev"] >= need else None
             label = (f"{'Local' if side == 'home' else 'Visitante'}" if mk == "ml" else
                      f"{'Local' if side == 'home' else 'Visitante'} {line:+g}" if mk == "spread" else f"{'Más' if side == 'over' else 'Menos'} de {line:g}")
             out.append(dict(market=mk, market_es=MK_ES[mk], side=side, line=line if mk != "ml" else None, label=label,
                             p_fair=round(p, 4), fair=_am(1 / p), pin_price=int(mine[1]), pin_age_min=round((now - min(ref)) / 60),
                             best=best, books=books[:8], por_confirmar=dudosos[:3], gap_pp=round((p - 1 / _dec(best["price"])) * 100, 2), need=need,
-                            min_price=_am(dmin), status=("valor" if best["ev"] >= need else "cerca" if best["ev"] > 0 else "sin_valor"),
+                            min_price=_am(dmin), falta=falta,
+                            status=("confirmar" if falta else "valor" if best["ev"] >= need else "cerca" if best["ev"] > 0 else "sin_valor"),
                             pin_move_pp=move, against=bool(move is not None and move <= -MOVE_PP)))
     return out
 
@@ -157,6 +164,7 @@ def board(now=None, hours=36):
     allo = [dict(g=dict(league=x["league"], eid=x["eid"], home=x["home"], away=x["away"], start_ts=x["start_ts"]), **o) for x in games for o in x["opps"]]
     allo.sort(key=lambda o: -o["best"]["ev"])
     return dict(updated=int(now), n_games=len(games), top=allo[:40], picks=picks,
-                counts=dict(valor=sum(1 for o in allo if o["status"] == "valor"), cerca=sum(1 for o in allo if o["status"] == "cerca"), total=len(allo)),
+                counts=dict(valor=sum(1 for o in allo if o["status"] == "valor"), confirmar=sum(1 for o in allo if o["status"] == "confirmar"),
+                            cerca=sum(1 for o in allo if o["status"] == "cerca"), total=len(allo)),
                 note="Precio justo = Pinnacle sin margen (fútbol: con el empate). EV por casa a la MISMA línea. «Mínimo» = cuota por debajo de la cual ya no hay valor. "
-                     "Casas a más de 12 pp del justo se descartan (dato cruzado).")
+                     "Casas a más de 12 pp del justo se descartan (dato cruzado). Compara precios: no es un pick aprobado.")

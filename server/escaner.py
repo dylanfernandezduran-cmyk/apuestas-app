@@ -61,21 +61,24 @@ def build(now=None, hours=36):
                 rows.append(dict(sport=g["sport"], league=g["league"], eid=str(g["eid"]), start_ts=g["start_ts"], home=g["home"], away=g["away"],
                                  team=(g["home"] if o["side"] == "home" else g["away"] if o["side"] == "away" else None), player=None,
                                  market=o["market_es"], label=o["label"], book=bb.get("book"), odds=bb.get("price"), p=o["p_fair"], p_src="Pinnacle sin margen",
-                                 ev=bb.get("ev"), calidad=None, estado="operativo", visto_min=bb.get("age_min"), por_confirmar=(o.get("por_confirmar") or [None])[0],
-                                 validacion="precio vs Pinnacle (único método con ganancia en el récord)",
+                                 ev=bb.get("ev"), calidad=None, estado="operativo", visto_min=bb.get("age_min"), por_confirmar=(o.get("por_confirmar") or [None])[0], falta=o.get("falta"),
+                                 validacion="compara precios con Pinnacle; no es un pick aprobado y su ventaja no está demostrada",
                                  tipo="mercado principal"))
         # 2) props con valor registradas (operativas)
         for r in _q(c, "SELECT league, eid, player, team, label, side, line, price, book, p_pin, ev, start_ts, home, away, created_at FROM prop_picks WHERE status='PENDIENTE' AND start_ts>?", (now,)):
             rows.append(dict(sport=_sport(r["league"]), league=r["league"], eid=str(r["eid"]), start_ts=r["start_ts"], home=r["home"], away=r["away"], team=r["team"],
                              player=r["player"], market=f"Prop · {r['label']}", label=f"{r['player']} {'Más' if r['side'] == 'over' else 'Menos'} de {r['line']}",
                              book=r["book"], odds=r["price"], p=r["p_pin"], p_src="Pinnacle sin margen", ev=r["ev"], calidad=None, estado="operativo",
-                             reg_min=_hace(now, r["created_at"]), validacion="precio vs Pinnacle", tipo="prop"))
+                             reg_min=_hace(now, r["created_at"]), validacion="compara el precio con Pinnacle; ventaja no demostrada", tipo="prop"))
         # 3) mercados extra (experimental: récord propio aún negativo)
         val_extra = _record_extra(c)
-        for r in _q(c, "SELECT league, eid, home, away, start_ts, label, price, book, p_fair, ev, code, created_at FROM extra_picks WHERE status='PENDIENTE' AND start_ts>?", (now,)):
+        from . import contrato as CT, revision as RV
+        for r in _q(c, "SELECT * FROM extra_picks WHERE status='PENDIENTE' AND start_ts>?", (now,)):
+            est, _, motivo = RV.extra(r)      # el mismo estado que el resto de la app
+            if est == CT.INVALIDADO: continue
             rows.append(dict(sport=_sport(r["league"]), league=r["league"], eid=str(r["eid"]), start_ts=r["start_ts"], home=r["home"], away=r["away"], team=None,
                              player=None, market=f"Extra · {r['code']}", label=r["label"], book=r["book"], odds=r["price"], p=r["p_fair"], p_src="Pinnacle sin margen",
-                             ev=r["ev"], calidad=None, reg_min=_hace(now, r["created_at"]), estado="experimental", validacion=val_extra, tipo="mercado extra"))
+                             ev=r["ev"], calidad=None, reg_min=_hace(now, r["created_at"]), estado="experimental", central=est, motivo=(None if est == CT.APROBADO else motivo), validacion=val_extra, tipo="mercado extra"))
         # 4) modelos propios contra Pinnacle (sin precio de casa: sólo seguimiento)
         for r in _q(c, "SELECT league, eid, home, away, start_ts, kind, mkt, line, p_model, p_pin FROM cc_preds WHERE status='PENDIENTE' AND start_ts>?", (now,)):
             nm = {"corners": "Córners", "cards": "Tarjetas"}.get(r["kind"], r["kind"])
@@ -101,17 +104,17 @@ def build(now=None, hours=36):
         if mk:
             side = "home" if r["label"].startswith("Local") else "away" if r["label"].startswith("Visit") else "over" if r["label"].startswith("Más") else "under"
             r["calidad"] = conf.get((r["league"], r["eid"], mk, side))
-    # mejor evaluado de cada partido (mayor EV entre las filas operativas con precio)
+    # mejor evaluado de cada partido (mayor EV entre las filas operativas con precio que no tienen nada por confirmar)
     best = {}
     for i, r in enumerate(rows):
-        if r["estado"] != "operativo" or r["ev"] is None: continue
+        if r["estado"] != "operativo" or r["ev"] is None or r.get("falta"): continue
         k = (r["league"], r["eid"])
         if k not in best or r["ev"] > rows[best[k]]["ev"]: best[k] = i
     for i in best.values(): rows[i]["mejor_del_partido"] = True
     falt = dict(sin_precio=sum(1 for r in rows if r["odds"] is None), sin_ev=sum(1 for r in rows if r["ev"] is None),
                 sin_calidad=sum(1 for r in rows if r["calidad"] is None), total=len(rows))
     return dict(rows=rows, fuentes=sorted(fuentes, key=lambda f: f["hace_min"]), faltantes=falt, horas=hours, now=now, filtros=filtros(rows),
-                nota="Operativo = precio contra Pinnacle sin margen. Experimental = mercados extra y modelos propios en seguimiento: no son picks. "
+                nota="«Precio comparado» = cuota de una casa contra Pinnacle sin margen; no es un pick aprobado. «Experimental» = mercados extra y modelos propios en seguimiento. "
                      "«—» = dato que no existe (nunca se rellena).")
 
 

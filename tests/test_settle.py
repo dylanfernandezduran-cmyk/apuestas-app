@@ -63,15 +63,12 @@ def test_totals():
     assert settle("total", "under", 203.5, R(112, 90)) == "GANADO"
     assert settle("total", "over", 210.5, R(112, 90)) == "PERDIDO"
 
-def test_hockey_shootout_total_excludes_shootout_goal():
-    res = dict(home=5, away=4, home_t=4, away_t=4)       # 5-4 en penales; goles reales 4-4
-    assert settle("total", "over", 7.5, res) == "GANADO"
-    assert settle("total", "over", 8.5, res) == "PERDIDO"   # con el gol de la tanda serían 9
-    assert settle("total", "under", 8, res) == "PUSH"
+def test_hockey_penales():
+    res = dict(home=5, away=4)       # 5-4 en penales: el gol del ganador cuenta
+    assert settle("total", "over", 8.5, res) == "GANADO" and settle("total", "under", 9, res) == "PUSH"
     assert settle("ml", "home", None, res) == "GANADO"
     assert settle("spread", "away", 1.5, res) == "GANADO"   # puck line +1.5, derrota por 1
 
-# ---------------- tenis
 def test_tennis_ml_no_draw():
     assert settle("ml", "home", None, T([(6, 4), (6, 3)])) == "GANADO"
     assert settle("ml", "away", None, T([(6, 4), (6, 3)])) == "PERDIDO"
