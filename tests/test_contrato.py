@@ -317,3 +317,12 @@ def test_validacion_dice_lo_mismo_que_el_contrato():
     for e, s in ((CT.ESPERAR, "ESPERAR"), (CT.PASS, "PASAR")):
         v = VAL.validate(dict(odds={"ml": 1}, picks=dict(published=False, lean=bueno(), contrato=dict(estado=e, codigo="x", motivo="m")))); assert v == dict(state=s, reasons=["m"])
     assert VAL.validate(dict(odds={"ml": 1}, picks=dict(published=True, lean=bueno())))["state"] == "VALIDADO" and VAL.validate(dict(picks=None))["state"] == "PASAR"
+
+
+def test_ficha_explica_el_bloqueo_y_la_cuota_minima(db, monkeypatch):
+    """Si el mercado está bloqueado por el récord, la ficha enseña ese récord; y si la cuota no llega al mínimo, lo dice."""
+    from server import ficha as FI, reporte as RP
+    monkeypatch.setattr(RP, "segments", lambda: {("main", "nfl", "spread", "inclinacion"): [3, 10, -7.0], ("main", "nfl", "spread", "seguro"): [1, 9, -8.0], ("main", "nba", "spread", "seguro"): [9, 0, 8.0]})
+    g = _juego(); g["picks"]["lean"]["price"] = -285; g["picks"]["candidates"] = [g["picks"]["lean"]]
+    f = FI.build(g); assert f["historico"]["record"] == "4-19" and f["historico"]["n"] == 23 and "todos los niveles" in f["historico"]["tipo"]
+    assert any("mínima de 1.60" in x for x in f["contra"])

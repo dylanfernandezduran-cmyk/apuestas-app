@@ -94,8 +94,14 @@ def segments():
     return out
 
 
-def seg_view(key):
-    w, l, u = segments().get(key) or (0, 0, 0.0)
+def seg_todos(lg, market):
+    """Récord del mercado en ese deporte, juntando todos los niveles (cuando todavía no hay picks con valor)."""
+    s = segments(); return seg_view(None, [v for k, v in s.items() if k[:3] == ("main", _fam(lg), (market or "").lower())])
+
+
+def seg_view(key, filas=None):
+    filas = [segments().get(key) or (0, 0, 0.0)] if filas is None else filas
+    w, l, u = (sum(f[i] for f in filas) for i in range(3))
     n = w + l
     if n < SEG_MIN_N:
         estado = "sin prueba"

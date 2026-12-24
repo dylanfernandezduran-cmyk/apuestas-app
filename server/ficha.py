@@ -102,9 +102,13 @@ def build(out, now=None):
         r["incertidumbre"] = det.get("intervalo")
         base = [x for x in req if x["g"] == "datos"]; r["datos"] = dict(ok=sum(1 for x in base if x["ok"]), de=len(base), lista=req)
         seg = (o or {}).get("segment"); r["historico"] = dict(seg, tipo=f"{RP.MK_ES.get(c.get('market'), c.get('market'))} con valor") if seg and seg.get("n") else None
+        if r["historico"] is None:
+            seg = RP.seg_todos(g.get("league"), c.get("market"))
+            r["historico"] = dict(seg, tipo=f"{RP.MK_ES.get(c.get('market'), c.get('market'))}, todos los niveles", estado="bloqueado" if c.get("blocked") else seg["estado"]) if seg["n"] else None
         r["apertura"] = dict(antes=a, ahora=z) if a and z else None
         an = (o or {}).get("analysis") or {}
         r["favor"], r["contra"] = [x for x in (det.get("a_favor") or [])][:4], [x for x in (det.get("en_contra") or [])][:4]
+        if any(x["k"] == "cuota" and x["ok"] is False for x in r["datos"]["lista"]): r["contra"].append(f"cuota {r['cuota']['disponible']:.2f}: menor a la mínima de {CT.DEC_MIN:.2f}")
         if (o or {}).get("market_against") is False and not any("Pinnacle" in x for x in r["favor"]) and an: r["favor"].append("Pinnacle no se movió en contra")
         r["riesgo"] = _riesgo(c, det, o, ctx, L); r["descartados"] = (c.get("descartados") or [])[:4]
         if not pin: r["falta"].insert(0, "precio de Pinnacle para esta línea")
