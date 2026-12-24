@@ -2,6 +2,8 @@
 
 Charlotte en Orlando, ESPN 401910173, inicio 18:00 (hora del centro de México). El registro original **no se modificó**. Todo sale de la base de la app, del boxscore de ESPN y del archivo por hora del reporte oficial de lesiones de la NBA (SportsDataverse).
 
+**Resultado:** perdido. Llegó a 6 en 12 minutos y llevaba 8 en 23 minutos al cerrar el tercer cuarto (escrito con el partido en juego; el total final queda en el registro de la app).
+
 ## Conclusión
 **No hubo error de datos, de implementación ni de liquidación. Hubo una limitación del modelo propio, y el resultado cabe en una distribución válida.**
 
