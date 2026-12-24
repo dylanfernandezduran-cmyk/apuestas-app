@@ -182,6 +182,7 @@ async function route(){
     if(h[0]==='alertas'&&typeof viewAlertas==='function'){ setNav('mas'); return await viewAlertas(); }
     if(h[0]==='escaner'&&typeof viewEscaner==='function'){ setNav('escaner'); return await viewEscaner(); }
     if(h[0]==='laboratorio'&&typeof viewLaboratorio==='function'){ setNav('rendimiento'); return await viewLaboratorio(); }
+    if(h[0]==='nba'&&typeof viewNba==='function'){ setNav('partidos'); return await viewNba(h[1],h[2],h[3]); }
     if(h[0]==='precios'&&typeof viewPrecios==='function'){ setNav('rendimiento'); return await viewPrecios(); }
     if(h[0]==='confianza'&&typeof viewConfianza==='function'){ setNav('rendimiento'); return await viewConfianza(); }
     if(h[0]==='sistemas'&&typeof viewSistemas==='function'){ setNav('rendimiento'); return await viewSistemas(h[1]); }

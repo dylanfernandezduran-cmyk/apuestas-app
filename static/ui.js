@@ -173,7 +173,8 @@ const MORE=[
   ['Herramientas',[
     ['scan','Escáner','Todos los mercados contra Pinnacle','#/escaner'],
     ['games','Partidos','Juegos de hoy y próximos','#/partidos'],
-    ['ball','Deportes','Ligas y búsqueda','#/deportes'],
+    ['ball','NBA','Jugadores, lesiones, minutos y modelos','#/nba'],
+    ['search','Deportes','Ligas y búsqueda','#/deportes'],
     ['tag','Precios','Comparador de casas','#/precios'],
     ['shield','Confianza','Calidad de cada lectura','#/confianza'],
     ['layers','Sistemas','Reglas históricas NFL y fútbol','#/sistemas'],

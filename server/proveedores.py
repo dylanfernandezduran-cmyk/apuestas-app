@@ -52,7 +52,7 @@ PROVIDERS = [
 OTHERS = [("RotoWire", "rotowire.com"), ("DailyFaceoff", "dailyfaceoff.com"), ("CBS Sports", "cbssports.com"), ("Covers", "covers.com"),
           ("Open-Meteo", "open-meteo.com"), ("MLB Stats", "statsapi.mlb.com"), ("Baseball Savant", "baseballsavant.mlb.com"), ("Understat", "understat.com")]
 # OddsPapi slug -> id de casa de Action Network en `lines` (mismas casas, fuentes independientes)
-CROSS_BOOKS = {"draftkings": "an68", "fanduel": "an69", "betmgm": "an75", "bet365": "an79", "caesars": "an123", "betrivers": "an71", "fanatics": "an2988"}
+CROSS_BOOKS = {"draftkings": "an68", "fanduel": "an69", "bet365": "an79", "caesars": "an123", "betrivers": "an71", "fanatics": "an2988"}
 _persisted = {}
 
 
@@ -221,7 +221,7 @@ def cross_check(now=None):
         seen = set()
         for prov, lg, eid, book, mk, side, line, price, ts in ext:
             bid = CX.AN_OF.get(book)
-            if not bid or (prov, lg, eid, book, mk, side) in seen: continue
+            if not bid or bid == "an75" or (prov, lg, eid, book, mk, side) in seen: continue          # an75 (BetMGM) llega con lados cambiados y no se usa: no es un desfase
             seen.add((prov, lg, eid, book, mk, side))
             r = c.execute("SELECT price, line, ts FROM lines WHERE league=? AND eid=? AND book=? AND market=? AND side=? AND ts<=? ORDER BY ts DESC LIMIT 1",
                           (lg, eid, bid, mk, side, ts)).fetchone()

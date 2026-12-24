@@ -24,7 +24,7 @@ from .nba_reporte import TRI
 
 ABB = {v: k for k, v in TRI.items()}
 CAMPOS = ("min", "tit", "cd", "pts", "reb", "ast", "fg3", "stl", "blk", "tov", "fga", "fg3a", "fta", "oreb")
-SIMV = f"{S.VERSION}.1"
+SIMV = f"{S.VERSION}.3"
 _ST = dict(ts=0, R=[], reg=0, cal=0)
 ppf = NormalDist().inv_cdf
 
@@ -69,6 +69,12 @@ def ancla(r):
     return r["preds"][L.PROPIO][1], r["total"][0], "modelo"
 
 
+def _hist(v, lo=0):
+    """Cuántas de cada 10,000 simulaciones caen en cada entero desde `lo`: con esto el teléfono calcula cualquier línea."""
+    import numpy as np
+    v = np.asarray(v, int) - lo; return [int(x) for x in np.rint(np.bincount(np.maximum(v, 0)) * 1e4 / max(len(v), 1))] if len(v) else []
+
+
 def simulacion(H, g, r, planteles):
     mar, tot, de = ancla(r); eq, lin = {}, I._pinnacle(r["eid"]); nom = {}
     for l, t, o in (("h", r["h"], r["a"]), ("a", r["a"], r["h"])):
@@ -86,10 +92,29 @@ def simulacion(H, g, r, planteles):
             for k in ("pts", "reb", "ast", "fg3", "pra", "stl", "blk", "tov"):
                 q = lin.get((p, k))
                 if q: m = S.pmas(s[k], q["line"]); pr.append(dict(k=k, linea=q["line"], mas=round(m[0], 3), menos=round(m[1], 3), empate=round(m[2], 3), pin=round(q["p"], 3), over=q["over"], under=q["under"]))
-            J.append(dict(id=p, nombre=nom[p][0], equipo=nom[p][1], juega=round(float((s["min"] >= 0).mean()), 3), res=res, dd=round(S.pmas(s["dd"], .5)[0], 3), td=round(S.pmas(s["td"], .5)[0], 3), props=pr))
+            J.append(dict(id=p, nombre=nom[p][0], equipo=nom[p][1], dist={k: _hist(s[k][s["min"] >= 0]) for k in ("pts", "reb", "ast", "fg3", "pra")}, juega=round(float((s["min"] >= 0).mean()), 3), res=res, dd=round(S.pmas(s["dd"], .5)[0], 3), td=round(S.pmas(s["td"], .5)[0], 3), props=pr))
         J.sort(key=lambda j: -j["res"]["min"]["media"]); m, t = P["h"] - P["a"], P["h"] + P["a"]; mk = r["mercado"]
-        return dict(version=S.VERSION, n=z["n"], error=z["error"], ancla=de, margen=rd(S.resumen_simple(m)), total=rd(S.resumen_simple(t)), h=rd(S.resumen_simple(P["h"])), a=rd(S.resumen_simple(P["a"])), mercados=S.mercados(P, dict(hcp=mk.get("hcp"), total=mk.get("total"))), jugadores=J)
+        return dict(version=S.VERSION, n=z["n"], error=z["error"], ancla=de, margen=rd(S.resumen_simple(m)), total=rd(S.resumen_simple(t)), h=rd(S.resumen_simple(P["h"])), a=rd(S.resumen_simple(P["a"])), dist=dict(margen=[int(m.min()), _hist(m, int(m.min()))], total=[int(t.min()), _hist(t, int(t.min()))], h=[int(P["h"].min()), _hist(P["h"], int(P["h"].min()))], a=[int(P["a"].min()), _hist(P["a"], int(P["a"].min()))]), mercados=S.mercados(P, dict(hcp=mk.get("hcp"), total=mk.get("total"))), jugadores=J)
     return _cache(r["eid"], firma, f)
+
+
+def _similar(cuota):
+    """Qué pasó en la prueba con apuestas de la mezcla en el mismo rango de cuota."""
+    for k, u in ((_lab("nba_motor.json") or {}).get("por_cuota") or {}).items():
+        a, *b = k.replace(" o más", "").split("–")
+        if cuota and float(a) <= round(cuota, 2) <= (float(b[0]) if b else 1e9): return dict(rango=k, **u)
+    return None
+
+
+def revisados(H, n=20):
+    """Los últimos partidos ya calificados del laboratorio, con sus hechos: ganados y perdidos se revisan igual."""
+    F = {}
+    for f in I._q("SELECT * FROM nba_lab WHERE graded_at IS NOT NULL ORDER BY start_ts DESC, eid, n LIMIT 400"): F[f["eid"]] = f
+    out = []
+    for f in sorted(F.values(), key=lambda f: -f["start_ts"])[:n]:
+        p, m = json.loads(f["preds"]), json.loads(f["mercado"]); q = p[L.PROPIO][0]
+        out.append(dict(eid=f["eid"], ts=f["start_ts"], h=ABB.get(f["h"]), a=ABB.get(f["a"]), margen=f["margen"], total=f["total"], p=q, mu=p[L.PROPIO][1], pin=m.get("pin"), acierto=(q > .5) == (f["margen"] > 0), hechos=[[L.CAUSAS[c][0], L.CAUSAS[c][1], d] for c, d in json.loads(f["hechos"] or "[]") if c in L.CAUSAS]))
+    return out
 
 
 # ------------------------------------------------------------------ partido
@@ -110,11 +135,13 @@ def juego(st, eid):
         E.append(dict(id=t, abbr=g[l].get("abbr") or ABB.get(t), nombre=g[l].get("name"), local=l == "home", confirmada=Z["confirmada"], quinteto=[dict(id=p, nombre=nom(p)) for p in (sorted(Z["titulares"]) if Z["titulares"] else [p for p, b in ult.items() if b["tit"]])], entregado=Z["entregado"], reporte_ts=Z["reporte_ts"],
                       reporte=_of(Z, st["planteles"], H, t), rotacion=[dict(id=p, nombre=nom(p), min=round(m[p], 1), si_juega=round(R[p][1]["minutos"], 1), antes=round(R[p][0]["mu_min"], 1), sd=round(R[p][0]["min_sd"], 1), tit=round(100 * R[p][0]["tit_w"]), entra=round(S.entra(H, p, t, ts), 2), duda=p in Z["duda"], pts=round(R[p][1]["stats"]["pts"]["mu"], 1), reb=round(R[p][1]["stats"]["reb"]["mu"], 1), ast=round(R[p][1]["stats"]["ast"]["mu"], 1), n=R[p][0]["n_prev"]) for p in sorted(m, key=lambda p: -m[p]) if m[p] >= 1],
                       sin_asignar=round(libre, 1), ausencias=ef, quintetos=U.quintetos(H, t, ts), b2b=bool(r["variables"]["b2b_h" if l == "home" else "b2b_a"])))
+    inv = [f"Que se confirme si juega {j['nombre']}" for j in r["impacto"] if j["id"] in r["insumos"][j["equipo"]]["duda"]] + [f"Que cambie el quinteto de {e['abbr']} (aún sin confirmar)" for e in E if not e["confirmada"]] + [f"Que {e['abbr']} entregue su reporte oficial" for e in E if not e["entregado"]] + ["Que la cuota baje de la que se usó aquí"]
+    lec = dict(r["lectura"], invalida=inv if r["lectura"].get("lado") else [], similar=_similar(r["lectura"].get("cuota")))
     vs = [dict(n=f["n"], ts=f["ts"], motivo=json.loads(f["motivo"]), p=json.loads(f["preds"])[L.PROPIO][0], pin=json.loads(f["mercado"]).get("pin"), estado=json.loads(f["lectura"]).get("estado")) for f in I._q("SELECT n,ts,motivo,preds,mercado,lectura FROM nba_lab WHERE eid=? ORDER BY n", (r["eid"],))]
     try: sim = simulacion(H, g, r, st["planteles"])
     except Exception as e: sim = dict(error_sim=type(e).__name__)
     return dict(eid=r["eid"], inicio=ts, ts=r["ts"], version=N.VERSION, equipos=E, modelos=[dict(id=k, nombre=N.NOMBRES[k], p=v[0], mu=v[1], mercado=k in N.MERCADO) for k, v in r["preds"].items()], faltan=[N.NOMBRES[k] for k in N.NOMBRES if k not in r["preds"]], total=r["total"], mercado=r["mercado"], escenarios=r["escenarios"],
-                impacto=r["impacto"], lectura=r["lectura"], variables=r["variables"], versiones=vs, sim=sim)
+                impacto=r["impacto"], lectura=lec, variables=r["variables"], versiones=vs, sim=sim)
 
 
 # ------------------------------------------------------------------ equipo y jugadores
@@ -173,4 +200,4 @@ def portada(st, now=None):
                 o = Z["oficial"].get(p); pp = H.papel(p, r["start_ts"]); f.append(dict(id=p, nombre=x.get("name") or H.nombre.get(p), estado=x.get("status"), detalle=x.get("detail"), motivo=(o or {}).get("motivo"), min=round(pp["min"], 1) if pp else None, pts=round(pp["pts"], 1) if pp else None, oficial=bool(o), cambios=[[a, b] for a, b in o["historia"]][-4:] if o else None))
             f.sort(key=lambda d: -(d["min"] or 0)); LS.append(dict(equipo=t, abbr=ABB[t], eid=r["eid"], inicio=r["start_ts"], entregado=Z["entregado"], reporte_ts=Z["reporte_ts"], jugadores=f))
     lab = _lab("nba_motor.json")
-    return dict(ts=st["ts"], temporada=H.temp, version=N.VERSION, partidos=P, equipos=sorted(EQ, key=lambda e: e["r"][3]), jugadores=sorted(Jj, key=lambda j: -j[4]), lesiones=LS, nombres=N.NOMBRES, mercado=list(N.MERCADO), vivo=L.evaluar(), lab=lab, calidad=calidad(st, now), fuentes=FUENTES, reporte={k: st["reporte"].get(k) for k in ("ok", "archivo", "error", "nuevos")}, registro=dict(nuevas=st["reg"], calificadas=st["cal"]))
+    return dict(ts=st["ts"], temporada=H.temp, version=N.VERSION, partidos=P, equipos=sorted(EQ, key=lambda e: e["r"][3]), jugadores=sorted(Jj, key=lambda j: -j[4]), lesiones=LS, nombres=N.NOMBRES, mercado=list(N.MERCADO), vivo=L.evaluar(), lab=lab, revisados=revisados(H), calidad=calidad(st, now), fuentes=FUENTES, reporte={k: st["reporte"].get(k) for k in ("ok", "archivo", "error", "nuevos")}, registro=dict(nuevas=st["reg"], calificadas=st["cal"]))

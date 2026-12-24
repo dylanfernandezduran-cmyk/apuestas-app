@@ -32,7 +32,8 @@ def params():
 # ------------------------------------------------------------------ partido
 def partido(mar, tot, n, rng, sd=1.0):
     """mar: margen esperado del local; tot: total esperado; sd: factor de incertidumbre. → dict de arreglos enteros por simulación."""
-    P = params()["partido"]; dv = np.zeros(n); rt = np.zeros(n); H, A = np.zeros((4, n), int), np.zeros((4, n), int); hu, au = np.zeros(n), np.zeros(n)
+    P = params()["partido"]; tot = tot - P["prorroga"] * P["ot_pts"]                          # el total esperado ya incluye los puntos de la prórroga
+    dv = np.zeros(n); rt = np.zeros(n); H, A = np.zeros((4, n), int), np.zeros((4, n), int); hu, au = np.zeros(n), np.zeros(n)
     for q in range(4):
         s = P["reparto"][q]; m = s * mar + P["efecto"][q] * dv + rng.normal(0, P["sd_m"][q] * sd, n); e = P["rezago"][q] * rt + rng.normal(0, P["sd_t"][q], n); t = s * tot + e
         h, a = np.maximum((t + m) / 2, 6), np.maximum((t - m) / 2, 6)
