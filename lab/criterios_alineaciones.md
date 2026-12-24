@@ -1,0 +1,42 @@
+# Criterios de aceptación — Lineup Impact Engine (NBA)
+
+Fijados el 23-dic-2026, **antes** de entrenar o probar cualquier modelo condicionado. No se cambian después de ver resultados.
+
+## Qué se sabía al fijarlos
+- El caso que motivó la investigación (Jalen Suggs, Menos de 5.5 asistencias, 23-dic-2026) **no** se usa para elegir variables, ni hiperparámetros, ni umbrales. El partido no está en los datos (terminan el 22-dic).
+- La temporada 2026-27 ya se usó como prueba en el experimento 11 con otros modelos (sin ausencias). Aquí es prueba para variables nuevas.
+- Sí se miraron los promedios de Suggs con y sin Wagner (parte de la auditoría) antes de escribir esto.
+
+## Datos
+- Boxscores y jugada por jugada de SportsDataverse (origen ESPN, licencia CC-BY-4.0), temporadas 2022-23 a 2026-27.
+- Quintetos reconstruidos con los cambios de la jugada por jugada.
+- Líneas de **apertura** de DraftKings (vía ESPN) de 2026-27. Las líneas finales de ESPN se actualizan en vivo y no se usan.
+- Cierre de Pinnacle: sólo lo guardado por la app (20 al 22-dic). Es muestra chica y se reporta como tal.
+
+## División
+- Ajuste: 2022-23, 2023-24 y 2024-25. Elección de hiperparámetros: 2025-26. Reajuste con las cuatro. **Prueba única: 2026-27 al 22-dic.**
+- Cada predicción usa sólo partidos anteriores.
+- **Ausencia** = jugador de la rotación que no aparece en el boxscore o que no jugó por una razón distinta a «decisión del entrenador». Si no jugó por decisión del entrenador, se trata como disponible (antes del partido no se sabía).
+- **Limitación:** se supone que la ausencia se conocía antes del inicio. No hay historial gratuito de la hora exacta de cada anuncio.
+- Población: jugadores con ≥ 6 partidos previos de ≥ 6 minutos y ≥ 15 minutos esperados.
+
+## Modelos
+| Clave | Qué es |
+|---|---|
+| ACTUAL | El que usa la app hoy (`server/playermodel.py`): ritmo de los últimos 10/20 × minutos recientes, sin compañeros |
+| BASE | Ritmo encogido × minutos recientes, binomial negativa con dispersión de liga. Separa la mejora de la distribución de la mejora por alineación |
+| AUSENCIAS | BASE × efecto de los compañeros que faltan o regresan |
+| MINUTOS | BASE con minutos esperados por un modelo |
+| ROL | BASE × desempeño con y sin cada compañero en cancha, encogido, y cambios recientes de rol |
+| COMBINADO | Todo lo anterior, con la alineación proyectada (la del partido previo) |
+| COMBINADO-C | Lo mismo con la alineación confirmada |
+| MERCADO | Apertura de DraftKings sin margen; Pinnacle sin margen donde exista |
+
+## Métricas y decisión
+- Principal: log-verosimilitud del conteo observado. Complementarias: MAE, Brier y log loss en la línea real, calibración (ECE), cobertura del intervalo de 80 %.
+- IC 95 % por bootstrap pareado **por partido** (2,000 remuestreos). Corrección Benjamini-Hochberg (q = 0.10) por estadística.
+- **Mejora por alineación:** el modelo supera a BASE en ≥ 0.5 % de log-verosimilitud con IC que no cruza 0. También se reporta el subgrupo «afectados» (cuarto con mayor cambio de minutos vacantes).
+- **Información adicional al mercado:** la mezcla mercado + modelo, ajustada en la primera mitad de la prueba, mejora el log loss del mercado en la segunda mitad con IC totalmente por debajo de 0.
+- **Puede generar picks:** las dos anteriores, ROI con IC por encima de 0 y CLV medio > 0.
+- Lo que sólo cumpla la primera queda como **experimental**: se muestra como contexto y se registra antes de cada partido. No genera ni bloquea picks por su probabilidad.
+- Se reportan también los que fallen.
