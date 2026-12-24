@@ -173,7 +173,7 @@ I_ESTADOS = ("completo", "reservas", "sin_valor", "pendiente")
 def test_ruta_solo_nba():
     from fastapi.testclient import TestClient
     from server.main import app
-    c = TestClient(app); assert c.get("/api/alineacion/nfl/401").status_code == 404 and c.get("/api/alineacion/nba/abc").status_code == 404
+    c = TestClient(app); assert c.get("/api/alineacion/nhl/401").status_code == 404 and c.get("/api/alineacion/nba/abc").status_code == 404
 
 
 def test_interfaz_conectada():
@@ -198,3 +198,9 @@ def test_asistente_explica_las_ausencias():
 def test_el_worker_acepta_todas_las_herramientas():
     """El relevo rechaza la petición si la app manda más herramientas que su tope."""
     n = len(re.findall(r'^  \{"name"', (RAIZ / "worker/src/herramientas.js").read_text(encoding="utf-8"), re.M)); t = int(re.search(r"herramientas: (\d+), salida", (RAIZ / "worker/src/index.js").read_text(encoding="utf-8"))[1]); assert 0 < n <= t
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="sin node")
+def test_ia_explica_acarreos_de_nfl_y_no_inventa_otras_estadisticas():
+    a, b = _ia("¿Cómo afectan las bajas a los acarreos de D'Andre Swift?", "¿Cómo afectan las lesiones de los Packers a los acarreos de Josh Jacobs?")
+    for r, n in ((a, "Swift"), (b, "Jacobs")): assert n in r["t"] and "acarreos con quien juega hoy" in r["t"] and "Pinnacle sin margen" in r["t"] and not r["malas"], r

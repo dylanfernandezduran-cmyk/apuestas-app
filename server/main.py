@@ -420,9 +420,14 @@ async def props_valor():
 
 @app.get("/api/alineacion/{league}/{eid}")
 async def alineacion(league: str, eid: str):
-    """Impacto de alineación (NBA, experimental): quién falta, y proyección con y sin ese cambio para cada jugador de la rotación."""
+    """Impacto de alineación (experimental). NBA: quién falta y proyección con y sin ese cambio para toda la rotación. NFL: sólo acarreos de corredores."""
     from . import impacto as IMP
-    if league != "nba" or not eid.isdigit(): raise HTTPException(404, "Sólo hay modelo de alineación para la NBA")
+    if league not in ("nba", "nfl") or not eid.isdigit(): raise HTTPException(404, "Sólo hay modelo de alineación para NBA y acarreos de NFL")
+    if league == "nfl":
+        from . import nfl_ausencias as NA
+        r = await NA.juego(eid)
+        if not r: raise HTTPException(404, "Partido no disponible (sin líneas de jugador en Pinnacle o dentro de más de 48 h)")
+        return r
     x = await IMP.contexto(); g = next((g for g in x["juegos"] if str(g["id"]) == eid), None)
     if not g: raise HTTPException(404, "Partido no disponible (ya empezó o es dentro de más de 48 h)")
     return IMP.juego(x["H"], g, x["planteles"])

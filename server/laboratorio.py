@@ -177,6 +177,22 @@ def summary():
         for k, v in BY["modelos"].items():
             rows.append(dict(sport="futbol", market=f"Remates por jugador · {k}", model=k, n=BY["n_prueba"], mejora=v["mejora_vs_M0_pct"], ic=[x / 100 for x in v["ic95"]],
                              ok_m0=v.get("acepta"), ok_mkt=False, con_precio=False, nota="exp. 27: contra la media móvil del jugador" + (" · en registro prospectivo como fj-bayes-v1" if k.startswith("Bayes") else "")))
+    AL = _j("nba_alineaciones_conocido.json")
+    if AL:
+        nm = dict(pts="puntos", reb="rebotes", ast="asistencias", fg3="triples", pra="P+R+A", stl="robos", blk="tapones", tov="pérdidas", fga="tiros intentados", fg3a="triples intentados")
+        for k, v in AL["jugo_6_o_mas"]["stats"].items():
+            m, lo, hi = v["conocido"]
+            rows.append(dict(sport="nba", market=f"Alineación · {nm.get(k, k)}", model="li-v1", n=AL["jugo_6_o_mas"]["n"], mejora=m, ic=[lo / 100, hi / 100], ok_m0=m >= .5 and lo > 0, ok_mkt=False, con_precio=False,
+                             nota="exp. 29: contra el mismo modelo sin compañeros, con las bajas publicadas 60 min antes · no le gana a las líneas de las casas"))
+    for dep, sp in (("nfl", "nfl"), ("nhl", "nhl"), ("futbol", "futbol"), ("mlb", "mlb")):
+        nm = dict(targets="targets", receptions="recepciones", rec_yds="yardas por recepción", carries="acarreos", rush_yds="yardas por tierra", sog="tiros a puerta", pts="puntos", ast="asistencias", goles="goles", shots="remates",
+                  sot="remates a puerta", hits="hits (lugar al bat)", bases="bases totales (lugar al bat)")
+        fin = _j("nfl_ausencias.json") or {} if dep == "nfl" else {}
+        for k, v in (_j(f"ausencias_otros_deportes_{dep}.json") or {}).items():
+            if "mejora_pct" not in v: continue
+            v = (fin.get(k) or {}).get("conocido") or v; ok = v["mejora_pct"] >= .5 and v["ic_pct"][0] > 0
+            rows.append(dict(sport=sp, market=f"Ausencias · {nm.get(k, k)}", model="hueco nuevo", n=v["n"], mejora=v["mejora_pct"], ic=[x / 100 for x in v["ic_pct"]], ok_m0=ok, ok_mkt=False, con_precio=False,
+                             nota="exp. 29: con lo que se sabe antes del partido" if k in fin else "exp. 29: con las ausencias reales"))
     for r in rows:
         r["estado"] = _st(r.get("ok_m0"), r.get("ok_mkt"), r.get("con_precio"))
         if r.get("ic"): r["ic"] = [round(x, 3) for x in r["ic"]]
@@ -192,4 +208,4 @@ def summary():
         nba_mercado=[dict(casa=k, **v) for k, v in mkt.items()],
         conclusion="Con datos públicos, ningún modelo propio le gana al precio sin margen de Pinnacle. El valor sigue en comparar el precio de cada casa contra Pinnacle.",
         criterios="Fijados antes de probar: mejora ≥ 0.5 % con IC 95 % que no cruza 0 (corrección BH) y, para generar picks, aportar información sobre el mercado recalibrado.",
-        fuente="lab/README.md · experimentos 9–28 (23-dic-2026)")
+        fuente="lab/README.md · experimentos 9–29 (23-dic-2026)")

@@ -1,6 +1,6 @@
 """Lineup Impact Engine (NBA): cómo cambian los números de un jugador según quién juega y quién falta.
 
-Modelo li-v1 (experimento 28, lab/nba_alineaciones.py), CONGELADO en server/datos/alineacion_v1.json:
+Modelo li-v1 (experimento 29, lab/nba_alineaciones.py), CONGELADO en server/datos/alineacion_v1.json:
   minutos esperados  = regresión ridge (minutos recientes, titularidad, descanso y minutos que dejan vacantes sus compañeros)
   tasa por minuto    = la del jugador en sus últimos 10/20 partidos, encogida hacia la de su posición
   multiplicador      = Poisson ridge (tiros, asistencias, rebotes y minutos vacantes × su papel, rol reciente, rival, ritmo, local, descanso)

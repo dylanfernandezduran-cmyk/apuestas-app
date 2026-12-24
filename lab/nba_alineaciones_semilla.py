@@ -16,7 +16,7 @@ with open(os.path.join(SAL,'nba_box_semilla.csv.gz'),'wb') as f:
     with gzip.GzipFile(fileobj=f,mode='wb',mtime=0,compresslevel=9) as g: g.write(txt.encode())
 e0=P[P['min']>0].groupby(["game_id","team_id"])[["pts","reb","ast","fg3","stl","blk","tov","fga","fg3a","fta","oreb","usg","pra"]].sum(); e0["pos"]=e0.fga+.44*e0.fta+e0.tov-e0.oreb
 co=json.load(open(os.path.join(D,'out','coef.json'))); co['liga']={s:float(e0[s].mean()) for s in N.ST+['pos']}
-co['nota']='Congelado el 23-dic-2026 (experimento 28). No se recalcula: una versión nueva lleva otro nombre.'
+co['nota']='Congelado el 23-dic-2026 (experimento 29). No se recalcula: una versión nueva lleva otro nombre.'
 r=lambda v,k=2: round(v,k)
 co['prueba']={s:dict(n=o['n'],mejora=r(o['modelos']['LI']['mejora_pct']),ic=[r(x) for x in o['modelos']['LI']['ic_pct']],conf=r(o['modelos']['LI-C']['mejora_pct']),mae_actual=r(o['modelos']['ACTUAL']['mae']),mae=r(o['modelos']['LI']['mae']),
    **({'lineas':o['dk_apertura']['n'],'ll_casa':r(o['dk_apertura']['mercado']['ll'],4),'ll_li':r(o['dk_apertura']['modelos']['LI']['ll'],4),'suma_info':bool(o['dk_apertura']['modelos']['LI']['mezcla']['acepta'])} if 'modelos' in o['dk_apertura'] else {}))

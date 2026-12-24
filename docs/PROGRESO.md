@@ -1,5 +1,15 @@
 # Progreso de NRNM — archivo para retomar sin repetir trabajo
 
+## Impacto de alineación en props, 23-dic-2026 (noche)
+Auditoría del pick de Jalen Suggs en `docs/auditoria_props_alineacion.md`; pruebas en `lab/README.md`, experimento 29.
+
+- **NBA (`li-v1`).** Minutos y proyección según quién falta. Cumple en 7 de 10 estadísticas usando sólo bajas publicadas 60 minutos antes; robos, tapones y pérdidas no. No le gana a las casas: queda experimental y sin picks.
+- **NFL (`nfl-ausencias-v1`).** Sólo acarreos. NHL, fútbol y MLB no cumplieron.
+- **Revisión de picks.** El original no cambia; cada revisión se agrega aparte hasta el inicio. Cuatro estados: completo, con reservas, ya no tiene valor, pendiente de reevaluar.
+- **Registro de errores.** 189 props de NBA revisados, ningún patrón comprobado.
+
+**Qué esperar:** `li-v1`, `li-v1-act` y `nfl-ausencias-v1` se comparan solos contra Pinnacle en Modelos conforme se califiquen. No cambiar nada antes de 150 casos por versión.
+
 ## NRNM Intelligence, 23-dic-2026 (noche)
 Reconstrucción de la IA en cuatro PR. Diseño y límites en `docs/ia_auditoria.md`; comparación con la versión anterior en `docs/ia_evaluacion.md`.
 

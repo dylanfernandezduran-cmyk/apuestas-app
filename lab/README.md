@@ -490,3 +490,52 @@ Con todos los datos públicos y gratis disponibles hoy:
 | 26 | `jugador_equipo.py` | ¿Se puede multiplicar un mercado de jugador por uno del equipo en la misma combinada? (titulares, fut_jp + fut_partido) | **No: están correlacionados.** Que el jugador anote y su equipo meta 2+ goles pasa 9.1 % de las veces contra 4.8 % si se multiplica (lift 1.64); con «equipo gana» 7.2 % vs 4.3 %. Corregir con el lift del entrenamiento mejora el Brier 0.6–2.1 % (IC > 0, BH) en 5 de 6 pares. Rematar 2+ y «3+ goles en el partido» casi no se relacionan (lift 1.03). Los lifts se usan en el SGP Lab para patas de jugador (#91, experimental). |
 | 27 | `bayes_jugador.py` | Bayes jerárquico empírico (Gamma–Poisson por posición) para la tasa de remates del jugador, contra la media móvil | **Sí mejora:** −14.3 % de devianza (IC 12.5 a 16.1; 31,083 jugador-partido). La ganancia está sobre todo en jugadores con poca muestra (devianza 2.49 → 1.39). La tasa cruda sin encoger apenas mejora (2.5 %). Registrado aparte como versión prospectiva **fj-bayes-v1** (#90, `server/experimentos.py`): se valida en papel contra el modelo actual y, si hay precio, contra el mercado. |
 | 28 | `sgp_jugador.py` | ¿Cómo llevar los lifts del exp. 26 al SGP Lab? Lift directo contra razón de momios, por fuerza previa del equipo, y conjuntos de 2-3 patas del equipo con un jugador | **Como razón de momios.** Multiplicar por el lift promedio falla con equipos muy favoritos (diría que si el jugador anota, su equipo anota 2+ el 100 % de las veces; pasa ~89 %). Error medio en «anota + equipo 2+»: 0.06 pp con razón de momios, 0.83 pp con lift y 3.19 pp al multiplicar. Los conjuntos (gana + 3+ goles, etc.) también mejoran a multiplicar (0.6–2.0 % de Brier, IC > 0). «Remata 2+ + 3+ goles» no pasa el criterio: se multiplica. |
+
+### Experimento 29 · impacto de alineación en props (23-dic-2026)
+Pregunta: ¿saber quién falta mejora la proyección de un jugador? Criterios fijados antes en `lab/criterios_alineaciones.md`. Nació del caso Suggs (`docs/auditoria_props_alineacion.md`), que **no** se usó para ajustar nada.
+
+**29 · NBA** (`nba_alineaciones_datos.py`, `nba_alineaciones.py`, `nba_alineaciones_conocido.py`). Ajuste 2022-23 a 2025-26, prueba única 2026-27 al 22-dic, 7,747 jugador-partido. Mejora en log-verosimilitud contra el mismo modelo sin compañeros, IC 95 % por partido:
+
+| Estadística | Modelo actual de la app | Con las ausencias reales | Sólo con las publicadas 60 min antes | Cumple |
+|---|---|---|---|---|
+| Puntos | -2.9 % | +1.14 % (0.94 a 1.34) | +1.00 % (0.74 a 1.25) | ✅ |
+| Rebotes | -0.9 % | +0.99 % (0.74 a 1.23) | +0.70 % (0.39 a 0.99) | ✅ |
+| Asistencias | -1.0 % | +1.27 % (1.00 a 1.54) | +0.93 % (0.60 a 1.24) | ✅ |
+| Triples | -0.8 % | +0.75 % (0.52 a 0.97) | +0.61 % (0.32 a 0.88) | ✅ |
+| P+R+A | -3.8 % | +1.52 % (1.28 a 1.76) | +1.26 % (0.94 a 1.55) | ✅ |
+| Robos | -2.6 % | +0.53 % (0.35 a 0.73) | +0.45 % (0.22 a 0.67) | ❌ |
+| Tapones | -4.0 % | +0.20 % (-0.02 a 0.41) | +0.09 % (-0.15 a 0.34) | ❌ |
+| Pérdidas | -9.6 % | +0.84 % (0.58 a 1.08) | +0.48 % (0.17 a 0.78) | ❌ |
+| Tiros intentados | -4.9 % | +2.66 % (2.30 a 3.02) | +2.28 % (1.86 a 2.68) | ✅ |
+| Triples intentados | -8.1 % | +1.70 % (1.38 a 2.03) | +1.29 % (0.89 a 1.67) | ✅ |
+
+- **Minutos:** el error medio baja de 4.77 a 4.32 (4.42 con lo publicado a tiempo, 4.14 con el quinteto confirmado).
+- **A tiempo se conoce 63 % de las bajas nuevas** (472 de 746; sólo 3 falsas alarmas). Por eso la columna que decide es la segunda. Robos y pérdidas cumplían con las ausencias reales y dejaron de cumplir.
+- **Dónde ayuda:** en el cuarto de casos con más bajas nuevas, asistencias mejora 2.6 % y tiros intentados 5.1 %.
+- **Qué se probó y no quedó:** Poisson (18 % peor que la binomial negativa en puntos y PRA), árboles (igual que la regresión), y con/sin en cancha (aporta 0.03 a 0.09 puntos).
+- **Contra el mercado: no le gana.** La apertura de DraftKings es más precisa en casi todo. Mezclado con ella sólo agrega algo en rebotes (−0.0024 de log loss, p = 0.012), y no está probado contra el cierre. Ningún ROI tiene IC arriba de 0. **No genera picks.**
+
+**29b · otros deportes** (`ausencias_otros_deportes.py`). La misma idea, con ausencias reales:
+
+| Deporte | Estadística | Casos | Mejora | IC 95 % | Cumple |
+|---|---|---|---|---|---|
+| NFL | Acarreos | 1,646 | +2.02 % | 1.50 a 2.52 | ✅ |
+| NFL | Yardas por tierra | 1,667 | +0.54 % | 0.35 a 0.73 | ✅ |
+| NFL | Targets | 5,094 | +0.51 % | 0.34 a 0.69 | ✅ |
+| NFL | Recepciones | 4,831 | +0.39 % | 0.23 a 0.55 | ❌ |
+| NFL | Yardas por recepción | 4,440 | +0.09 % | 0.05 a 0.12 | ❌ |
+| NHL | Tiros a puerta | 51,721 | +0.04 % | 0.02 a 0.06 | ❌ |
+| NHL | Puntos | 51,721 | +0.02 % | -0.00 a 0.04 | ❌ |
+| NHL | Asistencias | 51,721 | +0.01 % | -0.01 a 0.04 | ❌ |
+| NHL | Goles | 51,721 | +0.01 % | -0.01 a 0.03 | ❌ |
+| Fútbol | Remates | 22,443 | +0.01 % | 0.00 a 0.01 | ❌ |
+| Fútbol | Remates a puerta | 22,443 | +0.01 % | -0.01 a 0.04 | ❌ |
+| MLB | Hits según lugar al bat | 16,392 | +0.05 % | -0.00 a 0.10 | ❌ |
+| MLB | Bases totales según lugar al bat | 16,392 | +0.03 % | -0.02 a 0.07 | ❌ |
+
+- **NHL y fútbol:** el efecto existe pero es diminuto. Nada que integrar.
+- **MLB:** el lugar en el orden al bat sí cambia los turnos (4.5 el primero, 3.5 el noveno), pero la app ya acierta los turnos con el historial: el error baja de 0.581 a 0.573. En hits y bases totales no cumple. Está en receso; revisar con la temporada 2027.
+
+**29c · NFL con lo que se sabe antes del partido** (`nfl_ausencias.py`): acarreos +1.56 % (IC 0.87 a 2.25) ✅; yardas por tierra +0.47 %, no llega al 0.5 % ❌. Sólo acarreos quedó en la app, como `nfl-ausencias-v1`, registrándose contra Pinnacle.
+
+Datos: SportsDataverse (origen ESPN y NHL) y nflverse, ambos CC-BY-4.0.

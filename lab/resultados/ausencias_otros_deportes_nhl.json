@@ -1,0 +1,102 @@
+{
+ "sog": {
+  "n": 51721,
+  "partidos": 1912,
+  "mejora_pct": 0.041,
+  "ic_pct": [
+   0.021,
+   0.06
+  ],
+  "p": 0.0005,
+  "mae_sin": 1.0826,
+  "mae_con": 1.0815,
+  "afectados_pct": 0.086,
+  "n_afectados": 12937,
+  "regularizacion": 10000.0,
+  "mejora_validacion": 18.65,
+  "efecto": {
+   "v_toi_m": 0.0156,
+   "v_toi_o": -0.0209,
+   "v_sog_m": 0.0165,
+   "v_sog_o": 0.0074,
+   "v_pts_m": 0.0169,
+   "v_pts_o": 0.004
+  },
+  "cumple": false
+ },
+ "pts": {
+  "n": 51721,
+  "partidos": 1912,
+  "mejora_pct": 0.022,
+  "ic_pct": [
+   -0.002,
+   0.045
+  ],
+  "p": 0.0365,
+  "mae_sin": 0.5836,
+  "mae_con": 0.5835,
+  "afectados_pct": 0.04,
+  "n_afectados": 12937,
+  "regularizacion": 10.0,
+  "mejora_validacion": 3.97,
+  "efecto": {
+   "v_toi_m": 0.0403,
+   "v_toi_o": -0.0043,
+   "v_sog_m": 0.0033,
+   "v_sog_o": -0.0093,
+   "v_pts_m": -0.0073,
+   "v_pts_o": 0.0072
+  },
+  "cumple": false
+ },
+ "ast": {
+  "n": 51721,
+  "partidos": 1912,
+  "mejora_pct": 0.015,
+  "ic_pct": [
+   -0.008,
+   0.036
+  ],
+  "p": 0.098,
+  "mae_sin": 0.4628,
+  "mae_con": 0.4627,
+  "afectados_pct": 0.027,
+  "n_afectados": 12937,
+  "regularizacion": 10.0,
+  "mejora_validacion": 2.31,
+  "efecto": {
+   "v_toi_m": 0.0511,
+   "v_toi_o": -0.004,
+   "v_sog_m": -0.021,
+   "v_sog_o": -0.0087,
+   "v_pts_m": 0.0091,
+   "v_pts_o": 0.0083
+  },
+  "cumple": false
+ },
+ "goles": {
+  "n": 51721,
+  "partidos": 1912,
+  "mejora_pct": 0.011,
+  "ic_pct": [
+   -0.005,
+   0.026
+  ],
+  "p": 0.0925,
+  "mae_sin": 0.3024,
+  "mae_con": 0.3023,
+  "afectados_pct": 0.018,
+  "n_afectados": 12937,
+  "regularizacion": 10.0,
+  "mejora_validacion": -0.85,
+  "efecto": {
+   "v_toi_m": 0.0126,
+   "v_toi_o": -0.009,
+   "v_sog_m": 0.0417,
+   "v_sog_o": -0.0059,
+   "v_pts_m": -0.0268,
+   "v_pts_o": 0.0062
+  },
+  "cumple": false
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "shots": {
+  "n": 22443,
+  "partidos": 1302,
+  "mejora_pct": 0.007,
+  "ic_pct": [
+   0.001,
+   0.014
+  ],
+  "p": 0.009,
+  "mae_sin": 0.9072,
+  "mae_con": 0.9073,
+  "afectados_pct": 0.029,
+  "n_afectados": 5613,
+  "regularizacion": 10000.0,
+  "mejora_validacion": -0.47,
+  "efecto": {
+   "v_shots_m": 0.0056,
+   "v_shots_o": 0.0101
+  },
+  "cumple": false
+ },
+ "sot": {
+  "n": 22443,
+  "partidos": 1302,
+  "mejora_pct": 0.014,
+  "ic_pct": [
+   -0.007,
+   0.035
+  ],
+  "p": 0.099,
+  "mae_sin": 0.4797,
+  "mae_con": 0.4799,
+  "afectados_pct": 0.065,
+  "n_afectados": 5613,
+  "regularizacion": 10.0,
+  "mejora_validacion": -1.32,
+  "efecto": {
+   "v_shots_m": 0.0266,
+   "v_shots_o": 0.0294
+  },
+  "cumple": false
+ }
+}

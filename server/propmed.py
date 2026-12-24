@@ -138,6 +138,10 @@ async def scan(now=None):
             rows = [r for r in await asyncio.gather(*[one(p) for p in pins if p["parent"] == ev["id"]]) if r]
             item = dict(league=league, eid=str(g["id"]), start_ts=int(st.timestamp()), home=g["home"]["name"], away=g["away"]["name"], rows=rows)
             board.append(item)
+            try:   # acarreos con ausencias (exp. 29c): experimental, no toca pm_preds
+                from . import nfl_ausencias as NA
+                NA.anotar(item, now)
+            except Exception: pass
             if item["start_ts"] - now <= WINDOW_H * 3600:
                 _record(item, now)
                 try:   # versiones experimentales independientes (exp. 18): no tocan pm_preds

@@ -22,6 +22,7 @@ function aliRevision(q){ // 10 puntos + historia de reevaluaciones
 }
 async function pImpacto(){
   const C=(typeof PDET==='object'&&PDET.cur)||null, el=document.getElementById('pimp'); if(!C||!el) return;
+  if(C.league==='nfl') return aliNfl(C,el);
   const mia=`${C.league}/${C.eid}/${C.aid}/${C.key}`, [A,P]=await Promise.all([C.league==='nba'?v4get(`/api/alineacion/nba/${encodeURIComponent(C.eid)}`,120000).catch(()=>null):null, v4get('/api/props_valor',120000).catch(()=>null)]);
   const D=PDET.cur, e2=document.getElementById('pimp'); if(!D||!e2||`${D.league}/${D.eid}/${D.aid}/${D.key}`!==mia) return;
   const pk=((P&&P.picks)||[]).find(p=>p.league===C.league&&String(p.eid)===C.eid&&String(p.aid)===C.aid&&p.key===C.key&&p.status==='PENDIENTE'), q=pk&&pk.calidad;
@@ -50,11 +51,22 @@ async function pImpacto(){
   e2.innerHTML=`${h?`<section class="ds"><h3 class="dh"><span class="ttl2">Impacto de alineación</span><span class="dr">${tag2('EXPERIMENTAL','mod')}</span></h3><div class="db">${h}</div></section>`:''}
     ${rev?`<section class="ds"><h3 class="dh"><span class="ttl2">Revisión del pick</span><span class="dr">${aliChip(q)}</span></h3><div class="db"><div class="pp-note ali-n0">${PZ_SIDE(pk.side)} ${pNum(pk.line)} registrado a ${pzAm(pk.price)}. El registro original no cambia.</div>${rev}</div></section>`:''}`;
 }
+// NFL: sólo acarreos de corredores (nfl-ausencias-v1); las demás estadísticas no mejoraron en la prueba
+async function aliNfl(C,el){
+  if(C.key!=='rush_att') return; const mia=`${C.eid}/${C.aid}`, A=await v4get(`/api/alineacion/nfl/${encodeURIComponent(C.eid)}`,120000).catch(()=>null), D=PDET.cur, e2=document.getElementById('pimp');
+  const j=A&&(A.jugadores||[]).find(x=>x.id===C.aid); if(!j||!D||!e2||`${D.eid}/${D.aid}`!==mia||D.key!=='rush_att') return; const lado=PDET.side, L=p=>lado==='over'?p:1-p, d=j.mu_con-j.mu_sin, t=A.prueba||{};
+  const F=x=>`<div class="ali-r"><span><b>${esc(x.nombre)}</b><small>${esc(x.pos)} · ${x.pos==='WR'||x.pos==='TE'?`${ALI.n1(x.targets)} targets`:`${ALI.n1(x.acarreos)} acarreos`} por partido</small></span><b class="mono">${Math.round(Math.abs(x.cambio)*100)}% nuevo</b></div>`, sale=(j.faltan||[]).filter(x=>x.fuera&&x.cambio>0), entra=(j.faltan||[]).filter(x=>!x.fuera&&x.cambio<0);
+  e2.innerHTML=`<section class="ds"><h3 class="dh"><span class="ttl2">Impacto de ausencias</span><span class="dr">${tag2('EXPERIMENTAL','mod')}</span></h3><div class="db"><div class="pp-lc2 ali-3"><div><small>Sin el cambio</small><b class="mono">${ALI.n1(j.mu_sin)}</b></div><div><small>Con quien juega hoy</small><b class="mono ${Math.abs(d)<.05?'':d>0?'pos':'neg'}">${ALI.n1(j.mu_con)}</b></div><div><small>${lado==='over'?'Más':'Menos'} de ${pNum(j.linea)}</small><b class="mono">${ALI.pc(L(j.p_sin))} → ${ALI.pc(L(j.p_con))}</b></div>${j.p_pin==null?'':`<div><small>Pinnacle sin margen</small><b class="mono">${ALI.pc(L(j.p_pin))}</b></div>`}</div>
+    ${j.rol_cambio?`<div class="pp-note"><b>Su papel cambió.</b> Promedia ${ALI.n1(j.ult3)} acarreos en sus últimos 3 partidos y ${ALI.n1(j.prom)} en los ${j.n} que usa el modelo. Esta proyección todavía no lo refleja: tómala como pendiente.</div>`:''}
+    <div class="pp-cap">Quién falta en ${esc(j.equipo)}</div>${sale.map(F).join('')||'<div class="pp-note">Ninguna baja nueva que mueva sus acarreos.</div>'}${entra.length?`<div class="pp-cap">Quién está de vuelta</div>${entra.map(F).join('')}`:''}
+    <div class="pp-note">«Nuevo» es la parte del cambio que todavía no está en sus últimos ${j.n} partidos.</div>
+    ${aliDet('Qué tan confiable es',`<div class="pp-note">Probado en ${(t.n||0).toLocaleString('es-MX')} casos de 2025 y 2026 que no usó para aprender: predijo ${(t.mejora||0).toFixed(1)}% mejor que el mismo modelo sin ausencias (IC 95%: ${(t.ic||[0,0]).map(x=>x.toFixed(1)).join(' a ')}). Falta medirlo contra Pinnacle, así que no genera picks. Fuentes: ${esc((A.fuentes||[]).join(', '))}.</div>`)}</div></section>`;
+}
 // ---- registro de errores de props (página Errores)
 function aliErrores(b){
-  const p=b&&b.props; if(!p) return ''; const t=p.total, f=x=>`<div class="pz-ab"><div><b>${esc(x.nombre)}</b><small>${esc(x.que)}</small></div><span class="m">${x.n}</span><small class="m ali-e">${x.n?`${x.pct}% acertados · se esperaba ${x.esperado}%`:'Ningún caso'}${x.n&&!x.concluye?' · muestra insuficiente':x.significativo?' · <b class="neg">patrón comprobado</b>':x.n?' · sin patrón':''}</small></div>`;
+  const p=b&&b.props; if(!p) return ''; const t=p.total, f=x=>`<div class="pz-ab"><div><b>${esc(x.nombre)}</b><small>${esc(x.que)}</small></div><span></span><span class="m">${x.n}</span><small class="ali-e">${x.n?`${x.pct}% acertados · se esperaba ${x.esperado}%`:'Ningún caso'}${x.n&&!x.concluye?' · muestra insuficiente':x.significativo?' · <b class="neg">patrón comprobado</b>':x.n?' · sin patrón':''}</small></div>`;
   const rec=r=>`<div class="pz-au"><div class="pz-auh"><span class="m ${r.status==='GANADO'?'pos':'neg'}">${r.status==='GANADO'?'✓':'✕'}</span><b>${esc(r.jugador)} · ${esc(r.prop)}</b><span class="m">${r.real==null?'—':r.real}</span></div><div class="pz-aut">${r.hechos.map(h=>`<span class="pz-chip">${esc(h)}</span>`).join('')}<small class="m mut">se le daba ${ALI.pc(r.p)}</small></div>${r.detalle.length?`<p>${esc(r.detalle.join('. '))}.</p>`:''}</div>`;
   return `<div class="pz-sec"><span>Props de NBA: qué cambió</span><span class="m">${t.n} REVISADOS</span></div><p class="pz-foot">${esc(p.nota)} Total: ${t.pct}% acertados contra ${t.esperado}% esperado.</p>${p.hechos.map(f).join('')}
-    ${aliDet('Calibración por grupo',(p.calibracion||[]).map(x=>`<div class="pz-tr"><span>${esc(x.grupo)} <small class="m mut">n=${x.n}</small></span><span class="m">${x.pct}% · esperado ${x.esperado}%${!x.concluye?' · pocos':x.significativo?' · <span class="neg">mal calibrado</span>':' · bien'}</span></div>`).join(''))}
+    ${aliDet('Calibración por grupo',(p.calibracion||[]).map(x=>`<div class="pz-tr"><span>${esc(x.grupo)} <small class="m mut">n=${x.n}</small></span><span class="m">${x.pct}% · esperado ${x.esperado}%${!x.concluye?' · pocos':x.significativo?' · <span class="neg">mal calibrado</span>':' · sin señal'}</span></div>`).join(''))}
     ${aliDet('Últimos props revisados',(p.recientes||[]).slice(0,20).map(rec).join(''))}`;
 }

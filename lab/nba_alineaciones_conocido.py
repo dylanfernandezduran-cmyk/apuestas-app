@@ -1,4 +1,4 @@
-"""Comprobación de robustez de li-v1 (experimento 28): ¿se sostiene la mejora si sólo se usan las bajas PUBLICADAS 60 minutos antes del partido?
+"""Comprobación de robustez de li-v1 (experimento 29): ¿se sostiene la mejora si sólo se usan las bajas PUBLICADAS 60 minutos antes del partido?
 La prueba principal supone que toda ausencia se conocía antes del inicio. Aquí se reconstruye lo que decía el reporte oficial de lesiones de la NBA
 (archivo por hora de SportsDataverse, release nba_stats_injury_report) y se vuelve a calcular con el motor de producción, sin reajustar nada.
   real       ausencias que de verdad ocurrieron (la prueba principal)

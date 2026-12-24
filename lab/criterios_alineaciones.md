@@ -50,8 +50,16 @@ La prueba principal dejó fuera las apariciones de menos de 6 minutos en el part
 Pregunta: ¿saber qué compañeros faltan mejora la predicción de un jugador contra el mismo modelo sin ese dato?
 - **NFL** (nflverse, CC-BY-4.0): targets, recepciones, yardas de recepción, acarreos y yardas por tierra. Ajuste 2019-2023, elección 2024, prueba 2025 y 2026 a la fecha.
 - **NHL** (boxscores de la NHL vía SportsDataverse): tiros a puerta, puntos, asistencias y goles de patinadores. Ajuste 2021-22 a 2023-24, elección 2024-25, prueba 2025-26 y 2026-27 a la fecha.
-- **Fútbol** (ESPN, tabla propia `fut_jp`, 5 ligas): remates y remates a puerta de titulares confirmados. Ajuste primeros dos tercios de 2025-26, elección último tercio, prueba 2026-27 a la fecha.
+- **Fútbol** (ESPN, tabla propia `fut_jp`, 9 ligas): remates y remates a puerta de titulares confirmados. Ajuste ago-2025 a feb-2026, elección mar a jun-2026, prueba jul-2026 a la fecha.
 - **MLB** (Statcast vía SportsDataverse): la temporada está en receso. Sólo se mide el mecanismo: lugar en el orden al bat → turnos al bat. Ajuste primer 60 % de 2026, prueba el resto.
 - SIN: conteo esperado con sus últimos partidos, encogido a su posición y recalibrado. CON: SIN × efecto del hueco **nuevo** de compañeros (misma posición, otras posiciones, cambio de mariscal en NFL). Regresión de Poisson con regularización; binomial negativa para la verosimilitud.
 - Criterio igual que en NBA: ≥ 0.5 % de log-verosimilitud con IC 95 % por partido > 0, y Benjamini-Hochberg (q = 0.10) dentro de cada deporte. Se reporta el cuarto con más cambio.
 - Cumplir sólo autoriza a desarrollar un motor de ese deporte como experimental. No publica nada ni genera picks: faltan líneas históricas de props para compararlo con el mercado.
+
+## Anexo 3: NFL con lo que la app puede saber (fijado antes de correr `lab/nfl_ausencias.py`)
+- Sólo corredores (RB), acarreos y yardas por tierra: son las dos que cumplieron el anexo 2 y tienen línea en Pinnacle. Targets también cumplió, pero no tiene mercado.
+- Historial sólo de la temporada en curso, que es lo que guarda la app (`nfl_jp`).
+- **Conocido:** fuera = Out o Doubtful en el reporte oficial de la semana, o sin jugar los dos partidos previos y sin aparecer como Questionable. El resto juega.
+- Mismo ajuste (2019-2023, regularización en 2024) y misma prueba (2025 y 2026). **Regla:** se registra como experimental en la app sólo lo que mejore ≥ 0.5 % con IC > 0 usando «conocido».
+- Aunque cumpla, no genera picks: falta medirlo contra Pinnacle, y eso lo hará el registro previo a cada partido.
+- Nota agregada después de la primera corrida: el cambio de mariscal se mide con pases completos × 1.55 (la app no guarda intentos). Se volvió a correr sólo por eso; el resultado está en `lab/resultados/nfl_ausencias.json`.

@@ -120,7 +120,7 @@ async def main_():
                         and (data.parse_dt(g.get("date")) or now) <= now + timedelta(hours=30)],
                        key=lambda x: data.parse_dt(x[1].get("date")) or now)
         plists = await asyncio.gather(*[get(f"/api/props/{l}/{g['id']}") for l, g in pjobs])
-        await asyncio.gather(*[get(f"/api/alineacion/nba/{g['id']}") for l, g in jobs if l == "nba" and g["state"] == "pre"])
+        await asyncio.gather(*[get(f"/api/alineacion/{l}/{g['id']}") for l, g in jobs if l in ("nba", "nfl") and g["state"] == "pre"])
         # 4b) detalle de cada prop (pantalla #/prop/...): antes sólo existía con el servidor local. Primero los props con
         #     valor, luego los juegos que empiezan antes; tope PROP_DET_MAX para no alargar el ciclo (cachés de ESPN ayudan).
         want, seen = [], set()
