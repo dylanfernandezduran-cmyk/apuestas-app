@@ -166,7 +166,9 @@ def run(now=None, write_reviews=True):
             hist = _q(c, "SELECT modelo, umbral, ts, n, veredicto FROM revisiones ORDER BY ts DESC LIMIT 100")
         p = os.environ.get("ALMACEN_REVISIONES")
         if p and nuevas:
-            try: json.dump(nuevas, open(p, "w"), ensure_ascii=False)
+            try:
+                prev = json.load(open(p)) if os.path.exists(p) else []          # la vigilancia puede haber escrito antes en la misma corrida
+                json.dump(prev + nuevas, open(p, "w"), ensure_ascii=False)
             except Exception: pass
     else:
         hist = []

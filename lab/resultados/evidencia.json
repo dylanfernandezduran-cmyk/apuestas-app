@@ -1,0 +1,4772 @@
+{
+ "experimento": 32,
+ "base": "picks calificados del 7-nov al 24-dic de 2026",
+ "causas": {
+  "calificados": 1201,
+  "derrotas_reales": 576,
+  "total_que_se_mostraba": 575,
+  "suma_de_las_barras": 583,
+  "por_codigo": {
+   "ganada": 618,
+   "error_precio": 274,
+   "sin_ventaja": 222,
+   "mala_suerte": 51,
+   "dato_cruzado": 8,
+   "sorpresa": 28
+  },
+  "cruzados": {
+   "total": 8,
+   "ganados": 7,
+   "perdidos": 1,
+   "detalle": [
+    {
+     "id": 8301,
+     "liga": "nhl",
+     "pick": "Edmonton Oilers (local)",
+     "cuota": 300,
+     "p": 0.69,
+     "resultado": "GANADO"
+    },
+    {
+     "id": 14565,
+     "liga": "ger.1",
+     "pick": "TSG Hoffenheim (local)",
+     "cuota": 425,
+     "p": 0.539,
+     "resultado": "GANADO"
+    },
+    {
+     "id": 51552,
+     "liga": "nhl",
+     "pick": "New York Islanders ML",
+     "cuota": 145,
+     "p": 0.616,
+     "resultado": "PERDIDO"
+    },
+    {
+     "id": 83490,
+     "liga": "nhl",
+     "pick": "Anaheim Ducks ML",
+     "cuota": 170,
+     "p": 0.642,
+     "resultado": "GANADO"
+    },
+    {
+     "id": 120961,
+     "liga": "nhl",
+     "pick": "Boston Bruins ML",
+     "cuota": 140,
+     "p": 0.607,
+     "resultado": "GANADO"
+    },
+    {
+     "id": 121069,
+     "liga": "nhl",
+     "pick": "New Jersey Devils ML",
+     "cuota": 125,
+     "p": 0.583,
+     "resultado": "GANADO"
+    },
+    {
+     "id": 121070,
+     "liga": "nhl",
+     "pick": "Washington Capitals ML",
+     "cuota": 135,
+     "p": 0.606,
+     "resultado": "GANADO"
+    },
+    {
+     "id": 127658,
+     "liga": "nhl",
+     "pick": "Vegas Golden Knights ML",
+     "cuota": 135,
+     "p": 0.594,
+     "resultado": "GANADO"
+    }
+   ]
+  },
+  "explicacion": "Las barras sumaban los 4 códigos de derrota (575) más «dato cruzado» (8), que se asigna sin mirar el resultado: 7 de esos 8 picks GANARON. El total además omitía 1 derrota real con dato cruzado. Derrotas reales: 576.",
+  "sin_ventaja": {
+   "sin CLV: sin_cierre": 138,
+   "sin CLV: mercado_sin_cierre": 37,
+   "CLV entre −0.5 y +0.5": 28,
+   "sin CLV: sin_precio": 19
+  },
+  "clv_malo_tambien_gana": {
+   "n": 523,
+   "ganados": 249,
+   "perdidos": 274,
+   "nota": "El mismo defecto (CLV < −0.5) aparece casi igual en ganados y perdidos: no es la causa de la derrota, es una mala compra."
+  }
+ },
+ "precio": {
+  "auditados": 274,
+  "por_causa": {
+   "margen de la casa": {
+    "n": 165,
+    "pct": 60.2
+   },
+   "movimiento posterior": {
+    "n": 62,
+    "pct": 22.6
+   },
+   "sin Pinnacle comparable al registrar": {
+    "n": 24,
+    "pct": 8.8
+   },
+   "cuota desactualizada": {
+    "n": 15,
+    "pct": 5.5
+   },
+   "datos incorrectos": {
+    "n": 8,
+    "pct": 2.9
+   }
+  },
+  "ganados_con_el_mismo_defecto": {
+   "n": 249,
+   "por_causa": {
+    "margen de la casa": {
+     "n": 148,
+     "pct": 59.4
+    },
+    "movimiento posterior": {
+     "n": 65,
+     "pct": 26.1
+    },
+    "sin Pinnacle comparable al registrar": {
+     "n": 23,
+     "pct": 9.2
+    },
+    "cuota desactualizada": {
+     "n": 7,
+     "pct": 2.8
+    },
+    "datos incorrectos": {
+     "n": 6,
+     "pct": 2.4
+    }
+   }
+  },
+  "casa": {
+   "Pinnacle": 120,
+   "DraftKings": 94,
+   "Unibet": 12,
+   "BetMGM": 10,
+   "FanDuel": 9,
+   "BetRivers": 9,
+   "Consenso Action Network": 9,
+   "Caesars": 4
+  },
+  "subcausas": {
+   "sin contar el margen, el precio no empeoró": 165,
+   "Pinnacle se movió en contra después de registrar": 62,
+   "Pinnacle todavía no publicaba ese mercado": 20,
+   "la casa ya publicaba otro precio": 15,
+   "la probabilidad guardada no era la de Pinnacle a esa hora": 8,
+   "Pinnacle tenía otra línea": 4
+  },
+  "identificacion_de_mercado": 0,
+  "segunda_fuente": {
+   "sin segunda fuente a esa hora": 274
+  },
+  "descomposicion": {
+   "n": 243,
+   "clv_medio": -2.21,
+   "margen_medio": -1.66,
+   "movimiento_medio": -0.55,
+   "nota": "CLV = margen pagado + movimiento posterior, exacto y en puntos porcentuales."
+  },
+  "variabilidad": {
+   "todos_con_el_defecto": {
+    "n": 523,
+    "ganados": 249,
+    "esperados": 266.3,
+    "dif_pp": -3.3,
+    "dif_ic95": [
+     -7.6,
+     1.1
+    ],
+    "p": 0.1332
+   },
+   "nota": "Con la probabilidad del CIERRE (que ya trae el movimiento en contra), ¿ganaron menos de lo que tocaba? Si el intervalo cruza 0, perder fue azar y el precio sólo cambió cuánto se pagó."
+  },
+  "costo_en_unidades": {
+   "n": 469,
+   "resultado_real": -55.64,
+   "por_margen": -15.51,
+   "por_movimiento": -5.11,
+   "resto_azar": -35.02
+  },
+  "todos_los_picks": {
+   "n": 667,
+   "movimiento_medio": -0.154,
+   "ic95": [
+    -0.294,
+    -0.025
+   ],
+   "en_contra": 160,
+   "a_favor": 148,
+   "igual": 359,
+   "margen_medio": -1.16,
+   "nota": "Incluye ganados y perdidos: si el movimiento medio es negativo, los picks llegan tarde al mercado de forma sistemática."
+  }
+ },
+ "senales": {
+  "con_senales": 627,
+  "sin_senales": 574,
+  "ajenas": 111,
+  "limpios": 510,
+  "ajenas_por_nivel": {
+   "suggestion·legado": 16,
+   "suggestion·seguro": 81,
+   "main·seguro": 1,
+   "main·valor": 12,
+   "main·legado": 1
+  },
+  "nota_ajenas": "Las señales se guardaban una vez por partido (las del pick principal) y se copiaban a todos los picks de ese partido, aunque fueran de otro mercado o del lado contrario.",
+  "publicado": {
+   "modelo": {
+    "total": {
+     "n": 370,
+     "partidos": 281,
+     "aciertos": 204,
+     "acierto": 55.1,
+     "esperado": 55.2,
+     "dif": -0.0,
+     "dif_ic95": [
+      -4.8,
+      4.7
+     ],
+     "p": 0.9854,
+     "p_bh": 0.9854,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 353,
+     "partidos": 268,
+     "aciertos": 193,
+     "acierto": 54.7,
+     "esperado": 55.3,
+     "dif": -0.6,
+     "dif_ic95": [
+      -5.1,
+      4.0
+     ],
+     "p": 0.8265,
+     "cuota": 1.84,
+     "roi": -0.6,
+     "roi_ic95": [
+      -9.3,
+      8.0
+     ],
+     "unidades": -2.03,
+     "clv": -0.07,
+     "clv_ic95": [
+      -0.63,
+      0.52
+     ],
+     "clv_n": 236,
+     "mov": -0.37,
+     "mov_ic95": [
+      -0.68,
+      -0.09
+     ],
+     "p_bh": 0.9183,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 17,
+     "partidos": 17,
+     "aciertos": 11,
+     "acierto": 64.7,
+     "esperado": 53.8,
+     "dif": 10.9,
+     "dif_ic95": [
+      -11.8,
+      33.3
+     ],
+     "p": 0.3645,
+     "cuota": 2.12,
+     "roi": -28.3,
+     "roi_ic95": [
+      -75.8,
+      19.2
+     ],
+     "unidades": -4.81,
+     "clv": -1.01,
+     "clv_ic95": [
+      -1.6,
+      -0.42
+     ],
+     "clv_n": 10,
+     "mov": 0.19,
+     "mov_ic95": [
+      -0.49,
+      0.86
+     ],
+     "p_bh": 0.6743,
+     "pasa_bh": false
+    }
+   },
+   "movimiento": {
+    "total": {
+     "n": 305,
+     "partidos": 259,
+     "aciertos": 163,
+     "acierto": 53.4,
+     "esperado": 51.3,
+     "dif": 2.2,
+     "dif_ic95": [
+      -3.3,
+      7.3
+     ],
+     "p": 0.4383,
+     "p_bh": 0.6743,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 191,
+     "partidos": 172,
+     "aciertos": 102,
+     "acierto": 53.4,
+     "esperado": 54.2,
+     "dif": -0.8,
+     "dif_ic95": [
+      -8.1,
+      6.0
+     ],
+     "p": 0.8261,
+     "cuota": 1.87,
+     "roi": -0.8,
+     "roi_ic95": [
+      -14.7,
+      12.5
+     ],
+     "unidades": -1.45,
+     "clv": -0.24,
+     "clv_ic95": [
+      -0.93,
+      0.52
+     ],
+     "clv_n": 134,
+     "mov": -0.44,
+     "mov_ic95": [
+      -0.77,
+      -0.12
+     ],
+     "p_bh": 0.9183,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 114,
+     "partidos": 96,
+     "aciertos": 61,
+     "acierto": 53.5,
+     "esperado": 46.3,
+     "dif": 7.2,
+     "dif_ic95": [
+      -1.3,
+      15.7
+     ],
+     "p": 0.1198,
+     "cuota": 1.88,
+     "roi": -16.8,
+     "roi_ic95": [
+      -33.1,
+      -0.6
+     ],
+     "unidades": -19.19,
+     "clv": -0.71,
+     "clv_ic95": [
+      -1.57,
+      0.25
+     ],
+     "clv_n": 78,
+     "mov": -0.24,
+     "mov_ic95": [
+      -0.97,
+      0.37
+     ],
+     "p_bh": 0.4792,
+     "pasa_bh": false
+    }
+   },
+   "rlm": {
+    "total": {
+     "n": 173,
+     "partidos": 147,
+     "aciertos": 96,
+     "acierto": 55.5,
+     "esperado": 47.8,
+     "dif": 7.6,
+     "dif_ic95": [
+      1.1,
+      14.4
+     ],
+     "p": 0.0409,
+     "p_bh": 0.3515,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 70,
+     "partidos": 64,
+     "aciertos": 41,
+     "acierto": 58.6,
+     "esperado": 53.5,
+     "dif": 5.1,
+     "dif_ic95": [
+      -5.2,
+      15.2
+     ],
+     "p": 0.3898,
+     "cuota": 1.86,
+     "roi": 6.8,
+     "roi_ic95": [
+      -13.0,
+      25.9
+     ],
+     "unidades": 4.74,
+     "clv": -0.77,
+     "clv_ic95": [
+      -1.7,
+      0.29
+     ],
+     "clv_n": 37,
+     "mov": -0.16,
+     "mov_ic95": [
+      -0.79,
+      0.45
+     ],
+     "p_bh": 0.6743,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 103,
+     "partidos": 87,
+     "aciertos": 55,
+     "acierto": 53.4,
+     "esperado": 44.0,
+     "dif": 9.4,
+     "dif_ic95": [
+      1.0,
+      17.5
+     ],
+     "p": 0.0517,
+     "cuota": 1.82,
+     "roi": -20.0,
+     "roi_ic95": [
+      -34.7,
+      -4.5
+     ],
+     "unidades": -20.62,
+     "clv": -0.52,
+     "clv_ic95": [
+      -1.35,
+      0.37
+     ],
+     "clv_n": 90,
+     "mov": -0.28,
+     "mov_ic95": [
+      -0.88,
+      0.2
+     ],
+     "p_bh": 0.3515,
+     "pasa_bh": false
+    }
+   },
+   "publico": {
+    "total": {
+     "n": 66,
+     "partidos": 56,
+     "aciertos": 25,
+     "acierto": 37.9,
+     "esperado": 45.8,
+     "dif": -8.0,
+     "dif_ic95": [
+      -18.7,
+      2.3
+     ],
+     "p": 0.1909,
+     "p_bh": 0.5454,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 0
+    },
+    "en_contra": {
+     "n": 66,
+     "partidos": 56,
+     "aciertos": 25,
+     "acierto": 37.9,
+     "esperado": 45.8,
+     "dif": -8.0,
+     "dif_ic95": [
+      -18.7,
+      2.3
+     ],
+     "p": 0.1909,
+     "cuota": 1.82,
+     "roi": 10.7,
+     "roi_ic95": [
+      -8.4,
+      30.8
+     ],
+     "unidades": 7.06,
+     "clv": -1.45,
+     "clv_ic95": [
+      -1.98,
+      -0.95
+     ],
+     "clv_n": 37,
+     "mov": -0.18,
+     "mov_ic95": [
+      -0.64,
+      0.19
+     ],
+     "p_bh": 0.5454,
+     "pasa_bh": false
+    }
+   },
+   "lesiones": {
+    "total": {
+     "n": 131,
+     "partidos": 113,
+     "aciertos": 68,
+     "acierto": 51.9,
+     "esperado": 50.0,
+     "dif": 1.9,
+     "dif_ic95": [
+      -6.1,
+      9.5
+     ],
+     "p": 0.661,
+     "p_bh": 0.8751,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 69,
+     "partidos": 65,
+     "aciertos": 42,
+     "acierto": 60.9,
+     "esperado": 55.1,
+     "dif": 5.8,
+     "dif_ic95": [
+      -4.9,
+      16.4
+     ],
+     "p": 0.3316,
+     "cuota": 1.81,
+     "roi": 8.0,
+     "roi_ic95": [
+      -11.8,
+      27.3
+     ],
+     "unidades": 5.55,
+     "clv": -1.02,
+     "clv_ic95": [
+      -2.07,
+      0.12
+     ],
+     "clv_n": 41,
+     "mov": -0.62,
+     "mov_ic95": [
+      -1.19,
+      0.03
+     ],
+     "p_bh": 0.6743,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 62,
+     "partidos": 51,
+     "aciertos": 26,
+     "acierto": 41.9,
+     "esperado": 44.3,
+     "dif": -2.4,
+     "dif_ic95": [
+      -13.6,
+      8.5
+     ],
+     "p": 0.7001,
+     "cuota": 1.8,
+     "roi": 3.6,
+     "roi_ic95": [
+      -17.1,
+      24.1
+     ],
+     "unidades": 2.23,
+     "clv": -0.5,
+     "clv_ic95": [
+      -1.27,
+      0.29
+     ],
+     "clv_n": 49,
+     "mov": -0.08,
+     "mov_ic95": [
+      -0.57,
+      0.3
+     ],
+     "p_bh": 0.8751,
+     "pasa_bh": false
+    }
+   },
+   "tendencias": {
+    "total": {
+     "n": 460,
+     "partidos": 352,
+     "aciertos": 211,
+     "acierto": 45.9,
+     "esperado": 50.1,
+     "dif": -4.3,
+     "dif_ic95": [
+      -8.9,
+      0.2
+     ],
+     "p": 0.0642,
+     "p_bh": 0.3515,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 236,
+     "partidos": 198,
+     "aciertos": 115,
+     "acierto": 48.7,
+     "esperado": 54.5,
+     "dif": -5.8,
+     "dif_ic95": [
+      -12.0,
+      0.7
+     ],
+     "p": 0.0703,
+     "cuota": 1.85,
+     "roi": -12.1,
+     "roi_ic95": [
+      -23.8,
+      -0.0
+     ],
+     "unidades": -28.44,
+     "clv": -0.97,
+     "clv_ic95": [
+      -1.56,
+      -0.33
+     ],
+     "clv_n": 168,
+     "mov": -0.6,
+     "mov_ic95": [
+      -1.0,
+      -0.23
+     ],
+     "p_bh": 0.3515,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 224,
+     "partidos": 183,
+     "aciertos": 96,
+     "acierto": 42.9,
+     "esperado": 45.5,
+     "dif": -2.6,
+     "dif_ic95": [
+      -8.6,
+      3.7
+     ],
+     "p": 0.4259,
+     "cuota": 1.84,
+     "roi": 3.6,
+     "roi_ic95": [
+      -8.2,
+      15.0
+     ],
+     "unidades": 8.0,
+     "clv": -0.76,
+     "clv_ic95": [
+      -1.41,
+      -0.06
+     ],
+     "clv_n": 146,
+     "mov": -0.02,
+     "mov_ic95": [
+      -0.37,
+      0.32
+     ],
+     "p_bh": 0.6743,
+     "pasa_bh": false
+    }
+   },
+   "fisico": {
+    "total": {
+     "n": 113,
+     "partidos": 90,
+     "aciertos": 59,
+     "acierto": 52.2,
+     "esperado": 49.0,
+     "dif": 3.2,
+     "dif_ic95": [
+      -6.5,
+      12.6
+     ],
+     "p": 0.4912,
+     "p_bh": 0.7017,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 61,
+     "partidos": 51,
+     "aciertos": 32,
+     "acierto": 52.5,
+     "esperado": 53.5,
+     "dif": -1.0,
+     "dif_ic95": [
+      -14.6,
+      11.9
+     ],
+     "p": 0.8724,
+     "cuota": 1.91,
+     "roi": -0.4,
+     "roi_ic95": [
+      -26.9,
+      25.9
+     ],
+     "unidades": -0.27,
+     "clv": 0.36,
+     "clv_ic95": [
+      -1.48,
+      2.62
+     ],
+     "clv_n": 40,
+     "mov": -0.18,
+     "mov_ic95": [
+      -0.8,
+      0.36
+     ],
+     "p_bh": 0.9183,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 52,
+     "partidos": 46,
+     "aciertos": 27,
+     "acierto": 51.9,
+     "esperado": 43.8,
+     "dif": 8.1,
+     "dif_ic95": [
+      -4.2,
+      20.8
+     ],
+     "p": 0.2314,
+     "cuota": 1.79,
+     "roi": -16.6,
+     "roi_ic95": [
+      -40.2,
+      6.3
+     ],
+     "unidades": -8.65,
+     "clv": -1.14,
+     "clv_ic95": [
+      -2.59,
+      0.09
+     ],
+     "clv_n": 41,
+     "mov": -0.55,
+     "mov_ic95": [
+      -1.85,
+      0.37
+     ],
+     "p_bh": 0.5785,
+     "pasa_bh": false
+    }
+   }
+  },
+  "limpio": {
+   "modelo": {
+    "total": {
+     "n": 293,
+     "partidos": 258,
+     "aciertos": 155,
+     "acierto": 52.9,
+     "esperado": 53.9,
+     "dif": -1.0,
+     "dif_ic95": [
+      -7.1,
+      5.1
+     ],
+     "p": 0.7374,
+     "p_bh": 0.8193,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 277,
+     "partidos": 245,
+     "aciertos": 144,
+     "acierto": 52.0,
+     "esperado": 53.9,
+     "dif": -1.9,
+     "dif_ic95": [
+      -8.0,
+      4.2
+     ],
+     "p": 0.5293,
+     "cuota": 1.87,
+     "roi": -3.5,
+     "roi_ic95": [
+      -15.1,
+      8.0
+     ],
+     "unidades": -9.7,
+     "clv": -0.13,
+     "clv_ic95": [
+      -0.64,
+      0.4
+     ],
+     "clv_n": 174,
+     "mov": -0.11,
+     "mov_ic95": [
+      -0.42,
+      0.18
+     ],
+     "p_bh": 0.7411,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 16,
+     "partidos": 16,
+     "aciertos": 11,
+     "acierto": 68.8,
+     "esperado": 53.8,
+     "dif": 14.9,
+     "dif_ic95": [
+      -9.3,
+      34.2
+     ],
+     "p": 0.2303,
+     "cuota": 2.13,
+     "roi": -36.3,
+     "roi_ic95": [
+      -75.1,
+      14.4
+     ],
+     "unidades": -5.81,
+     "clv": -1.0,
+     "clv_ic95": [
+      -1.62,
+      -0.37
+     ],
+     "clv_n": 9,
+     "mov": 0.05,
+     "mov_ic95": [
+      -0.61,
+      0.75
+     ],
+     "p_bh": 0.5024,
+     "pasa_bh": false
+    }
+   },
+   "movimiento": {
+    "total": {
+     "n": 246,
+     "partidos": 231,
+     "aciertos": 133,
+     "acierto": 54.1,
+     "esperado": 51.3,
+     "dif": 2.8,
+     "dif_ic95": [
+      -3.4,
+      8.9
+     ],
+     "p": 0.3854,
+     "p_bh": 0.6423,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 159,
+     "partidos": 156,
+     "aciertos": 84,
+     "acierto": 52.8,
+     "esperado": 53.2,
+     "dif": -0.4,
+     "dif_ic95": [
+      -8.4,
+      7.3
+     ],
+     "p": 0.9307,
+     "cuota": 1.89,
+     "roi": -0.7,
+     "roi_ic95": [
+      -16.0,
+      13.9
+     ],
+     "unidades": -1.07,
+     "clv": -0.64,
+     "clv_ic95": [
+      -1.24,
+      -0.0
+     ],
+     "clv_n": 114,
+     "mov": -0.34,
+     "mov_ic95": [
+      -0.7,
+      -0.0
+     ],
+     "p_bh": 0.9307,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 87,
+     "partidos": 83,
+     "aciertos": 49,
+     "acierto": 56.3,
+     "esperado": 47.8,
+     "dif": 8.5,
+     "dif_ic95": [
+      -2.1,
+      17.9
+     ],
+     "p": 0.1081,
+     "cuota": 1.94,
+     "roi": -20.7,
+     "roi_ic95": [
+      -39.0,
+      -0.2
+     ],
+     "unidades": -18.04,
+     "clv": -0.6,
+     "clv_ic95": [
+      -1.29,
+      0.11
+     ],
+     "clv_n": 63,
+     "mov": 0.01,
+     "mov_ic95": [
+      -0.53,
+      0.52
+     ],
+     "p_bh": 0.3603,
+     "pasa_bh": false
+    }
+   },
+   "rlm": {
+    "total": {
+     "n": 129,
+     "partidos": 123,
+     "aciertos": 77,
+     "acierto": 59.7,
+     "esperado": 48.9,
+     "dif": 10.8,
+     "dif_ic95": [
+      2.8,
+      18.9
+     ],
+     "p": 0.0131,
+     "p_bh": 0.196,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 59,
+     "partidos": 58,
+     "aciertos": 36,
+     "acierto": 61.0,
+     "esperado": 52.2,
+     "dif": 8.8,
+     "dif_ic95": [
+      -3.2,
+      20.6
+     ],
+     "p": 0.1739,
+     "cuota": 1.9,
+     "roi": 14.0,
+     "roi_ic95": [
+      -9.2,
+      36.9
+     ],
+     "unidades": 8.27,
+     "clv": -0.06,
+     "clv_ic95": [
+      -1.15,
+      1.19
+     ],
+     "clv_n": 26,
+     "mov": 0.27,
+     "mov_ic95": [
+      -0.43,
+      0.96
+     ],
+     "p_bh": 0.4969,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 70,
+     "partidos": 69,
+     "aciertos": 41,
+     "acierto": 58.6,
+     "esperado": 46.1,
+     "dif": 12.4,
+     "dif_ic95": [
+      1.8,
+      22.7
+     ],
+     "p": 0.0337,
+     "cuota": 1.89,
+     "roi": -27.3,
+     "roi_ic95": [
+      -46.5,
+      -7.0
+     ],
+     "unidades": -19.1,
+     "clv": -0.36,
+     "clv_ic95": [
+      -1.1,
+      0.44
+     ],
+     "clv_n": 65,
+     "mov": 0.04,
+     "mov_ic95": [
+      -0.43,
+      0.46
+     ],
+     "p_bh": 0.2247,
+     "pasa_bh": false
+    }
+   },
+   "publico": {
+    "total": {
+     "n": 49,
+     "partidos": 49,
+     "aciertos": 20,
+     "acierto": 40.8,
+     "esperado": 48.6,
+     "dif": -7.7,
+     "dif_ic95": [
+      -21.1,
+      6.1
+     ],
+     "p": 0.2763,
+     "p_bh": 0.5024,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 0
+    },
+    "en_contra": {
+     "n": 49,
+     "partidos": 49,
+     "aciertos": 20,
+     "acierto": 40.8,
+     "esperado": 48.6,
+     "dif": -7.7,
+     "dif_ic95": [
+      -21.1,
+      6.1
+     ],
+     "p": 0.2763,
+     "cuota": 1.91,
+     "roi": 10.6,
+     "roi_ic95": [
+      -16.1,
+      36.5
+     ],
+     "unidades": 5.19,
+     "clv": -0.82,
+     "clv_ic95": [
+      -1.35,
+      -0.24
+     ],
+     "clv_n": 21,
+     "mov": 0.41,
+     "mov_ic95": [
+      0.01,
+      0.86
+     ],
+     "p_bh": 0.5024,
+     "pasa_bh": false
+    }
+   },
+   "lesiones": {
+    "total": {
+     "n": 101,
+     "partidos": 98,
+     "aciertos": 54,
+     "acierto": 53.5,
+     "esperado": 50.6,
+     "dif": 2.9,
+     "dif_ic95": [
+      -6.6,
+      12.9
+     ],
+     "p": 0.578,
+     "p_bh": 0.7411,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 57,
+     "partidos": 57,
+     "aciertos": 33,
+     "acierto": 57.9,
+     "esperado": 54.3,
+     "dif": 3.6,
+     "dif_ic95": [
+      -9.8,
+      16.3
+     ],
+     "p": 0.5803,
+     "cuota": 1.84,
+     "roi": 5.5,
+     "roi_ic95": [
+      -19.0,
+      29.0
+     ],
+     "unidades": 3.13,
+     "clv": -0.26,
+     "clv_ic95": [
+      -1.44,
+      1.21
+     ],
+     "clv_n": 30,
+     "mov": -0.16,
+     "mov_ic95": [
+      -0.69,
+      0.52
+     ],
+     "p_bh": 0.7411,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 44,
+     "partidos": 44,
+     "aciertos": 21,
+     "acierto": 47.7,
+     "esperado": 45.9,
+     "dif": 1.8,
+     "dif_ic95": [
+      -12.2,
+      16.7
+     ],
+     "p": 0.8065,
+     "cuota": 1.85,
+     "roi": -4.1,
+     "roi_ic95": [
+      -31.8,
+      22.1
+     ],
+     "unidades": -1.81,
+     "clv": -0.64,
+     "clv_ic95": [
+      -1.5,
+      0.32
+     ],
+     "clv_n": 32,
+     "mov": -0.2,
+     "mov_ic95": [
+      -0.98,
+      0.43
+     ],
+     "p_bh": 0.8489,
+     "pasa_bh": false
+    }
+   },
+   "tendencias": {
+    "total": {
+     "n": 372,
+     "partidos": 333,
+     "aciertos": 171,
+     "acierto": 46.0,
+     "esperado": 50.4,
+     "dif": -4.4,
+     "dif_ic95": [
+      -9.7,
+      0.6
+     ],
+     "p": 0.1011,
+     "p_bh": 0.3603,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 192,
+     "partidos": 179,
+     "aciertos": 90,
+     "acierto": 46.9,
+     "esperado": 53.6,
+     "dif": -6.7,
+     "dif_ic95": [
+      -13.7,
+      0.4
+     ],
+     "p": 0.0734,
+     "cuota": 1.87,
+     "roi": -14.6,
+     "roi_ic95": [
+      -27.5,
+      -1.3
+     ],
+     "unidades": -27.94,
+     "clv": -1.24,
+     "clv_ic95": [
+      -1.74,
+      -0.71
+     ],
+     "clv_n": 143,
+     "mov": -0.52,
+     "mov_ic95": [
+      -0.88,
+      -0.19
+     ],
+     "p_bh": 0.3603,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 180,
+     "partidos": 173,
+     "aciertos": 81,
+     "acierto": 45.0,
+     "esperado": 47.0,
+     "dif": -2.0,
+     "dif_ic95": [
+      -9.1,
+      5.2
+     ],
+     "p": 0.5929,
+     "cuota": 1.89,
+     "roi": 2.3,
+     "roi_ic95": [
+      -11.6,
+      15.8
+     ],
+     "unidades": 4.12,
+     "clv": -0.57,
+     "clv_ic95": [
+      -1.25,
+      0.13
+     ],
+     "clv_n": 111,
+     "mov": 0.35,
+     "mov_ic95": [
+      -0.04,
+      0.75
+     ],
+     "p_bh": 0.7411,
+     "pasa_bh": false
+    }
+   },
+   "fisico": {
+    "total": {
+     "n": 91,
+     "partidos": 82,
+     "aciertos": 51,
+     "acierto": 56.0,
+     "esperado": 49.2,
+     "dif": 6.9,
+     "dif_ic95": [
+      -3.9,
+      17.3
+     ],
+     "p": 0.2011,
+     "p_bh": 0.5024,
+     "pasa_bh": false
+    },
+    "a_favor": {
+     "n": 50,
+     "partidos": 46,
+     "aciertos": 25,
+     "acierto": 50.0,
+     "esperado": 52.5,
+     "dif": -2.5,
+     "dif_ic95": [
+      -16.0,
+      11.2
+     ],
+     "p": 0.7248,
+     "cuota": 1.91,
+     "roi": -6.9,
+     "roi_ic95": [
+      -33.1,
+      20.5
+     ],
+     "unidades": -3.45,
+     "clv": -0.74,
+     "clv_ic95": [
+      -1.83,
+      0.6
+     ],
+     "clv_n": 33,
+     "mov": 0.05,
+     "mov_ic95": [
+      -0.4,
+      0.55
+     ],
+     "p_bh": 0.8193,
+     "pasa_bh": false
+    },
+    "en_contra": {
+     "n": 41,
+     "partidos": 40,
+     "aciertos": 26,
+     "acierto": 63.4,
+     "esperado": 45.1,
+     "dif": 18.3,
+     "dif_ic95": [
+      3.7,
+      32.4
+     ],
+     "p": 0.0196,
+     "cuota": 1.84,
+     "roi": -33.3,
+     "roi_ic95": [
+      -60.2,
+      -5.1
+     ],
+     "unidades": -13.67,
+     "clv": -0.3,
+     "clv_ic95": [
+      -1.37,
+      0.9
+     ],
+     "clv_n": 32,
+     "mov": 0.1,
+     "mov_ic95": [
+      -0.63,
+      0.78
+     ],
+     "p_bh": 0.196,
+     "pasa_bh": false
+    }
+   }
+  },
+  "pruebas": 21,
+  "ablacion": {
+   "n": 506,
+   "partidos": 447,
+   "n_prueba": 304,
+   "logloss_pinnacle": 0.68084,
+   "logloss_con_todas": 0.67583,
+   "pruebas": 15,
+   "filas": [
+    {
+     "senal": "todas juntas",
+     "tipo": "contra Pinnacle",
+     "delta": -0.00501,
+     "ic95": [
+      -0.01774,
+      0.00804
+     ],
+     "p": 0.4572,
+     "activa": null,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "modelo",
+     "tipo": "agregar sólo ésta",
+     "delta": 0.00012,
+     "ic95": [
+      -0.00075,
+      0.00102
+     ],
+     "p": 0.7961,
+     "activa": 293,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "modelo",
+     "tipo": "quitar ésta",
+     "delta": -1e-05,
+     "ic95": [
+      -0.00144,
+      0.00132
+     ],
+     "p": 0.9839,
+     "activa": 293,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "movimiento",
+     "tipo": "agregar sólo ésta",
+     "delta": -0.00032,
+     "ic95": [
+      -0.00384,
+      0.00341
+     ],
+     "p": 0.8666,
+     "activa": 246,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "movimiento",
+     "tipo": "quitar ésta",
+     "delta": -0.00015,
+     "ic95": [
+      -0.00257,
+      0.00214
+     ],
+     "p": 0.9009,
+     "activa": 246,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "rlm",
+     "tipo": "agregar sólo ésta",
+     "delta": -0.00544,
+     "ic95": [
+      -0.01358,
+      0.0029
+     ],
+     "p": 0.2071,
+     "activa": 129,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "rlm",
+     "tipo": "quitar ésta",
+     "delta": 0.00353,
+     "ic95": [
+      -0.0035,
+      0.01054
+     ],
+     "p": 0.3253,
+     "activa": 129,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "publico",
+     "tipo": "agregar sólo ésta",
+     "delta": -0.00061,
+     "ic95": [
+      -0.00335,
+      0.0021
+     ],
+     "p": 0.6635,
+     "activa": 49,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "publico",
+     "tipo": "quitar ésta",
+     "delta": -6e-05,
+     "ic95": [
+      -0.00158,
+      0.00145
+     ],
+     "p": 0.9361,
+     "activa": 49,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "lesiones",
+     "tipo": "agregar sólo ésta",
+     "delta": 0.00011,
+     "ic95": [
+      -0.00172,
+      0.002
+     ],
+     "p": 0.9091,
+     "activa": 101,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "lesiones",
+     "tipo": "quitar ésta",
+     "delta": -5e-05,
+     "ic95": [
+      -0.00239,
+      0.00219
+     ],
+     "p": 0.9691,
+     "activa": 101,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "tendencias",
+     "tipo": "agregar sólo ésta",
+     "delta": 0.00076,
+     "ic95": [
+      -0.00818,
+      0.00919
+     ],
+     "p": 0.8643,
+     "activa": 372,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "tendencias",
+     "tipo": "quitar ésta",
+     "delta": -0.0013,
+     "ic95": [
+      -0.00919,
+      0.00726
+     ],
+     "p": 0.7593,
+     "activa": 372,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "fisico",
+     "tipo": "agregar sólo ésta",
+     "delta": -0.00166,
+     "ic95": [
+      -0.00383,
+      0.0004
+     ],
+     "p": 0.1186,
+     "activa": 91,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    },
+    {
+     "senal": "fisico",
+     "tipo": "quitar ésta",
+     "delta": 0.00116,
+     "ic95": [
+      -0.0006,
+      0.00299
+     ],
+     "p": 0.1917,
+     "activa": 91,
+     "p_bh": 0.9839,
+     "pasa_bh": false
+    }
+   ],
+   "lectura": "«agregar»: negativo = mejora a Pinnacle. «quitar»: positivo = la señal ayudaba, negativo = estorbaba."
+  },
+  "regla_publico": {
+   "antes": {
+    "n": 0
+   },
+   "despues": {
+    "n": 49,
+    "partidos": 49,
+    "aciertos": 29,
+    "acierto": 59.2,
+    "esperado": 51.4,
+    "dif": 7.7,
+    "dif_ic95": [
+     -6.1,
+     21.1
+    ],
+    "p": 0.2763,
+    "cuota": 1.91,
+    "roi": 10.6,
+    "roi_ic95": [
+     -16.1,
+     36.5
+    ],
+    "unidades": 5.19,
+    "clv": -0.82,
+    "clv_ic95": [
+     -1.35,
+     -0.24
+    ],
+    "clv_n": 21,
+    "mov": 0.41,
+    "mov_ic95": [
+     0.01,
+     0.86
+    ]
+   },
+   "nota": "La regla se escribió mirando el récord hasta el 4-dic (30 % de acierto contra 44 % esperado). Lo que cuenta es lo de después."
+  }
+ },
+ "universo": {
+  "n": 2896,
+  "partidos": 1127,
+  "por_liga": {
+   "nba": 912,
+   "nhl": 966,
+   "fútbol": 726,
+   "nfl": 292
+  },
+  "horas_antes": 3,
+  "pruebas": 22,
+  "senales": [
+   {
+    "senal": "movimiento",
+    "mercado": "todos",
+    "n": 1462,
+    "partidos": 918,
+    "acierto": 52.2,
+    "esperado": 49.0,
+    "dif": 3.2,
+    "dif_ic95": [
+     0.2,
+     5.8
+    ],
+    "p": 0.0247,
+    "cuota": 2.28,
+    "roi": 2.8,
+    "roi_ic95": [
+     -3.7,
+     8.7
+    ],
+    "mov_cierre": 0.06,
+    "p_bh": 0.2717,
+    "pasa_bh": false
+   },
+   {
+    "senal": "movimiento",
+    "mercado": "ml",
+    "n": 843,
+    "partidos": 843,
+    "acierto": 50.3,
+    "esperado": 48.8,
+    "dif": 1.5,
+    "dif_ic95": [
+     -1.6,
+     4.5
+    ],
+    "p": 0.3512,
+    "cuota": 2.49,
+    "roi": -0.5,
+    "roi_ic95": [
+     -8.7,
+     7.4
+    ],
+    "mov_cierre": 0.05,
+    "p_bh": 0.7072,
+    "pasa_bh": false
+   },
+   {
+    "senal": "movimiento",
+    "mercado": "spread",
+    "n": 277,
+    "partidos": 277,
+    "acierto": 52.0,
+    "esperado": 48.9,
+    "dif": 3.1,
+    "dif_ic95": [
+     -2.6,
+     8.9
+    ],
+    "p": 0.2975,
+    "cuota": 2.02,
+    "roi": 2.4,
+    "roi_ic95": [
+     -9.1,
+     13.9
+    ],
+    "mov_cierre": 0.1,
+    "p_bh": 0.7072,
+    "pasa_bh": false
+   },
+   {
+    "senal": "movimiento",
+    "mercado": "total",
+    "n": 342,
+    "partidos": 342,
+    "acierto": 57.0,
+    "esperado": 49.7,
+    "dif": 7.3,
+    "dif_ic95": [
+     2.1,
+     12.3
+    ],
+    "p": 0.0069,
+    "cuota": 1.95,
+    "roi": 11.2,
+    "roi_ic95": [
+     1.1,
+     20.9
+    ],
+    "mov_cierre": 0.04,
+    "p_bh": 0.1518,
+    "pasa_bh": false
+   },
+   {
+    "senal": "rlm",
+    "mercado": "todos",
+    "n": 277,
+    "partidos": 241,
+    "acierto": 44.8,
+    "esperado": 44.8,
+    "dif": 0.0,
+    "dif_ic95": [
+     -5.6,
+     5.5
+    ],
+    "p": 0.9974,
+    "cuota": 2.26,
+    "roi": -3.6,
+    "roi_ic95": [
+     -16.5,
+     9.1
+    ],
+    "mov_cierre": 0.05,
+    "p_bh": 0.9974,
+    "pasa_bh": false
+   },
+   {
+    "senal": "rlm",
+    "mercado": "ml",
+    "n": 97,
+    "partidos": 97,
+    "acierto": 42.3,
+    "esperado": 45.9,
+    "dif": -3.6,
+    "dif_ic95": [
+     -12.9,
+     6.1
+    ],
+    "p": 0.4711,
+    "cuota": 2.2,
+    "roi": -11.8,
+    "roi_ic95": [
+     -32.0,
+     8.7
+    ],
+    "mov_cierre": 0.07,
+    "p_bh": 0.7072,
+    "pasa_bh": false
+   },
+   {
+    "senal": "rlm",
+    "mercado": "spread",
+    "n": 145,
+    "partidos": 145,
+    "acierto": 48.3,
+    "esperado": 42.7,
+    "dif": 5.5,
+    "dif_ic95": [
+     -2.0,
+     13.3
+    ],
+    "p": 0.1696,
+    "cuota": 2.38,
+    "roi": 7.7,
+    "roi_ic95": [
+     -10.3,
+     27.0
+    ],
+    "mov_cierre": 0.01,
+    "p_bh": 0.533,
+    "pasa_bh": false
+   },
+   {
+    "senal": "rlm",
+    "mercado": "total",
+    "n": 35,
+    "partidos": 35,
+    "acierto": 37.1,
+    "esperado": 50.0,
+    "dif": -12.9,
+    "dif_ic95": [
+     -29.6,
+     3.9
+    ],
+    "p": 0.1284,
+    "cuota": 1.94,
+    "roi": -27.7,
+    "roi_ic95": [
+     -60.2,
+     4.6
+    ],
+    "mov_cierre": 0.13,
+    "p_bh": 0.533,
+    "pasa_bh": false
+   },
+   {
+    "senal": "publico",
+    "mercado": "todos",
+    "n": 1920,
+    "partidos": 982,
+    "acierto": 55.3,
+    "esperado": 55.8,
+    "dif": -0.5,
+    "dif_ic95": [
+     -3.0,
+     1.7
+    ],
+    "p": 0.6638,
+    "cuota": 1.8,
+    "roi": -3.8,
+    "roi_ic95": [
+     -8.3,
+     0.4
+    ],
+    "mov_cierre": -0.02,
+    "p_bh": 0.8113,
+    "pasa_bh": false
+   },
+   {
+    "senal": "publico",
+    "mercado": "ml",
+    "n": 895,
+    "partidos": 895,
+    "acierto": 60.6,
+    "esperado": 61.8,
+    "dif": -1.3,
+    "dif_ic95": [
+     -4.3,
+     1.8
+    ],
+    "p": 0.4254,
+    "cuota": 1.63,
+    "roi": -5.2,
+    "roi_ic95": [
+     -10.5,
+     -0.0
+    ],
+    "mov_cierre": -0.02,
+    "p_bh": 0.7072,
+    "pasa_bh": false
+   },
+   {
+    "senal": "publico",
+    "mercado": "spread",
+    "n": 320,
+    "partidos": 320,
+    "acierto": 49.4,
+    "esperado": 51.5,
+    "dif": -2.1,
+    "dif_ic95": [
+     -7.7,
+     3.1
+    ],
+    "p": 0.455,
+    "cuota": 1.94,
+    "roi": -6.1,
+    "roi_ic95": [
+     -17.1,
+     4.3
+    ],
+    "mov_cierre": -0.09,
+    "p_bh": 0.7072,
+    "pasa_bh": false
+   },
+   {
+    "senal": "publico",
+    "mercado": "total",
+    "n": 705,
+    "partidos": 705,
+    "acierto": 51.2,
+    "esperado": 50.1,
+    "dif": 1.1,
+    "dif_ic95": [
+     -2.6,
+     4.8
+    ],
+    "p": 0.5465,
+    "cuota": 1.94,
+    "roi": -0.8,
+    "roi_ic95": [
+     -8.0,
+     6.1
+    ],
+    "mov_cierre": 0.02,
+    "p_bh": 0.7072,
+    "pasa_bh": false
+   },
+   {
+    "senal": "lesiones",
+    "mercado": "todos",
+    "n": 577,
+    "partidos": 290,
+    "acierto": 55.3,
+    "esperado": 51.6,
+    "dif": 3.7,
+    "dif_ic95": [
+     -1.4,
+     8.5
+    ],
+    "p": 0.1552,
+    "cuota": 2.04,
+    "roi": 5.6,
+    "roi_ic95": [
+     -5.1,
+     16.0
+    ],
+    "mov_cierre": 0.07,
+    "p_bh": 0.533,
+    "pasa_bh": false
+   },
+   {
+    "senal": "lesiones",
+    "mercado": "ml",
+    "n": 290,
+    "partidos": 290,
+    "acierto": 54.8,
+    "esperado": 53.1,
+    "dif": 1.8,
+    "dif_ic95": [
+     -3.8,
+     7.1
+    ],
+    "p": 0.532,
+    "cuota": 2.07,
+    "roi": 4.2,
+    "roi_ic95": [
+     -8.6,
+     16.8
+    ],
+    "mov_cierre": 0.06,
+    "p_bh": 0.7072,
+    "pasa_bh": false
+   },
+   {
+    "senal": "lesiones",
+    "mercado": "spread",
+    "n": 287,
+    "partidos": 287,
+    "acierto": 55.7,
+    "esperado": 50.1,
+    "dif": 5.6,
+    "dif_ic95": [
+     0.2,
+     11.2
+    ],
+    "p": 0.0513,
+    "cuota": 2.02,
+    "roi": 7.1,
+    "roi_ic95": [
+     -4.4,
+     18.5
+    ],
+    "mov_cierre": 0.07,
+    "p_bh": 0.3762,
+    "pasa_bh": false
+   },
+   {
+    "senal": "tendencias",
+    "mercado": "todos",
+    "n": 1859,
+    "partidos": 892,
+    "acierto": 50.7,
+    "esperado": 51.8,
+    "dif": -1.1,
+    "dif_ic95": [
+     -3.7,
+     1.4
+    ],
+    "p": 0.4231,
+    "cuota": 2.01,
+    "roi": -5.0,
+    "roi_ic95": [
+     -10.3,
+     0.1
+    ],
+    "mov_cierre": -0.03,
+    "p_bh": 0.7072,
+    "pasa_bh": false
+   },
+   {
+    "senal": "tendencias",
+    "mercado": "ml",
+    "n": 734,
+    "partidos": 734,
+    "acierto": 53.5,
+    "esperado": 54.9,
+    "dif": -1.3,
+    "dif_ic95": [
+     -4.9,
+     2.1
+    ],
+    "p": 0.4392,
+    "cuota": 2.05,
+    "roi": -5.7,
+    "roi_ic95": [
+     -13.3,
+     1.4
+    ],
+    "mov_cierre": -0.01,
+    "p_bh": 0.7072,
+    "pasa_bh": false
+   },
+   {
+    "senal": "tendencias",
+    "mercado": "spread",
+    "n": 585,
+    "partidos": 585,
+    "acierto": 46.3,
+    "esperado": 49.5,
+    "dif": -3.1,
+    "dif_ic95": [
+     -7.0,
+     0.8
+    ],
+    "p": 0.1223,
+    "cuota": 2.03,
+    "roi": -8.7,
+    "roi_ic95": [
+     -16.8,
+     -0.5
+    ],
+    "mov_cierre": -0.13,
+    "p_bh": 0.533,
+    "pasa_bh": false
+   },
+   {
+    "senal": "tendencias",
+    "mercado": "total",
+    "n": 540,
+    "partidos": 540,
+    "acierto": 51.7,
+    "esperado": 50.2,
+    "dif": 1.5,
+    "dif_ic95": [
+     -2.8,
+     5.9
+    ],
+    "p": 0.4858,
+    "cuota": 1.94,
+    "roi": -0.1,
+    "roi_ic95": [
+     -8.4,
+     8.4
+    ],
+    "mov_cierre": 0.07,
+    "p_bh": 0.7072,
+    "pasa_bh": false
+   },
+   {
+    "senal": "fisico",
+    "mercado": "todos",
+    "n": 361,
+    "partidos": 181,
+    "acierto": 52.9,
+    "esperado": 52.5,
+    "dif": 0.4,
+    "dif_ic95": [
+     -6.7,
+     7.1
+    ],
+    "p": 0.9073,
+    "cuota": 2.01,
+    "roi": 2.1,
+    "roi_ic95": [
+     -12.4,
+     16.7
+    ],
+    "mov_cierre": -0.08,
+    "p_bh": 0.9974,
+    "pasa_bh": false
+   },
+   {
+    "senal": "fisico",
+    "mercado": "ml",
+    "n": 181,
+    "partidos": 181,
+    "acierto": 55.8,
+    "esperado": 55.2,
+    "dif": 0.6,
+    "dif_ic95": [
+     -7.0,
+     8.3
+    ],
+    "p": 0.8656,
+    "cuota": 1.99,
+    "roi": 5.9,
+    "roi_ic95": [
+     -10.9,
+     23.8
+    ],
+    "mov_cierre": -0.13,
+    "p_bh": 0.9974,
+    "pasa_bh": false
+   },
+   {
+    "senal": "fisico",
+    "mercado": "spread",
+    "n": 180,
+    "partidos": 180,
+    "acierto": 50.0,
+    "esperado": 49.8,
+    "dif": 0.2,
+    "dif_ic95": [
+     -7.0,
+     7.3
+    ],
+    "p": 0.9632,
+    "cuota": 2.02,
+    "roi": -1.8,
+    "roi_ic95": [
+     -16.4,
+     13.3
+    ],
+    "mov_cierre": -0.01,
+    "p_bh": 0.9974,
+    "pasa_bh": false
+   }
+  ],
+  "ablacion": {
+   "todos": {
+    "n": 2896,
+    "partidos": 1127,
+    "n_prueba": 1738,
+    "logloss_pinnacle": 0.66257,
+    "logloss_con_todas": 0.66596,
+    "pruebas": 13,
+    "filas": [
+     {
+      "senal": "todas juntas",
+      "tipo": "contra Pinnacle",
+      "delta": 0.00339,
+      "ic95": [
+       -0.00159,
+       0.00866
+      ],
+      "p": 0.2014,
+      "activa": null,
+      "p_bh": 0.4357,
+      "pasa_bh": false
+     },
+     {
+      "senal": "movimiento",
+      "tipo": "agregar sólo ésta",
+      "delta": -0.00109,
+      "ic95": [
+       -0.00297,
+       0.00081
+      ],
+      "p": 0.2681,
+      "activa": 1462,
+      "p_bh": 0.4357,
+      "pasa_bh": false
+     },
+     {
+      "senal": "movimiento",
+      "tipo": "quitar ésta",
+      "delta": 0.00078,
+      "ic95": [
+       -0.00132,
+       0.00291
+      ],
+      "p": 0.4749,
+      "activa": 1462,
+      "p_bh": 0.686,
+      "pasa_bh": false
+     },
+     {
+      "senal": "rlm",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00016,
+      "ic95": [
+       -0.00037,
+       0.00069
+      ],
+      "p": 0.5679,
+      "activa": 277,
+      "p_bh": 0.7005,
+      "pasa_bh": false
+     },
+     {
+      "senal": "rlm",
+      "tipo": "quitar ésta",
+      "delta": -0.00017,
+      "ic95": [
+       -0.00077,
+       0.00043
+      ],
+      "p": 0.5927,
+      "activa": 277,
+      "p_bh": 0.7005,
+      "pasa_bh": false
+     },
+     {
+      "senal": "publico",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00046,
+      "ic95": [
+       -2e-05,
+       0.00089
+      ],
+      "p": 0.0491,
+      "activa": 1920,
+      "p_bh": 0.3191,
+      "pasa_bh": false
+     },
+     {
+      "senal": "publico",
+      "tipo": "quitar ésta",
+      "delta": -0.00059,
+      "ic95": [
+       -0.0011,
+       -8e-05
+      ],
+      "p": 0.0271,
+      "activa": 1920,
+      "p_bh": 0.3191,
+      "pasa_bh": false
+     },
+     {
+      "senal": "lesiones",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00044,
+      "ic95": [
+       -0.00264,
+       0.0038
+      ],
+      "p": 0.7889,
+      "activa": 577,
+      "p_bh": 0.8259,
+      "pasa_bh": false
+     },
+     {
+      "senal": "lesiones",
+      "tipo": "quitar ésta",
+      "delta": -0.00038,
+      "ic95": [
+       -0.00391,
+       0.0028
+      ],
+      "p": 0.8259,
+      "activa": 577,
+      "p_bh": 0.8259,
+      "pasa_bh": false
+     },
+     {
+      "senal": "tendencias",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00069,
+      "ic95": [
+       -0.00048,
+       0.00187
+      ],
+      "p": 0.2549,
+      "activa": 1859,
+      "p_bh": 0.4357,
+      "pasa_bh": false
+     },
+     {
+      "senal": "tendencias",
+      "tipo": "quitar ésta",
+      "delta": -0.00074,
+      "ic95": [
+       -0.00183,
+       0.00035
+      ],
+      "p": 0.1763,
+      "activa": 1859,
+      "p_bh": 0.4357,
+      "pasa_bh": false
+     },
+     {
+      "senal": "fisico",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00247,
+      "ic95": [
+       -0.00078,
+       0.00554
+      ],
+      "p": 0.1169,
+      "activa": 361,
+      "p_bh": 0.4357,
+      "pasa_bh": false
+     },
+     {
+      "senal": "fisico",
+      "tipo": "quitar ésta",
+      "delta": -0.00252,
+      "ic95": [
+       -0.00597,
+       0.00116
+      ],
+      "p": 0.1556,
+      "activa": 361,
+      "p_bh": 0.4357,
+      "pasa_bh": false
+     }
+    ],
+    "lectura": "«agregar»: negativo = mejora a Pinnacle. «quitar»: positivo = la señal ayudaba, negativo = estorbaba."
+   },
+   "ml": {
+    "n": 1126,
+    "partidos": 1126,
+    "n_prueba": 676,
+    "logloss_pinnacle": 0.63036,
+    "logloss_con_todas": 0.63491,
+    "pruebas": 13,
+    "filas": [
+     {
+      "senal": "todas juntas",
+      "tipo": "contra Pinnacle",
+      "delta": 0.00455,
+      "ic95": [
+       -0.0001,
+       0.00944
+      ],
+      "p": 0.0636,
+      "activa": null,
+      "p_bh": 0.4095,
+      "pasa_bh": false
+     },
+     {
+      "senal": "movimiento",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00039,
+      "ic95": [
+       -0.00136,
+       0.00222
+      ],
+      "p": 0.676,
+      "activa": 843,
+      "p_bh": 0.6993,
+      "pasa_bh": false
+     },
+     {
+      "senal": "movimiento",
+      "tipo": "quitar ésta",
+      "delta": -0.00042,
+      "ic95": [
+       -0.00251,
+       0.00162
+      ],
+      "p": 0.6993,
+      "activa": 843,
+      "p_bh": 0.6993,
+      "pasa_bh": false
+     },
+     {
+      "senal": "rlm",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00028,
+      "ic95": [
+       -0.00089,
+       0.00154
+      ],
+      "p": 0.6657,
+      "activa": 97,
+      "p_bh": 0.6993,
+      "pasa_bh": false
+     },
+     {
+      "senal": "rlm",
+      "tipo": "quitar ésta",
+      "delta": -0.00026,
+      "ic95": [
+       -0.0016,
+       0.001
+      ],
+      "p": 0.6978,
+      "activa": 97,
+      "p_bh": 0.6993,
+      "pasa_bh": false
+     },
+     {
+      "senal": "publico",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00087,
+      "ic95": [
+       -0.00023,
+       0.00203
+      ],
+      "p": 0.126,
+      "activa": 895,
+      "p_bh": 0.4095,
+      "pasa_bh": false
+     },
+     {
+      "senal": "publico",
+      "tipo": "quitar ésta",
+      "delta": -0.0012,
+      "ic95": [
+       -0.00247,
+       3e-05
+      ],
+      "p": 0.0634,
+      "activa": 895,
+      "p_bh": 0.4095,
+      "pasa_bh": false
+     },
+     {
+      "senal": "lesiones",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00062,
+      "ic95": [
+       -0.00199,
+       0.00328
+      ],
+      "p": 0.6502,
+      "activa": 290,
+      "p_bh": 0.6993,
+      "pasa_bh": false
+     },
+     {
+      "senal": "lesiones",
+      "tipo": "quitar ésta",
+      "delta": -0.00054,
+      "ic95": [
+       -0.00325,
+       0.00217
+      ],
+      "p": 0.6992,
+      "activa": 290,
+      "p_bh": 0.6993,
+      "pasa_bh": false
+     },
+     {
+      "senal": "tendencias",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.0006,
+      "ic95": [
+       -0.00039,
+       0.00161
+      ],
+      "p": 0.2395,
+      "activa": 734,
+      "p_bh": 0.6147,
+      "pasa_bh": false
+     },
+     {
+      "senal": "tendencias",
+      "tipo": "quitar ésta",
+      "delta": -0.00099,
+      "ic95": [
+       -0.0022,
+       0.00019
+      ],
+      "p": 0.0981,
+      "activa": 734,
+      "p_bh": 0.4095,
+      "pasa_bh": false
+     },
+     {
+      "senal": "fisico",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00138,
+      "ic95": [
+       -0.0014,
+       0.00418
+      ],
+      "p": 0.3238,
+      "activa": 181,
+      "p_bh": 0.6147,
+      "pasa_bh": false
+     },
+     {
+      "senal": "fisico",
+      "tipo": "quitar ésta",
+      "delta": -0.0015,
+      "ic95": [
+       -0.00454,
+       0.00161
+      ],
+      "p": 0.331,
+      "activa": 181,
+      "p_bh": 0.6147,
+      "pasa_bh": false
+     }
+    ],
+    "lectura": "«agregar»: negativo = mejora a Pinnacle. «quitar»: positivo = la señal ayudaba, negativo = estorbaba."
+   },
+   "spread": {
+    "n": 901,
+    "partidos": 901,
+    "n_prueba": 541,
+    "logloss_pinnacle": 0.6737,
+    "logloss_con_todas": 0.67844,
+    "pruebas": 13,
+    "filas": [
+     {
+      "senal": "todas juntas",
+      "tipo": "contra Pinnacle",
+      "delta": 0.00474,
+      "ic95": [
+       -0.00496,
+       0.01499
+      ],
+      "p": 0.3483,
+      "activa": null,
+      "p_bh": 0.8537,
+      "pasa_bh": false
+     },
+     {
+      "senal": "movimiento",
+      "tipo": "agregar sólo ésta",
+      "delta": 6e-05,
+      "ic95": [
+       -0.00209,
+       0.0022
+      ],
+      "p": 0.959,
+      "activa": 277,
+      "p_bh": 0.992,
+      "pasa_bh": false
+     },
+     {
+      "senal": "movimiento",
+      "tipo": "quitar ésta",
+      "delta": -0.00016,
+      "ic95": [
+       -0.00209,
+       0.00184
+      ],
+      "p": 0.8754,
+      "activa": 277,
+      "p_bh": 0.992,
+      "pasa_bh": false
+     },
+     {
+      "senal": "rlm",
+      "tipo": "agregar sólo ésta",
+      "delta": -0.00077,
+      "ic95": [
+       -0.00281,
+       0.00119
+      ],
+      "p": 0.4597,
+      "activa": 145,
+      "p_bh": 0.8537,
+      "pasa_bh": false
+     },
+     {
+      "senal": "rlm",
+      "tipo": "quitar ésta",
+      "delta": 0.00096,
+      "ic95": [
+       -0.00128,
+       0.00329
+      ],
+      "p": 0.4162,
+      "activa": 145,
+      "p_bh": 0.8537,
+      "pasa_bh": false
+     },
+     {
+      "senal": "publico",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.0007,
+      "ic95": [
+       -0.00062,
+       0.00198
+      ],
+      "p": 0.2915,
+      "activa": 320,
+      "p_bh": 0.8537,
+      "pasa_bh": false
+     },
+     {
+      "senal": "publico",
+      "tipo": "quitar ésta",
+      "delta": -0.00104,
+      "ic95": [
+       -0.00229,
+       0.0002
+      ],
+      "p": 0.0967,
+      "activa": 320,
+      "p_bh": 0.5685,
+      "pasa_bh": false
+     },
+     {
+      "senal": "lesiones",
+      "tipo": "agregar sólo ésta",
+      "delta": -4e-05,
+      "ic95": [
+       -0.00677,
+       0.00677
+      ],
+      "p": 0.9919,
+      "activa": 287,
+      "p_bh": 0.992,
+      "pasa_bh": false
+     },
+     {
+      "senal": "lesiones",
+      "tipo": "quitar ésta",
+      "delta": 0.00054,
+      "ic95": [
+       -0.00647,
+       0.00759
+      ],
+      "p": 0.8848,
+      "activa": 287,
+      "p_bh": 0.992,
+      "pasa_bh": false
+     },
+     {
+      "senal": "tendencias",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00018,
+      "ic95": [
+       -0.00401,
+       0.00451
+      ],
+      "p": 0.935,
+      "activa": 585,
+      "p_bh": 0.992,
+      "pasa_bh": false
+     },
+     {
+      "senal": "tendencias",
+      "tipo": "quitar ésta",
+      "delta": -2e-05,
+      "ic95": [
+       -0.0042,
+       0.00408
+      ],
+      "p": 0.992,
+      "activa": 585,
+      "p_bh": 0.992,
+      "pasa_bh": false
+     },
+     {
+      "senal": "fisico",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00508,
+      "ic95": [
+       -0.00036,
+       0.01055
+      ],
+      "p": 0.0702,
+      "activa": 180,
+      "p_bh": 0.5685,
+      "pasa_bh": false
+     },
+     {
+      "senal": "fisico",
+      "tipo": "quitar ésta",
+      "delta": -0.00448,
+      "ic95": [
+       -0.01023,
+       0.00132
+      ],
+      "p": 0.1312,
+      "activa": 180,
+      "p_bh": 0.5685,
+      "pasa_bh": false
+     }
+    ],
+    "lectura": "«agregar»: negativo = mejora a Pinnacle. «quitar»: positivo = la señal ayudaba, negativo = estorbaba."
+   },
+   "total": {
+    "n": 869,
+    "partidos": 869,
+    "n_prueba": 522,
+    "logloss_pinnacle": 0.69094,
+    "logloss_con_todas": 0.68643,
+    "pruebas": 13,
+    "filas": [
+     {
+      "senal": "todas juntas",
+      "tipo": "contra Pinnacle",
+      "delta": -0.00451,
+      "ic95": [
+       -0.01064,
+       0.00182
+      ],
+      "p": 0.1632,
+      "activa": null,
+      "p_bh": 0.5304,
+      "pasa_bh": false
+     },
+     {
+      "senal": "movimiento",
+      "tipo": "agregar sólo ésta",
+      "delta": -0.00428,
+      "ic95": [
+       -0.00954,
+       0.00118
+      ],
+      "p": 0.1259,
+      "activa": 342,
+      "p_bh": 0.5304,
+      "pasa_bh": false
+     },
+     {
+      "senal": "movimiento",
+      "tipo": "quitar ésta",
+      "delta": 0.00499,
+      "ic95": [
+       -0.00076,
+       0.01042
+      ],
+      "p": 0.0825,
+      "activa": 342,
+      "p_bh": 0.5304,
+      "pasa_bh": false
+     },
+     {
+      "senal": "rlm",
+      "tipo": "agregar sólo ésta",
+      "delta": -0.00026,
+      "ic95": [
+       -0.00224,
+       0.00162
+      ],
+      "p": 0.7903,
+      "activa": 35,
+      "p_bh": 0.8298,
+      "pasa_bh": false
+     },
+     {
+      "senal": "rlm",
+      "tipo": "quitar ésta",
+      "delta": 0.0006,
+      "ic95": [
+       -0.00136,
+       0.00262
+      ],
+      "p": 0.5538,
+      "activa": 35,
+      "p_bh": 0.7571,
+      "pasa_bh": false
+     },
+     {
+      "senal": "publico",
+      "tipo": "agregar sólo ésta",
+      "delta": 0.00091,
+      "ic95": [
+       -0.00109,
+       0.00296
+      ],
+      "p": 0.3839,
+      "activa": 705,
+      "p_bh": 0.7571,
+      "pasa_bh": false
+     },
+     {
+      "senal": "publico",
+      "tipo": "quitar ésta",
+      "delta": -0.0007,
+      "ic95": [
+       -0.00273,
+       0.00117
+      ],
+      "p": 0.4833,
+      "activa": 705,
+      "p_bh": 0.7571,
+      "pasa_bh": false
+     },
+     {
+      "senal": "lesiones",
+      "tipo": "agregar sólo ésta",
+      "delta": -0.0,
+      "ic95": [
+       -0.0,
+       0.0
+      ],
+      "p": 0.6162,
+      "activa": 0,
+      "p_bh": 0.7571,
+      "pasa_bh": false
+     },
+     {
+      "senal": "lesiones",
+      "tipo": "quitar ésta",
+      "delta": -0.0,
+      "ic95": [
+       -0.0,
+       0.0
+      ],
+      "p": 0.5127,
+      "activa": 0,
+      "p_bh": 0.7571,
+      "pasa_bh": false
+     },
+     {
+      "senal": "tendencias",
+      "tipo": "agregar sólo ésta",
+      "delta": -0.00013,
+      "ic95": [
+       -0.00126,
+       0.00108
+      ],
+      "p": 0.8298,
+      "activa": 540,
+      "p_bh": 0.8298,
+      "pasa_bh": false
+     },
+     {
+      "senal": "tendencias",
+      "tipo": "quitar ésta",
+      "delta": 0.00034,
+      "ic95": [
+       -0.00105,
+       0.00173
+      ],
+      "p": 0.6406,
+      "activa": 540,
+      "p_bh": 0.7571,
+      "pasa_bh": false
+     },
+     {
+      "senal": "fisico",
+      "tipo": "agregar sólo ésta",
+      "delta": -0.0,
+      "ic95": [
+       -0.0,
+       0.0
+      ],
+      "p": 0.6162,
+      "activa": 0,
+      "p_bh": 0.7571,
+      "pasa_bh": false
+     },
+     {
+      "senal": "fisico",
+      "tipo": "quitar ésta",
+      "delta": -0.0,
+      "ic95": [
+       -0.0,
+       0.0
+      ],
+      "p": 0.1129,
+      "activa": 0,
+      "p_bh": 0.5304,
+      "pasa_bh": false
+     }
+    ],
+    "lectura": "«agregar»: negativo = mejora a Pinnacle. «quitar»: positivo = la señal ayudaba, negativo = estorbaba."
+   }
+  }
+ },
+ "interacciones": {
+  "n": 2896,
+  "n_ajuste": 1719,
+  "n_prueba": 1159,
+  "pares": 15,
+  "pruebas": 15,
+  "filas": [
+   {
+    "par": "movimiento + rlm",
+    "n_ajuste": 44,
+    "n_prueba": 22,
+    "dif_ajuste": -1.5,
+    "dif_prueba": 17.6,
+    "delta": 4e-05,
+    "ic95": [
+     -5e-05,
+     0.00013
+    ],
+    "p": 0.4261,
+    "p_bh": 0.7982,
+    "pasa_bh": false
+   },
+   {
+    "par": "movimiento + publico",
+    "n_ajuste": 270,
+    "n_prueba": 237,
+    "dif_ajuste": 1.6,
+    "dif_prueba": 1.7,
+    "delta": 0.00017,
+    "ic95": [
+     -8e-05,
+     0.00042
+    ],
+    "p": 0.1756,
+    "p_bh": 0.4657,
+    "pasa_bh": false
+   },
+   {
+    "par": "movimiento + lesiones",
+    "n_ajuste": 79,
+    "n_prueba": 104,
+    "dif_ajuste": 0.1,
+    "dif_prueba": 2.8,
+    "delta": -0.00045,
+    "ic95": [
+     -0.00171,
+     0.0008
+    ],
+    "p": 0.4789,
+    "p_bh": 0.7982,
+    "pasa_bh": false
+   },
+   {
+    "par": "movimiento + tendencias",
+    "n_ajuste": 248,
+    "n_prueba": 264,
+    "dif_ajuste": 4.2,
+    "dif_prueba": 4.5,
+    "delta": -0.00024,
+    "ic95": [
+     -0.00222,
+     0.00168
+    ],
+    "p": 0.8042,
+    "p_bh": 0.8725,
+    "pasa_bh": false
+   },
+   {
+    "par": "movimiento + fisico",
+    "n_ajuste": 76,
+    "n_prueba": 69,
+    "dif_ajuste": -3.3,
+    "dif_prueba": 11.2,
+    "delta": -4e-05,
+    "ic95": [
+     -0.0004,
+     0.0003
+    ],
+    "p": 0.8231,
+    "p_bh": 0.8725,
+    "pasa_bh": false
+   },
+   {
+    "par": "rlm + publico",
+    "n_ajuste": 23,
+    "n_prueba": 19,
+    "dif_ajuste": -10.3,
+    "dif_prueba": -13.2,
+    "delta": -0.00025,
+    "ic95": [
+     -0.00062,
+     0.00011
+    ],
+    "p": 0.1863,
+    "p_bh": 0.4657,
+    "pasa_bh": false
+   },
+   {
+    "par": "rlm + lesiones",
+    "n_ajuste": 19,
+    "n_prueba": 24,
+    "dif_ajuste": -4.8,
+    "dif_prueba": 4.9,
+    "delta": 7e-05,
+    "ic95": [
+     -0.00027,
+     0.00042
+    ],
+    "p": 0.7125,
+    "p_bh": 0.8725,
+    "pasa_bh": false
+   },
+   {
+    "par": "rlm + tendencias",
+    "n_ajuste": 49,
+    "n_prueba": 52,
+    "dif_ajuste": 1.8,
+    "dif_prueba": 9.2,
+    "delta": -0.00046,
+    "ic95": [
+     -0.00123,
+     0.00031
+    ],
+    "p": 0.2417,
+    "p_bh": 0.5179,
+    "pasa_bh": false
+   },
+   {
+    "par": "rlm + fisico",
+    "n_ajuste": 17,
+    "n_prueba": 11,
+    "dif_ajuste": -8.9,
+    "dif_prueba": 15.9,
+    "delta": 0.0,
+    "ic95": [
+     -2e-05,
+     2e-05
+    ],
+    "p": 0.8725,
+    "p_bh": 0.8725,
+    "pasa_bh": false
+   },
+   {
+    "par": "publico + lesiones",
+    "n_ajuste": 92,
+    "n_prueba": 111,
+    "dif_ajuste": 3.2,
+    "dif_prueba": -3.7,
+    "delta": -0.00012,
+    "ic95": [
+     -0.00032,
+     5e-05
+    ],
+    "p": 0.1709,
+    "p_bh": 0.4657,
+    "pasa_bh": false
+   },
+   {
+    "par": "publico + tendencias",
+    "n_ajuste": 450,
+    "n_prueba": 465,
+    "dif_ajuste": -2.9,
+    "dif_prueba": 0.2,
+    "delta": 0.00023,
+    "ic95": [
+     -0.00068,
+     0.00117
+    ],
+    "p": 0.6265,
+    "p_bh": 0.8603,
+    "pasa_bh": false
+   },
+   {
+    "par": "publico + fisico",
+    "n_ajuste": 61,
+    "n_prueba": 56,
+    "dif_ajuste": -12.5,
+    "dif_prueba": 11.4,
+    "delta": 0.00068,
+    "ic95": [
+     -0.00031,
+     0.00158
+    ],
+    "p": 0.1792,
+    "p_bh": 0.4657,
+    "pasa_bh": false
+   },
+   {
+    "par": "lesiones + tendencias",
+    "n_ajuste": 76,
+    "n_prueba": 145,
+    "dif_ajuste": 7.5,
+    "dif_prueba": -3.8,
+    "delta": 0.00109,
+    "ic95": [
+     -5e-05,
+     0.00238
+    ],
+    "p": 0.0829,
+    "p_bh": 0.4657,
+    "pasa_bh": false
+   },
+   {
+    "par": "lesiones + fisico",
+    "n_ajuste": 52,
+    "n_prueba": 52,
+    "dif_ajuste": -4.0,
+    "dif_prueba": 9.8,
+    "delta": 8e-05,
+    "ic95": [
+     -0.00023,
+     0.00041
+    ],
+    "p": 0.6309,
+    "p_bh": 0.8603,
+    "pasa_bh": false
+   },
+   {
+    "par": "tendencias + fisico",
+    "n_ajuste": 63,
+    "n_prueba": 54,
+    "dif_ajuste": -3.4,
+    "dif_prueba": 20.7,
+    "delta": -0.00104,
+    "ic95": [
+     -0.00218,
+     -2e-05
+    ],
+    "p": 0.0709,
+    "p_bh": 0.4657,
+    "pasa_bh": false
+   }
+  ],
+  "pasan_bh": [],
+  "logloss": {
+   "pinnacle": 0.66081,
+   "senales_sumadas": 0.66746
+  },
+  "mejor_en_ajuste": {
+   "par": "lesiones + tendencias",
+   "n_ajuste": 76,
+   "n_prueba": 145,
+   "dif_ajuste": 7.5,
+   "dif_prueba": -3.8,
+   "delta": 0.00109,
+   "ic95": [
+    -5e-05,
+    0.00238
+   ],
+   "p": 0.0829,
+   "p_bh": 0.4657,
+   "pasa_bh": false
+  },
+  "azar": {
+   "mejor_par_por_azar_media": 8.5,
+   "p95": 15.4,
+   "nota": "Mejor de todos los pares si NINGUNA señal sirviera (1,000 simulaciones con la probabilidad de Pinnacle)."
+  },
+  "correlacion_ajuste_prueba": -0.58
+ },
+ "nba": {
+  "n": 220,
+  "partidos": 96,
+  "conocido_despues": {
+   "rotaciones": {
+    "n": 69,
+    "partidos": 42,
+    "acierto": 46.4,
+    "esperado": 53.4,
+    "dif": -7.0,
+    "dif_ic95": [
+     -19.0,
+     4.8
+    ],
+    "p": 0.2544,
+    "p_bh": 0.8648,
+    "pasa_bh": false
+   },
+   "rol": {
+    "n": 25,
+    "partidos": 20,
+    "acierto": 32.0,
+    "esperado": 53.7,
+    "dif": -21.7,
+    "dif_ic95": [
+     -37.2,
+     -1.9
+    ],
+    "p": 0.0388,
+    "p_bh": 0.4268,
+    "pasa_bh": false
+   },
+   "minutos": {
+    "n": 42,
+    "partidos": 33,
+    "acierto": 52.4,
+    "esperado": 53.7,
+    "dif": -1.3,
+    "dif_ic95": [
+     -17.4,
+     14.8
+    ],
+    "p": 0.873,
+    "p_bh": 0.9536,
+    "pasa_bh": false
+   },
+   "lesiones": {
+    "n": 72,
+    "partidos": 43,
+    "acierto": 59.7,
+    "esperado": 53.7,
+    "dif": 6.0,
+    "dif_ic95": [
+     -6.2,
+     16.8
+    ],
+    "p": 0.309,
+    "p_bh": 0.8648,
+    "pasa_bh": false
+   },
+   "alineaciones": {
+    "n": 64,
+    "partidos": 32,
+    "acierto": 56.2,
+    "esperado": 53.2,
+    "dif": 3.0,
+    "dif_ic95": [
+     -8.5,
+     12.9
+    ],
+    "p": 0.6269,
+    "p_bh": 0.9536,
+    "pasa_bh": false
+   },
+   "ninguno": {
+    "n": 54,
+    "partidos": 33,
+    "acierto": 57.4,
+    "esperado": 52.9,
+    "dif": 4.6,
+    "dif_ic95": [
+     -9.5,
+     16.2
+    ],
+    "p": 0.5013,
+    "p_bh": 0.919,
+    "pasa_bh": false
+   }
+  },
+  "conocido_antes": {
+   "duda": {
+    "si": {
+     "n": 78,
+     "partidos": 46,
+     "acierto": 53.8,
+     "esperado": 53.5,
+     "dif": 0.3,
+     "dif_ic95": [
+      -10.1,
+      9.8
+     ],
+     "p": 0.9536,
+     "p_bh": 0.9536,
+     "pasa_bh": false
+    },
+    "no": {
+     "n": 142,
+     "partidos": 71,
+     "acierto": 53.5,
+     "esperado": 53.6,
+     "dif": -0.1,
+     "dif_ic95": [
+      -7.7,
+      7.3
+     ],
+     "p": 0.9871
+    }
+   },
+   "seguido": {
+    "si": {
+     "n": 25,
+     "partidos": 13,
+     "acierto": 52.0,
+     "esperado": 54.5,
+     "dif": -2.5,
+     "dif_ic95": [
+      -21.2,
+      17.5
+     ],
+     "p": 0.804,
+     "p_bh": 0.9536,
+     "pasa_bh": false
+    },
+    "no": {
+     "n": 195,
+     "partidos": 89,
+     "acierto": 53.8,
+     "esperado": 53.4,
+     "dif": 0.4,
+     "dif_ic95": [
+      -6.7,
+      6.9
+     ],
+     "p": 0.9099
+    }
+   },
+   "paliza": {
+    "si": {
+     "n": 50,
+     "partidos": 25,
+     "acierto": 60.0,
+     "esperado": 54.0,
+     "dif": 6.0,
+     "dif_ic95": [
+      -6.3,
+      18.2
+     ],
+     "p": 0.3931,
+     "p_bh": 0.8648,
+     "pasa_bh": false
+    },
+    "no": {
+     "n": 170,
+     "partidos": 75,
+     "acierto": 51.8,
+     "esperado": 53.4,
+     "dif": -1.7,
+     "dif_ic95": [
+      -9.2,
+      5.0
+     ],
+     "p": 0.661
+    }
+   },
+   "minutos_inestables": {
+    "si": {
+     "n": 29,
+     "partidos": 23,
+     "acierto": 51.7,
+     "esperado": 53.4,
+     "dif": -1.7,
+     "dif_ic95": [
+      -18.1,
+      13.6
+     ],
+     "p": 0.8555,
+     "p_bh": 0.9536,
+     "pasa_bh": false
+    },
+    "no": {
+     "n": 191,
+     "partidos": 89,
+     "acierto": 53.9,
+     "esperado": 53.6,
+     "dif": 0.3,
+     "dif_ic95": [
+      -6.5,
+      6.9
+     ],
+     "p": 0.925
+    }
+   },
+   "suplente": {
+    "si": {
+     "n": 38,
+     "partidos": 32,
+     "acierto": 44.7,
+     "esperado": 53.7,
+     "dif": -8.9,
+     "dif_ic95": [
+      -26.0,
+      8.5
+     ],
+     "p": 0.3385,
+     "p_bh": 0.8648,
+     "pasa_bh": false
+    },
+    "no": {
+     "n": 182,
+     "partidos": 91,
+     "acierto": 55.5,
+     "esperado": 53.5,
+     "dif": 2.0,
+     "dif_ic95": [
+      -5.5,
+      9.0
+     ],
+     "p": 0.5964
+    }
+   }
+  },
+  "por_lado": {
+   "rotaciones": {
+    "Más": {
+     "n": 17,
+     "partidos": 14,
+     "acierto": 52.9,
+     "esperado": 52.4,
+     "dif": 0.5,
+     "dif_ic95": [
+      -21.3,
+      23.4
+     ],
+     "p": 0.9672
+    },
+    "Menos": {
+     "n": 52,
+     "partidos": 38,
+     "acierto": 44.2,
+     "esperado": 53.7,
+     "dif": -9.4,
+     "dif_ic95": [
+      -23.6,
+      4.5
+     ],
+     "p": 0.1758
+    }
+   },
+   "rol": {
+    "Más": {
+     "n": 15,
+     "partidos": 12,
+     "acierto": 40.0,
+     "esperado": 53.5,
+     "dif": -13.5,
+     "dif_ic95": [
+      -35.1,
+      11.4
+     ],
+     "p": 0.2954
+    },
+    "Menos": {
+     "n": 10,
+     "partidos": 9,
+     "acierto": 20.0,
+     "esperado": 54.1,
+     "dif": -34.1,
+     "dif_ic95": [
+      -54.4,
+      -4.4
+     ],
+     "p": 0.0612
+    }
+   }
+  },
+  "rol_por_direccion": {
+   "en contra del pick": {
+    "ganados": 1,
+    "n": 12
+   },
+   "a favor del pick": {
+    "ganados": 7,
+    "n": 13
+   }
+  },
+  "prediccion_del_evento": {
+   "rotaciones": {
+    "duda": {
+     "n_si": 78,
+     "n_no": 142,
+     "con": 28.2,
+     "sin": 33.1,
+     "p": 0.4542,
+     "p_bh": 0.5677,
+     "pasa_bh": false
+    },
+    "seguido": {
+     "n_si": 25,
+     "n_no": 195,
+     "con": 40.0,
+     "sin": 30.3,
+     "p": 0.3229,
+     "p_bh": 0.5677,
+     "pasa_bh": false
+    },
+    "paliza": {
+     "n_si": 50,
+     "n_no": 170,
+     "con": 32.0,
+     "sin": 31.2,
+     "p": 0.9121,
+     "p_bh": 0.9121,
+     "pasa_bh": false
+    },
+    "minutos_inestables": {
+     "n_si": 29,
+     "n_no": 191,
+     "con": 27.6,
+     "sin": 31.9,
+     "p": 0.638,
+     "p_bh": 0.7089,
+     "pasa_bh": false
+    },
+    "suplente": {
+     "n_si": 38,
+     "n_no": 182,
+     "con": 21.1,
+     "sin": 33.5,
+     "p": 0.132,
+     "p_bh": 0.44,
+     "pasa_bh": false
+    }
+   },
+   "rol": {
+    "duda": {
+     "n_si": 78,
+     "n_no": 142,
+     "con": 1.3,
+     "sin": 16.9,
+     "p": 0.0005,
+     "p_bh": 0.005,
+     "pasa_bh": true
+    },
+    "seguido": {
+     "n_si": 25,
+     "n_no": 195,
+     "con": 4.0,
+     "sin": 12.3,
+     "p": 0.2179,
+     "p_bh": 0.5448,
+     "pasa_bh": false
+    },
+    "paliza": {
+     "n_si": 50,
+     "n_no": 170,
+     "con": 8.0,
+     "sin": 12.4,
+     "p": 0.3939,
+     "p_bh": 0.5677,
+     "pasa_bh": false
+    },
+    "minutos_inestables": {
+     "n_si": 29,
+     "n_no": 191,
+     "con": 6.9,
+     "sin": 12.0,
+     "p": 0.4159,
+     "p_bh": 0.5677,
+     "pasa_bh": false
+    },
+    "suplente": {
+     "n_si": 38,
+     "n_no": 182,
+     "con": 21.1,
+     "sin": 9.3,
+     "p": 0.0385,
+     "p_bh": 0.1925,
+     "pasa_bh": false
+    }
+   }
+  },
+  "tasa_base": {
+   "equipos_partido": 234,
+   "con_rotacion_rara": 19.2,
+   "jugadores": 1972,
+   "uso_fuera_de_rango": 18.8
+  },
+  "disponibilidad": {
+   "antes": [
+    "reporte de lesiones con hora (inj_events)",
+    "alineación proyectada o confirmada con hora (lineup_snap)",
+    "minutos y uso de partidos ANTERIORES (li_box con ts menor al inicio)",
+    "descanso",
+    "hándicap de Pinnacle"
+   ],
+   "despues": [
+    "minutos que jugó cada compañero (define «Rotaciones»)",
+    "tiros, libres y pérdidas por minuto del jugador (define «Cambios de rol»)",
+    "minutos reales del jugador",
+    "quinteto real si no se había confirmado"
+   ]
+  },
+  "nota": "«Rotaciones» y «Cambios de rol» se calculan con el boxscore final. Describen lo que pasó; no pueden usarse para predecir ese mismo partido."
+ },
+ "mercados": {
+  "segmentos": 19,
+  "pruebas": 19,
+  "tabla": {
+   "fútbol · ml · away": {
+    "n": 61,
+    "partidos": 61,
+    "aciertos": 20,
+    "acierto": 32.8,
+    "esperado": 45.9,
+    "dif": -13.1,
+    "dif_ic95": [
+     -24.3,
+     -0.9
+    ],
+    "p": 0.0366,
+    "cuota": 2.27,
+    "roi": -29.7,
+    "roi_ic95": [
+     -54.4,
+     -1.9
+    ],
+    "unidades": -18.13,
+    "clv": -1.48,
+    "clv_ic95": [
+     -2.02,
+     -0.94
+    ],
+    "clv_n": 59,
+    "mov": -0.15,
+    "mov_ic95": [
+     -0.68,
+     0.37
+    ],
+    "p_bh": 0.4452,
+    "pasa_bh": false
+   },
+   "nhl · spread · home": {
+    "n": 40,
+    "partidos": 40,
+    "aciertos": 18,
+    "acierto": 45.0,
+    "esperado": 60.4,
+    "dif": -15.4,
+    "dif_ic95": [
+     -29.9,
+     0.2
+    ],
+    "p": 0.0622,
+    "cuota": 1.67,
+    "roi": -25.6,
+    "roi_ic95": [
+     -51.6,
+     1.0
+    ],
+    "unidades": -10.25,
+    "clv": -2.56,
+    "clv_ic95": [
+     -3.15,
+     -2.01
+    ],
+    "clv_n": 40,
+    "mov": -0.13,
+    "mov_ic95": [
+     -0.47,
+     0.2
+    ],
+    "p_bh": 0.4452,
+    "pasa_bh": false
+   },
+   "nfl · spread · home": {
+    "n": 36,
+    "partidos": 36,
+    "aciertos": 16,
+    "acierto": 44.4,
+    "esperado": 50.3,
+    "dif": -5.9,
+    "dif_ic95": [
+     -22.4,
+     10.7
+    ],
+    "p": 0.4809,
+    "cuota": 1.93,
+    "roi": -14.3,
+    "roi_ic95": [
+     -46.1,
+     17.5
+    ],
+    "unidades": -5.13,
+    "clv": -1.69,
+    "clv_ic95": [
+     -2.43,
+     -0.92
+    ],
+    "clv_n": 20,
+    "mov": -0.4,
+    "mov_ic95": [
+     -0.94,
+     0.11
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "fútbol · spread · home": {
+    "n": 30,
+    "partidos": 30,
+    "aciertos": 14,
+    "acierto": 46.7,
+    "esperado": 50.4,
+    "dif": -3.8,
+    "dif_ic95": [
+     -20.6,
+     13.4
+    ],
+    "p": 0.6774,
+    "cuota": 1.91,
+    "roi": -13.4,
+    "roi_ic95": [
+     -45.6,
+     20.3
+    ],
+    "unidades": -4.03,
+    "clv": -2.38,
+    "clv_ic95": [
+     -3.15,
+     -1.65
+    ],
+    "clv_n": 19,
+    "mov": 0.0,
+    "mov_ic95": [
+     -0.34,
+     0.36
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nba · ml · away": {
+    "n": 31,
+    "partidos": 31,
+    "aciertos": 16,
+    "acierto": 51.6,
+    "esperado": 48.5,
+    "dif": 3.1,
+    "dif_ic95": [
+     -12.1,
+     18.2
+    ],
+    "p": 0.7126,
+    "cuota": 2.62,
+    "roi": -8.9,
+    "roi_ic95": [
+     -41.3,
+     23.4
+    ],
+    "unidades": -2.77,
+    "clv": -0.53,
+    "clv_ic95": [
+     -1.44,
+     0.39
+    ],
+    "clv_n": 30,
+    "mov": 0.13,
+    "mov_ic95": [
+     -0.77,
+     1.02
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nba · ml · home": {
+    "n": 40,
+    "partidos": 40,
+    "aciertos": 20,
+    "acierto": 50.0,
+    "esperado": 51.6,
+    "dif": -1.6,
+    "dif_ic95": [
+     -16.3,
+     13.1
+    ],
+    "p": 0.8361,
+    "cuota": 2.24,
+    "roi": -6.9,
+    "roi_ic95": [
+     -36.9,
+     27.7
+    ],
+    "unidades": -2.75,
+    "clv": -2.94,
+    "clv_ic95": [
+     -4.67,
+     -1.58
+    ],
+    "clv_n": 40,
+    "mov": -1.33,
+    "mov_ic95": [
+     -2.74,
+     -0.29
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nhl · ml · away": {
+    "n": 37,
+    "partidos": 37,
+    "aciertos": 19,
+    "acierto": 51.4,
+    "esperado": 53.5,
+    "dif": -2.1,
+    "dif_ic95": [
+     -17.4,
+     13.6
+    ],
+    "p": 0.793,
+    "cuota": 1.99,
+    "roi": -6.7,
+    "roi_ic95": [
+     -36.3,
+     23.5
+    ],
+    "unidades": -2.47,
+    "clv": 0.38,
+    "clv_ic95": [
+     -0.7,
+     1.57
+    ],
+    "clv_n": 37,
+    "mov": -0.03,
+    "mov_ic95": [
+     -0.39,
+     0.34
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "fútbol · ml · home": {
+    "n": 98,
+    "partidos": 98,
+    "aciertos": 51,
+    "acierto": 52.0,
+    "esperado": 51.2,
+    "dif": 0.9,
+    "dif_ic95": [
+     -8.8,
+     10.2
+    ],
+    "p": 0.8615,
+    "cuota": 2.05,
+    "roi": -6.7,
+    "roi_ic95": [
+     -25.5,
+     12.3
+    ],
+    "unidades": -6.56,
+    "clv": -1.63,
+    "clv_ic95": [
+     -2.11,
+     -1.18
+    ],
+    "clv_n": 92,
+    "mov": -0.24,
+    "mov_ic95": [
+     -0.73,
+     0.21
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nhl · total · over": {
+    "n": 48,
+    "partidos": 48,
+    "aciertos": 23,
+    "acierto": 47.9,
+    "esperado": 52.0,
+    "dif": -4.1,
+    "dif_ic95": [
+     -18.6,
+     10.3
+    ],
+    "p": 0.5681,
+    "cuota": 1.94,
+    "roi": -6.4,
+    "roi_ic95": [
+     -34.5,
+     21.8
+    ],
+    "unidades": -3.05,
+    "clv": 1.34,
+    "clv_ic95": [
+     0.14,
+     2.51
+    ],
+    "clv_n": 29,
+    "mov": 0.12,
+    "mov_ic95": [
+     -0.37,
+     0.61
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nhl · ml · home": {
+    "n": 67,
+    "partidos": 67,
+    "aciertos": 35,
+    "acierto": 52.2,
+    "esperado": 55.5,
+    "dif": -3.3,
+    "dif_ic95": [
+     -15.4,
+     8.1
+    ],
+    "p": 0.584,
+    "cuota": 1.85,
+    "roi": -6.2,
+    "roi_ic95": [
+     -28.5,
+     15.6
+    ],
+    "unidades": -4.16,
+    "clv": -0.43,
+    "clv_ic95": [
+     -1.4,
+     0.62
+    ],
+    "clv_n": 67,
+    "mov": -0.5,
+    "mov_ic95": [
+     -0.88,
+     -0.15
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nhl · spread · away": {
+    "n": 69,
+    "partidos": 69,
+    "aciertos": 40,
+    "acierto": 58.0,
+    "esperado": 59.5,
+    "dif": -1.5,
+    "dif_ic95": [
+     -12.7,
+     9.8
+    ],
+    "p": 0.7997,
+    "cuota": 1.67,
+    "roi": -5.3,
+    "roi_ic95": [
+     -24.4,
+     14.0
+    ],
+    "unidades": -3.69,
+    "clv": -1.3,
+    "clv_ic95": [
+     -1.88,
+     -0.68
+    ],
+    "clv_n": 66,
+    "mov": -0.01,
+    "mov_ic95": [
+     -0.34,
+     0.35
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nba · spread · home": {
+    "n": 56,
+    "partidos": 56,
+    "aciertos": 28,
+    "acierto": 50.0,
+    "esperado": 50.0,
+    "dif": 0.0,
+    "dif_ic95": [
+     -12.5,
+     14.1
+    ],
+    "p": 0.9977,
+    "cuota": 1.94,
+    "roi": -3.6,
+    "roi_ic95": [
+     -28.0,
+     23.7
+    ],
+    "unidades": -2.0,
+    "clv": -1.48,
+    "clv_ic95": [
+     -2.18,
+     -0.81
+    ],
+    "clv_n": 16,
+    "mov": 0.18,
+    "mov_ic95": [
+     -0.21,
+     0.68
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nba · total · over": {
+    "n": 24,
+    "partidos": 24,
+    "aciertos": 12,
+    "acierto": 50.0,
+    "esperado": 50.1,
+    "dif": -0.1,
+    "dif_ic95": [
+     -20.6,
+     20.4
+    ],
+    "p": 0.9938,
+    "cuota": 1.94,
+    "roi": -2.8,
+    "roi_ic95": [
+     -42.6,
+     36.6
+    ],
+    "unidades": -0.68,
+    "clv": -1.78,
+    "clv_ic95": [
+     -2.48,
+     -1.02
+    ],
+    "clv_n": 9,
+    "mov": 0.14,
+    "mov_ic95": [
+     -0.21,
+     0.63
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nfl · spread · away": {
+    "n": 34,
+    "partidos": 34,
+    "aciertos": 17,
+    "acierto": 50.0,
+    "esperado": 49.8,
+    "dif": 0.2,
+    "dif_ic95": [
+     -14.9,
+     17.5
+    ],
+    "p": 0.9819,
+    "cuota": 1.94,
+    "roi": -2.4,
+    "roi_ic95": [
+     -32.0,
+     30.6
+    ],
+    "unidades": -0.82,
+    "clv": -1.0,
+    "clv_ic95": [
+     -2.06,
+     -0.1
+    ],
+    "clv_n": 14,
+    "mov": 0.18,
+    "mov_ic95": [
+     -0.52,
+     0.85
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "fútbol · spread · away": {
+    "n": 46,
+    "partidos": 46,
+    "aciertos": 25,
+    "acierto": 54.3,
+    "esperado": 52.6,
+    "dif": 1.7,
+    "dif_ic95": [
+     -11.8,
+     16.0
+    ],
+    "p": 0.8155,
+    "cuota": 1.86,
+    "roi": -1.8,
+    "roi_ic95": [
+     -26.4,
+     24.7
+    ],
+    "unidades": -0.81,
+    "clv": -1.99,
+    "clv_ic95": [
+     -2.73,
+     -1.23
+    ],
+    "clv_n": 22,
+    "mov": -0.11,
+    "mov_ic95": [
+     -0.59,
+     0.38
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nba · spread · away": {
+    "n": 56,
+    "partidos": 56,
+    "aciertos": 30,
+    "acierto": 53.6,
+    "esperado": 50.4,
+    "dif": 3.2,
+    "dif_ic95": [
+     -9.3,
+     15.8
+    ],
+    "p": 0.6302,
+    "cuota": 1.93,
+    "roi": 3.1,
+    "roi_ic95": [
+     -21.0,
+     27.4
+    ],
+    "unidades": 1.74,
+    "clv": -0.89,
+    "clv_ic95": [
+     -1.43,
+     -0.3
+    ],
+    "clv_n": 12,
+    "mov": 0.71,
+    "mov_ic95": [
+     0.24,
+     1.22
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "fútbol · total · under": {
+    "n": 50,
+    "partidos": 50,
+    "aciertos": 30,
+    "acierto": 60.0,
+    "esperado": 53.3,
+    "dif": 6.7,
+    "dif_ic95": [
+     -7.7,
+     20.4
+    ],
+    "p": 0.35,
+    "cuota": 1.86,
+    "roi": 11.2,
+    "roi_ic95": [
+     -15.1,
+     36.7
+    ],
+    "unidades": 5.62,
+    "clv": -1.16,
+    "clv_ic95": [
+     -2.6,
+     0.52
+    ],
+    "clv_n": 9,
+    "mov": 0.4,
+    "mov_ic95": [
+     -0.47,
+     1.55
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "nhl · total · under": {
+    "n": 22,
+    "partidos": 22,
+    "aciertos": 14,
+    "acierto": 63.6,
+    "esperado": 51.4,
+    "dif": 12.2,
+    "dif_ic95": [
+     -9.3,
+     31.0
+    ],
+    "p": 0.2514,
+    "cuota": 1.92,
+    "roi": 20.6,
+    "roi_ic95": [
+     -21.1,
+     57.7
+    ],
+    "unidades": 4.54,
+    "clv": -1.29,
+    "clv_ic95": [
+     -2.09,
+     -0.47
+    ],
+    "clv_n": 13,
+    "mov": -0.03,
+    "mov_ic95": [
+     -0.15,
+     0.1
+    ],
+    "p_bh": 0.9977,
+    "pasa_bh": false
+   },
+   "fútbol · total · over": {
+    "n": 20,
+    "partidos": 20,
+    "aciertos": 15,
+    "acierto": 75.0,
+    "esperado": 55.0,
+    "dif": 20.0,
+    "dif_ic95": [
+     -0.4,
+     37.3
+    ],
+    "p": 0.0703,
+    "cuota": 1.75,
+    "roi": 30.5,
+    "roi_ic95": [
+     -6.2,
+     61.8
+    ],
+    "unidades": 6.09,
+    "clv": -3.69,
+    "clv_ic95": null,
+    "clv_n": 3,
+    "mov": 0.13,
+    "mov_ic95": null,
+    "p_bh": 0.4452,
+    "pasa_bh": false
+   }
+  },
+  "futbol_ml_visitante": {
+   "total": {
+    "n": 61,
+    "partidos": 61,
+    "aciertos": 20,
+    "acierto": 32.8,
+    "esperado": 45.9,
+    "dif": -13.1,
+    "dif_ic95": [
+     -24.3,
+     -0.9
+    ],
+    "p": 0.0366,
+    "cuota": 2.27,
+    "roi": -29.7,
+    "roi_ic95": [
+     -54.4,
+     -1.9
+    ],
+    "unidades": -18.13,
+    "clv": -1.48,
+    "clv_ic95": [
+     -2.02,
+     -0.94
+    ],
+    "clv_n": 59,
+    "mov": -0.15,
+    "mov_ic95": [
+     -0.68,
+     0.37
+    ]
+   },
+   "roi_que_tocaba": -3.1,
+   "primera_mitad": {
+    "n": 30,
+    "partidos": 30,
+    "aciertos": 7,
+    "acierto": 23.3,
+    "esperado": 43.6,
+    "dif": -20.3,
+    "dif_ic95": [
+     -35.1,
+     -3.8
+    ],
+    "p": 0.0201,
+    "cuota": 2.49,
+    "roi": -46.6,
+    "roi_ic95": [
+     -80.1,
+     -7.7
+    ],
+    "unidades": -13.99,
+    "clv": -1.73,
+    "clv_ic95": [
+     -2.48,
+     -1.02
+    ],
+    "clv_n": 30,
+    "mov": -0.27,
+    "mov_ic95": [
+     -0.97,
+     0.36
+    ]
+   },
+   "segunda_mitad": {
+    "n": 31,
+    "partidos": 31,
+    "aciertos": 13,
+    "acierto": 41.9,
+    "esperado": 48.1,
+    "dif": -6.2,
+    "dif_ic95": [
+     -22.9,
+     11.3
+    ],
+    "p": 0.4936,
+    "cuota": 2.06,
+    "roi": -13.4,
+    "roi_ic95": [
+     -47.1,
+     22.8
+    ],
+    "unidades": -4.14,
+    "clv": -1.22,
+    "clv_ic95": [
+     -2.02,
+     -0.37
+    ],
+    "clv_n": 29,
+    "mov": -0.03,
+    "mov_ic95": [
+     -0.83,
+     0.84
+    ]
+   },
+   "por_nivel": {
+    "legado": {
+     "n": 13,
+     "partidos": 13,
+     "aciertos": 4,
+     "acierto": 30.8,
+     "esperado": 33.2,
+     "dif": -2.5,
+     "dif_ic95": [
+      -25.5,
+      21.2
+     ],
+     "p": 0.8464,
+     "cuota": 3.18,
+     "roi": -18.4,
+     "roi_ic95": [
+      -85.3,
+      55.5
+     ],
+     "unidades": -2.39,
+     "clv": -2.31,
+     "clv_ic95": [
+      -2.71,
+      -1.9
+     ],
+     "clv_n": 13,
+     "mov": -0.02,
+     "mov_ic95": [
+      -0.11,
+      0.1
+     ]
+    },
+    "valor": {
+     "n": 5,
+     "partidos": 5,
+     "aciertos": 2,
+     "acierto": 40.0,
+     "esperado": 59.3,
+     "dif": -19.3,
+     "dif_ic95": null,
+     "p": null,
+     "cuota": 1.67,
+     "roi": -32.9,
+     "roi_ic95": null,
+     "unidades": -1.64,
+     "clv": 0.17,
+     "clv_ic95": null,
+     "clv_n": 5,
+     "mov": 1.01,
+     "mov_ic95": null
+    },
+    "inclinacion": {
+     "n": 42,
+     "partidos": 42,
+     "aciertos": 13,
+     "acierto": 31.0,
+     "esperado": 47.8,
+     "dif": -16.8,
+     "dif_ic95": [
+      -30.3,
+      -2.2
+     ],
+     "p": 0.03,
+     "cuota": 2.08,
+     "roi": -34.8,
+     "roi_ic95": [
+      -63.6,
+      -4.6
+     ],
+     "unidades": -14.6,
+     "clv": -1.4,
+     "clv_ic95": [
+      -2.15,
+      -0.65
+     ],
+     "clv_n": 40,
+     "mov": -0.34,
+     "mov_ic95": [
+      -1.06,
+      0.44
+     ]
+    },
+    "seguro": {
+     "n": 1,
+     "partidos": 1,
+     "aciertos": 1,
+     "acierto": 100.0,
+     "esperado": 64.7,
+     "dif": 35.3,
+     "dif_ic95": null,
+     "p": null,
+     "cuota": 1.5,
+     "roi": 50.0,
+     "roi_ic95": null,
+     "unidades": 0.5,
+     "clv": -1.96,
+     "clv_ic95": null,
+     "clv_n": 1,
+     "mov": -0.04,
+     "mov_ic95": null
+    }
+   },
+   "por_cuota": {
+    "2.00–2.99": {
+     "n": 33,
+     "partidos": 33,
+     "aciertos": 12,
+     "acierto": 36.4,
+     "esperado": 43.5,
+     "dif": -7.1,
+     "dif_ic95": [
+      -22.5,
+      10.3
+     ],
+     "p": 0.4102,
+     "cuota": 2.25,
+     "roi": -19.9,
+     "roi_ic95": [
+      -54.2,
+      18.2
+     ],
+     "unidades": -6.58,
+     "clv": -1.83,
+     "clv_ic95": [
+      -2.52,
+      -1.11
+     ],
+     "clv_n": 32,
+     "mov": -0.56,
+     "mov_ic95": [
+      -1.21,
+      0.1
+     ]
+    },
+    "≥ 3.00": {
+     "n": 6,
+     "partidos": 6,
+     "aciertos": 1,
+     "acierto": 16.7,
+     "esperado": 23.1,
+     "dif": -6.4,
+     "dif_ic95": null,
+     "p": null,
+     "cuota": 4.22,
+     "roi": -31.7,
+     "roi_ic95": null,
+     "unidades": -1.9,
+     "clv": -1.75,
+     "clv_ic95": null,
+     "clv_n": 6,
+     "mov": -0.05,
+     "mov_ic95": null
+    },
+    "< 2.00": {
+     "n": 22,
+     "partidos": 22,
+     "aciertos": 7,
+     "acierto": 31.8,
+     "esperado": 55.8,
+     "dif": -24.0,
+     "dif_ic95": [
+      -43.1,
+      -4.0
+     ],
+     "p": 0.0336,
+     "cuota": 1.76,
+     "roi": -43.9,
+     "roi_ic95": [
+      -76.7,
+      -9.1
+     ],
+     "unidades": -9.65,
+     "clv": -0.87,
+     "clv_ic95": [
+      -1.9,
+      0.09
+     ],
+     "clv_n": 21,
+     "mov": 0.45,
+     "mov_ic95": [
+      -0.57,
+      1.43
+     ]
+    }
+   },
+   "por_linea": null,
+   "sin_pinnacle_al_registrar": 2,
+   "fechas": [
+    1794089622,
+    1797773418
+   ],
+   "azar": {
+    "prob_de_un_roi_asi_o_peor": 2.8,
+    "rango95": [
+     -30.4,
+     25.8
+    ],
+    "nota": "20,000 repeticiones con la probabilidad de Pinnacle y las mismas cuotas."
+   }
+  },
+  "nhl_spread_local": {
+   "total": {
+    "n": 40,
+    "partidos": 40,
+    "aciertos": 18,
+    "acierto": 45.0,
+    "esperado": 60.4,
+    "dif": -15.4,
+    "dif_ic95": [
+     -29.9,
+     0.2
+    ],
+    "p": 0.0622,
+    "cuota": 1.67,
+    "roi": -25.6,
+    "roi_ic95": [
+     -51.6,
+     1.0
+    ],
+    "unidades": -10.25,
+    "clv": -2.56,
+    "clv_ic95": [
+     -3.15,
+     -2.01
+    ],
+    "clv_n": 40,
+    "mov": -0.13,
+    "mov_ic95": [
+     -0.47,
+     0.2
+    ]
+   },
+   "roi_que_tocaba": -2.7,
+   "primera_mitad": {
+    "n": 20,
+    "partidos": 20,
+    "aciertos": 10,
+    "acierto": 50.0,
+    "esperado": 62.0,
+    "dif": -12.0,
+    "dif_ic95": [
+     -34.4,
+     9.9
+    ],
+    "p": 0.2955,
+    "cuota": 1.63,
+    "roi": -20.8,
+    "roi_ic95": [
+     -56.7,
+     16.0
+    ],
+    "unidades": -4.16,
+    "clv": -2.37,
+    "clv_ic95": [
+     -2.77,
+     -1.98
+    ],
+    "clv_n": 20,
+    "mov": -0.14,
+    "mov_ic95": [
+     -0.34,
+     0.03
+    ]
+   },
+   "segunda_mitad": {
+    "n": 20,
+    "partidos": 20,
+    "aciertos": 8,
+    "acierto": 40.0,
+    "esperado": 58.7,
+    "dif": -18.7,
+    "dif_ic95": [
+     -39.0,
+     3.1
+    ],
+    "p": 0.113,
+    "cuota": 1.71,
+    "roi": -30.5,
+    "roi_ic95": [
+     -68.7,
+     9.2
+    ],
+    "unidades": -6.09,
+    "clv": -2.75,
+    "clv_ic95": [
+     -3.81,
+     -1.72
+    ],
+    "clv_n": 20,
+    "mov": -0.11,
+    "mov_ic95": [
+     -0.87,
+     0.55
+    ]
+   },
+   "por_nivel": {
+    "legado": {
+     "n": 23,
+     "partidos": 23,
+     "aciertos": 12,
+     "acierto": 52.2,
+     "esperado": 61.1,
+     "dif": -8.9,
+     "dif_ic95": [
+      -30.8,
+      12.8
+     ],
+     "p": 0.4151,
+     "cuota": 1.67,
+     "roi": -11.7,
+     "roi_ic95": [
+      -49.8,
+      27.5
+     ],
+     "unidades": -2.69,
+     "clv": -2.42,
+     "clv_ic95": [
+      -2.83,
+      -2.01
+     ],
+     "clv_n": 23,
+     "mov": -0.25,
+     "mov_ic95": [
+      -0.64,
+      0.03
+     ]
+    },
+    "inclinacion": {
+     "n": 8,
+     "partidos": 8,
+     "aciertos": 3,
+     "acierto": 37.5,
+     "esperado": 57.1,
+     "dif": -19.6,
+     "dif_ic95": [
+      -52.5,
+      15.2
+     ],
+     "p": 0.2708,
+     "cuota": 1.72,
+     "roi": -38.7,
+     "roi_ic95": [
+      -100.0,
+      22.3
+     ],
+     "unidades": -3.1,
+     "clv": -1.4,
+     "clv_ic95": [
+      -2.01,
+      -0.85
+     ],
+     "clv_n": 8,
+     "mov": -0.09,
+     "mov_ic95": [
+      -0.76,
+      0.53
+     ]
+    },
+    "valor": {
+     "n": 9,
+     "partidos": 9,
+     "aciertos": 3,
+     "acierto": 33.3,
+     "esperado": 61.4,
+     "dif": -28.1,
+     "dif_ic95": [
+      -57.9,
+      3.2
+     ],
+     "p": 0.1119,
+     "cuota": 1.62,
+     "roi": -49.6,
+     "roi_ic95": [
+      -100.0,
+      0.4
+     ],
+     "unidades": -4.46,
+     "clv": -3.95,
+     "clv_ic95": [
+      -5.7,
+      -2.08
+     ],
+     "clv_n": 9,
+     "mov": 1.72,
+     "mov_ic95": null
+    }
+   },
+   "por_cuota": {
+    "< 2.00": {
+     "n": 35,
+     "partidos": 35,
+     "aciertos": 16,
+     "acierto": 45.7,
+     "esperado": 63.3,
+     "dif": -17.6,
+     "dif_ic95": [
+      -33.3,
+      -0.5
+     ],
+     "p": 0.0442,
+     "cuota": 1.54,
+     "roi": -31.5,
+     "roi_ic95": [
+      -56.2,
+      -5.0
+     ],
+     "unidades": -11.04,
+     "clv": -2.57,
+     "clv_ic95": [
+      -3.18,
+      -1.98
+     ],
+     "clv_n": 35,
+     "mov": -0.15,
+     "mov_ic95": [
+      -0.49,
+      0.19
+     ]
+    },
+    "2.00–2.99": {
+     "n": 5,
+     "partidos": 5,
+     "aciertos": 2,
+     "acierto": 40.0,
+     "esperado": 39.8,
+     "dif": 0.2,
+     "dif_ic95": null,
+     "p": null,
+     "cuota": 2.57,
+     "roi": 15.8,
+     "roi_ic95": null,
+     "unidades": 0.79,
+     "clv": -2.48,
+     "clv_ic95": null,
+     "clv_n": 5,
+     "mov": 0.1,
+     "mov_ic95": null
+    }
+   },
+   "por_linea": {
+    "1.5": {
+     "n": 36,
+     "partidos": 36,
+     "aciertos": 16,
+     "acierto": 44.4,
+     "esperado": 63.0,
+     "dif": -18.6,
+     "dif_ic95": [
+      -34.2,
+      -2.7
+     ],
+     "p": 0.0311,
+     "cuota": 1.56,
+     "roi": -33.4,
+     "roi_ic95": [
+      -57.9,
+      -8.7
+     ],
+     "unidades": -12.04,
+     "clv": -2.66,
+     "clv_ic95": [
+      -3.29,
+      -2.07
+     ],
+     "clv_n": 36,
+     "mov": -0.15,
+     "mov_ic95": [
+      -0.49,
+      0.19
+     ]
+    },
+    "-1.5": {
+     "n": 4,
+     "partidos": 4,
+     "aciertos": 2,
+     "acierto": 50.0,
+     "esperado": 36.2,
+     "dif": 13.8,
+     "dif_ic95": null,
+     "p": null,
+     "cuota": 2.7,
+     "roi": 44.8,
+     "roi_ic95": null,
+     "unidades": 1.79,
+     "clv": -1.66,
+     "clv_ic95": null,
+     "clv_n": 4,
+     "mov": 0.1,
+     "mov_ic95": null
+    }
+   },
+   "sin_pinnacle_al_registrar": 13,
+   "fechas": [
+    1794089626,
+    1797548717
+   ],
+   "azar": {
+    "prob_de_un_roi_asi_o_peor": 4.1,
+    "rango95": [
+     -28.3,
+     22.8
+    ],
+    "nota": "20,000 repeticiones con la probabilidad de Pinnacle y las mismas cuotas."
+   }
+  },
+  "peor_segmento_por_azar": {
+   "media": -32.0,
+   "rango95": [
+    -54.0,
+    -16.6
+   ],
+   "nota": "ROI del PEOR segmento de la tabla si ninguno tuviera un problema: eso es lo que se ve por mirar muchos a la vez."
+  },
+  "revision_de_datos": {
+   "picks_recalificados": 101,
+   "resultados_mal_puestos": 0,
+   "handicaps_revisados": {
+    "nba": 302,
+    "nhl": 327,
+    "nfl": 97
+   },
+   "lados_cambiados": {}
+  },
+  "todos_los_partidos": {
+   "futbol_ml_visitante": {
+    "n": 394,
+    "acierto": 28.9,
+    "esperado": 31.3,
+    "dif": -2.3,
+    "dif_ic95": [
+     -6.5,
+     1.6
+    ],
+    "roi_pinnacle": -9.5,
+    "roi_ic95": [
+     -28.3,
+     9.1
+    ]
+   },
+   "nhl_spread_local": {
+    "n": 327,
+    "acierto": 41.9,
+    "esperado": 47.4,
+    "dif": -5.5,
+    "dif_ic95": [
+     -10.7,
+     -0.3
+    ],
+    "roi_pinnacle": -15.1,
+    "roi_ic95": [
+     -27.2,
+     -2.8
+    ]
+   }
+  }
+ }
+}

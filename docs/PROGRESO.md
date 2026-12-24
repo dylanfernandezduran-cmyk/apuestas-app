@@ -1,5 +1,15 @@
 # Progreso de NRNM — archivo para retomar sin repetir trabajo
 
+## Auditoría de la evidencia histórica, 24-dic-2026 (noche)
+Resultados y límites en `docs/evidencia_senales.md`; pruebas en `lab/README.md`, experimento 32.
+
+- **Señales** (`server/evidencia.py`): se comparan con lo que esperaba Pinnacle, no con 50 %. Cinco clases estadísticas. Hoy ninguna mejora al precio.
+- **Vigilancia** (`server/vigilancia.py`): detecta degradación y mide cinco cambios en simulación. Nada se activa solo.
+- **Candado:** cambiar una regla de decisión cambia su firma y rompe `tests/test_evidencia.py`. Primero se registra en `CAMBIOS`, se simula y lo aprueba el usuario.
+- **Señales guardadas:** cada pick lleva las suyas. Los registros viejos con señales de otro pick se excluyen con `evidencia.propia()`.
+
+**Qué esperar:** los cambios en simulación piden 300 partidos como mínimo; quitar un bloqueo puede tardar meses en demostrarse.
+
 ## Auditoría del motor de recomendaciones, 24-dic-2026
 Errores, reglas y resultados en `docs/auditoria_motor.md`; pruebas en `lab/README.md`, experimento 31. Versión anterior: etiqueta `antes-auditoria-motor`.
 

@@ -27,13 +27,16 @@ CAT = {
     "alineaciones": ("Alineaciones", "Cambió el quinteto titular respecto al del partido previo sin que una baja conocida lo explicara."),
     "minutos": ("Minutos", "Jugó más de 7 minutos arriba o abajo de lo esperado."),
     "rotaciones": ("Rotaciones", "Un compañero de 20+ minutos jugó menos de la mitad de lo normal (lesión en el partido, faltas o decisión del entrenador)."),
-    "rol": ("Cambios de rol", "Su participación por minuto (tiros, libres y pérdidas) salió de su rango normal."),
+    "rol": ("Cambios de rol", "Su participación por minuto (tiros, libres y pérdidas) salió de su rango normal. Es casi el resultado mismo: con uso alto pierde el «Menos» y con uso bajo pierde el «Más»."),
     "datos": ("Datos desactualizados", "El dato de lesiones o el historial estaba viejo al registrar el pick."),
     "implementacion": ("Error de implementación", "El precio guardado no era compatible con la probabilidad de referencia."),
     "liquidacion": ("Error de liquidación", "El resultado guardado no coincide con el boxscore oficial."),
     "calibracion": ("Mala calibración", "Sólo por grupo: aciertos distintos a los que prometía la probabilidad."),
     "natural": ("Variabilidad natural", "No cambió nada relevante: el resultado estaba dentro de lo que el pronóstico permitía."),
 }
+
+
+DESPUES = ("minutos", "rotaciones", "rol")          # salen del boxscore final: describen el partido, no pueden usarse para predecirlo (exp. 32)
 
 
 def _c():
@@ -148,7 +151,7 @@ def tablero(limit=30):
               "JOIN prop_errores e ON e.pick_id=p.id ORDER BY p.start_ts DESC, p.id DESC")
     for r in rs: r["hechos"] = json.loads(r["hechos"]); r["detalle"] = json.loads(r["detalle"])
     if not rs: return None
-    H = [dict(k=k, nombre=CAT[k][0], que=CAT[k][1], **_grupo([r for r in rs if k in r["hechos"]])) for k in CAT if k != "calibracion"]; _bh(H)
+    H = [dict(k=k, nombre=CAT[k][0], que=CAT[k][1], despues=k in DESPUES, **_grupo([r for r in rs if k in r["hechos"]])) for k in CAT if k != "calibracion"]; _bh(H)
     G = {}
     for r in rs: G.setdefault((r["label"], "Más" if r["side"] == "over" else "Menos"), []).append(r)
     K = [dict(grupo=f"{a} · {b}", **_grupo(v)) for (a, b), v in G.items()]; _bh(K); K.sort(key=lambda x: -x["n"])

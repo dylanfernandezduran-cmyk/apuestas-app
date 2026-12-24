@@ -558,3 +558,15 @@ Datos: SportsDataverse (origen ESPN y NHL) y nflverse, ambos CC-BY-4.0.
 - **Segmentos:** 77 probados con corrección BH; sólo quedan dos, ambos negativos.
 
 Detalle y límites en `docs/auditoria_motor.md`.
+
+### Experimento 32 · auditoría de la evidencia histórica (24-dic-2026)
+
+`evidencia_senales.py <base> <parte>`, sólo lectura. Partes: `causas`, `precio`, `senales`, `universo`, `interacciones`, `nba`, `mercados`; `unir` las junta en `resultados/evidencia.json`. Los 274 «errores de precio», uno por uno, en `resultados/evidencia_errores_precio.csv`.
+
+- **Error de precio:** 60 % era el margen de la casa, 23 % movimiento posterior. Otros 249 picks con el mismo defecto ganaron.
+- **Señales:** ninguna mejora a Pinnacle, ni en los picks ni en 1,127 partidos sin elegir. Todas juntas empeoran el pronóstico (0.66596 contra 0.66257).
+- **Interacciones:** 15 pares probados, 0 pasan. El mejor al ajustar (+7.5 pp) dio −3.8 pp en la prueba.
+- **NBA:** «Rotaciones» y «Cambios de rol» sólo se conocen después del partido.
+- **Registro:** 111 de 627 picks llevaban las señales de otro pick del mismo partido. Corregido hacia adelante; los viejos se excluyen.
+
+Detalle y límites en `docs/evidencia_senales.md`.

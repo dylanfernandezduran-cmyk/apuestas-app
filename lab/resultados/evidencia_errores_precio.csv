@@ -1,0 +1,275 @@
+id,fecha_utc,liga,mercado,pick,casa,cuota_americana,prob_implicita,pinnacle_al_registrar,pinnacle_al_cierre,clv_publicado,clv_corregido,margen_pagado,movimiento_posterior,causa,detalle,prob_de_perder_al_cierre
+159,2026-11-08 00:00,nhl,spread,Toronto Maple Leafs +1.5,DraftKings,-250,71.43,68.01,68.16,-3.27,-3.27,-3.42,0.15,margen de la casa,"sin contar el margen, el precio no empeoró",31.8
+160,2026-11-08 00:00,nhl,ml,Toronto Maple Leafs ML,DraftKings,102,49.5,47.16,47.38,-2.13,-2.13,-2.35,0.22,margen de la casa,"sin contar el margen, el precio no empeoró",52.6
+163,2026-11-08 00:00,nhl,total,Over 6.5,Caesars,-113,53.05,52.06,52.06,-0.99,-0.99,-0.99,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",47.9
+187,2026-11-08 00:00,nhl,ml,New York Islanders ML,DraftKings,124,44.64,42.67,42.67,-1.98,-1.98,-1.98,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",57.3
+65,2026-11-08 01:00,mex.1,ml,Monterrey ML,DraftKings,340,22.73,20.96,20.96,-1.77,-1.77,-1.77,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",79.0
+105,2026-11-08 01:00,nba,total,Over 223.5,DraftKings,-107,51.69,50.23,50.23,-1.47,-1.47,-1.47,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.8
+170,2026-11-08 01:00,nhl,ml,San Jose Sharks ML,DraftKings,235,29.85,26.87,26.44,-3.41,-3.41,-2.98,-0.43,datos incorrectos,la probabilidad guardada no era la de Pinnacle a esa hora,73.6
+176,2026-11-08 01:00,nhl,ml,Chicago Blackhawks (visitante),Pinnacle,373,21.14,20.54,20.54,-0.6,-0.6,-0.6,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",79.5
+178,2026-11-08 01:00,nhl,total,Under 6.5,Pinnacle / BetRivers,-120,54.55,53.03,53.03,-1.51,-1.51,-1.51,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",47.0
+180,2026-11-08 01:00,nhl,ml,Minnesota Wild ML,DraftKings,114,46.73,44.14,44.14,-2.59,-2.59,-2.59,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",55.9
+181,2026-11-08 01:00,nhl,total,Under 6.5,DraftKings,-105,51.22,49.08,49.08,-2.14,-2.14,-2.14,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",50.9
+112,2026-11-08 01:30,nba,spread,Golden State Warriors -7.5 (local),Pinnacle,-104,50.98,,49.77,-1.21,-1.21,,,cuota desactualizada,la casa ya publicaba otro precio,50.2
+116,2026-11-08 02:00,nba,total,Over 223.5,DraftKings,-115,53.49,49.77,49.77,-3.72,-3.72,-3.72,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",50.2
+231,2026-11-08 02:00,nhl,ml,Los Angeles Kings ML,DraftKings,-122,54.95,52.18,52.62,-2.33,-2.33,-2.78,0.44,margen de la casa,"sin contar el margen, el precio no empeoró",47.4
+235,2026-11-08 02:00,nhl,spread,Detroit Red Wings +1.5,DraftKings,-135,57.45,55.05,54.77,-2.67,-2.67,-2.39,-0.28,margen de la casa,"sin contar el margen, el precio no empeoró",45.2
+236,2026-11-08 02:00,nhl,ml,Detroit Red Wings ML,DraftKings,185,35.09,32.89,32.78,-2.31,-2.31,-2.2,-0.11,margen de la casa,"sin contar el margen, el precio no empeoró",67.2
+154,2026-11-08 03:00,nba,spread,Portland Trail Blazers +5.5,DraftKings,-108,51.92,49.77,49.77,-2.16,-2.16,-2.16,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",50.2
+155,2026-11-08 03:00,nba,ml,Portland Trail Blazers ML,DraftKings,180,35.71,34.04,33.93,-1.78,-1.78,-1.67,-0.11,margen de la casa,"sin contar el margen, el precio no empeoró",66.1
+85,2026-11-08 03:10,mex.1,ml,América ML,DraftKings,130,43.48,41.31,41.31,-2.17,-2.17,-2.17,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",58.7
+39,2026-11-08 08:00,wta,ml,Alexandra Eala ML,Pinnacle,-230,69.7,68.08,68.08,-1.62,-1.62,-1.62,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",31.9
+41,2026-11-08 08:00,wta,spread,Alexandra Eala -3.5 juegos,Pinnacle,-112,52.83,50.66,50.66,-2.17,-2.17,-2.17,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.3
+4,2026-11-08 11:00,atp,total,Over 22.5 juegos,Pinnacle,-114,53.27,51.1,51.1,-2.17,-2.17,-2.17,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.9
+408,2026-11-08 11:30,ita.1,ml,Lazio ML,DraftKings,190,34.48,32.0,32.0,-2.48,-2.48,-2.48,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",68.0
+7,2026-11-08 12:30,atp,ml,Adrian Mannarino ML,Pinnacle,-113,53.05,50.76,50.76,-2.29,-2.29,-2.29,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.2
+15,2026-11-08 12:30,atp,spread,Jacob Fearnley -3.5 juegos,Pinnacle,-122,54.95,52.48,52.48,-2.47,-2.47,-2.47,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",47.5
+47,2026-11-08 13:00,wta,spread,Janice Tjen -3.5 juegos,Pinnacle,-108,51.92,50.23,50.23,-1.7,-1.7,-1.7,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.8
+310,2026-11-08 13:00,esp.1,spread,Elche +0.5,DraftKings,-120,54.55,50.0,50.0,-4.55,-4.55,-4.55,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",50.0
+311,2026-11-08 13:00,esp.1,ml,Elche ML,DraftKings,270,27.03,25.24,25.24,-1.79,-1.79,-1.79,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",74.8
+19,2026-11-08 14:00,atp,ml,Ben Shelton ML,Pinnacle,329,23.31,22.76,22.76,-0.55,-0.55,-0.55,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",77.2
+21,2026-11-08 14:00,atp,spread,Carlos Alcaraz -3.5 juegos,Pinnacle,-113,53.05,51.48,51.48,-1.57,-1.57,-1.57,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.5
+356,2026-11-08 14:00,eng.1,total,Over 2.5,DraftKings,-130,56.52,53.03,53.34,-3.18,-3.18,-3.49,0.31,margen de la casa,"sin contar el margen, el precio no empeoró",46.7
+357,2026-11-08 14:00,eng.1,ml,Chelsea ML,DraftKings,105,48.78,45.56,45.56,-3.22,-3.22,-3.22,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",54.4
+358,2026-11-08 14:00,eng.1,spread,Chelsea -0.5,DraftKings,100,50.0,45.8,45.8,-4.2,-4.2,-4.2,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",54.2
+371,2026-11-08 14:00,eng.1,ml,Ipswich Town ML,DraftKings,300,25.0,23.68,23.45,-1.55,-1.55,-1.32,-0.23,cuota desactualizada,la casa ya publicaba otro precio,76.6
+372,2026-11-08 14:00,eng.1,spread,Ipswich Town +0.5,DraftKings,-115,53.49,49.3,48.84,-4.65,-4.65,-4.19,-0.47,margen de la casa,"sin contar el margen, el precio no empeoró",51.2
+394,2026-11-08 14:00,eng.1,ml,Crystal Palace ML,DraftKings,425,19.05,17.13,17.61,-1.44,-1.44,-1.91,0.47,margen de la casa,"sin contar el margen, el precio no empeoró",82.4
+424,2026-11-08 14:00,ita.1,ml,Monza ML,DraftKings,220,31.25,29.21,27.87,-3.38,-3.38,-2.04,-1.34,movimiento posterior,Pinnacle se movió en contra después de registrar,72.1
+426,2026-11-08 14:00,ita.1,spread,Monza +0.5,DraftKings,-130,56.52,52.4,52.4,-4.12,-4.12,-4.12,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",47.6
+482,2026-11-08 14:30,ger.1,ml,FC Cologne ML,DraftKings,280,26.32,23.15,23.15,-3.17,-3.17,-3.17,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",76.9
+28,2026-11-08 16:30,atp,total,Over 22.5 juegos,Pinnacle,-112,52.83,51.13,51.13,-1.7,-1.7,-1.7,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.9
+367,2026-11-08 16:30,eng.1,ml,Aston Villa (visitante),Pinnacle,217,31.55,30.77,30.77,-0.77,-0.77,-0.77,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",69.2
+278,2026-11-08 17:30,esp.1,ml,Levante ML,DraftKings,340,22.73,20.84,20.84,-1.89,-1.89,-1.89,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",79.2
+325,2026-11-08 17:30,esp.1,ml,Getafe ML,DraftKings,500,16.67,15.09,15.09,-1.57,-1.57,-1.57,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",84.9
+124,2026-11-08 18:00,nfl,ml,New York Jets ML,DraftKings,400,20.0,18.92,18.97,-1.03,-1.03,-1.08,0.04,margen de la casa,"sin contar el margen, el precio no empeoró",81.0
+136,2026-11-08 18:00,nfl,total,Over 38.5,DraftKings,-112,52.83,48.85,48.85,-3.98,-3.98,-3.98,0.0,datos incorrectos,la probabilidad guardada no era la de Pinnacle a esa hora,51.1
+138,2026-11-08 18:00,nfl,ml,Philadelphia Eagles ML,DraftKings,136,42.37,40.83,40.83,-1.54,-1.54,-1.54,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",59.2
+142,2026-11-08 18:00,nfl,ml,Indianapolis Colts ML,DraftKings,190,34.48,32.94,32.65,-1.84,-1.84,-1.54,-0.3,margen de la casa,"sin contar el margen, el precio no empeoró",67.4
+148,2026-11-08 18:00,nfl,ml,Miami Dolphins ML,DraftKings,245,28.99,26.32,26.32,-2.66,-2.66,-2.66,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",73.7
+150,2026-11-08 18:00,nfl,spread,Miami Dolphins +6.5,DraftKings,-108,51.92,50.93,50.93,-0.99,-0.99,-0.99,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.1
+191,2026-11-08 18:00,nfl,ml,Washington Commanders ML,DraftKings,195,33.9,32.71,32.44,-1.46,-1.46,-1.19,-0.27,margen de la casa,"sin contar el margen, el precio no empeoró",67.6
+198,2026-11-08 18:00,nfl,spread,Carolina Panthers +2.5,DraftKings,100,50.0,48.07,47.6,-2.4,-2.4,-1.93,-0.47,margen de la casa,"sin contar el margen, el precio no empeoró",52.4
+199,2026-11-08 18:00,nfl,ml,Carolina Panthers ML,DraftKings,120,45.45,42.15,41.73,-3.73,-3.73,-3.31,-0.42,datos incorrectos,la probabilidad guardada no era la de Pinnacle a esa hora,58.3
+331,2026-11-08 19:45,ita.1,ml,Juventus ML,DraftKings,120,45.45,42.59,42.59,-2.86,-2.86,-2.86,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",57.4
+400,2026-11-08 20:00,esp.1,spread,Atlético Madrid +0.5,DraftKings,-105,51.22,47.8,47.8,-3.42,-3.42,-3.42,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",52.2
+12038,2026-11-08 20:00,wta,ml,Marta Kostyuk ML,Pinnacle,131,43.29,42.31,42.31,-0.98,-0.98,-0.98,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",57.7
+248,2026-11-08 20:30,nba,ml,Chicago Bulls ML,DraftKings,341,22.68,21.13,21.13,-1.55,-1.55,-1.55,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",78.9
+289,2026-11-08 20:30,nhl,spread,Buffalo Sabres +1.5 (local),BetMGM,-250,71.43,70.61,70.21,-1.22,-1.22,-0.81,-0.4,cuota desactualizada,la casa ya publicaba otro precio,29.8
+204,2026-11-08 21:05,nfl,ml,Los Angeles Chargers ML,DraftKings,190,34.48,32.78,32.99,-1.49,-1.49,-1.7,0.21,margen de la casa,"sin contar el margen, el precio no empeoró",67.0
+205,2026-11-08 21:05,nfl,spread,Los Angeles Chargers +5.5,DraftKings,-112,52.83,51.62,51.62,-1.21,-1.21,-1.21,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.4
+209,2026-11-08 21:25,nfl,ml,Las Vegas Raiders ML,DraftKings,340,22.73,19.78,20.19,-2.53,-2.53,-2.95,0.41,datos incorrectos,la probabilidad guardada no era la de Pinnacle a esa hora,79.8
+216,2026-11-08 21:25,nfl,total,Under 44.5,Pinnacle,-101,50.25,48.85,48.85,-1.39,-1.39,-1.39,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",51.1
+221,2026-11-08 21:25,nfl,total,Over 39.5,DraftKings,-112,52.83,48.99,51.15,-1.68,-1.68,-3.84,2.16,margen de la casa,"sin contar el margen, el precio no empeoró",48.9
+223,2026-11-08 21:25,nfl,spread,Arizona Cardinals +8.5,DraftKings,-110,52.38,50.0,49.3,-3.08,-3.08,-2.38,-0.7,movimiento posterior,Pinnacle se movió en contra después de registrar,50.7
+12044,2026-11-08 21:30,wta,ml,Jessica Pegula ML,Pinnacle,124,44.64,43.58,43.58,-1.07,-1.07,-1.07,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",56.4
+12047,2026-11-08 21:30,wta,total,Under 22.5 juegos,Pinnacle,-112,52.83,51.25,51.25,-1.58,-1.58,-1.58,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.7
+15883,2026-11-08 21:30,wta,spread,Jessica Pegula +2 juegos,Pinnacle,-107,51.69,50.23,50.23,-1.46,-1.46,-1.46,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.8
+295,2026-11-09 00:00,nhl,spread,Toronto Maple Leafs +1.5,DraftKings,-192,65.75,63.92,63.11,-2.65,-2.65,-1.83,-0.82,movimiento posterior,Pinnacle se movió en contra después de registrar,36.9
+296,2026-11-09 00:00,nhl,ml,Toronto Maple Leafs ML,DraftKings,136,42.37,40.29,40.29,-2.08,-2.08,-2.08,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",59.7
+297,2026-11-09 00:00,nhl,total,Over 6.5,DraftKings,102,49.5,47.62,47.4,-2.1,-2.1,-1.88,-0.22,margen de la casa,"sin contar el margen, el precio no empeoró",52.6
+303,2026-11-09 01:00,nhl,spread,Pittsburgh Penguins +1.5 (visitante),BetMGM,-225,69.23,67.47,67.47,-1.76,-1.76,-1.76,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",32.5
+4458,2026-11-09 01:00,nba,ml,Milwaukee Bucks ML,DraftKings,527,15.95,15.21,15.21,-0.74,-0.74,-0.74,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",84.8
+240,2026-11-09 01:20,nfl,ml,Tampa Bay Buccaneers ML,DraftKings,220,31.25,30.25,29.3,-1.95,-1.95,-1.0,-0.95,movimiento posterior,Pinnacle se movió en contra después de registrar,70.7
+242,2026-11-09 01:20,nfl,total,Under 47.5,DraftKings,-112,52.83,48.42,50.23,-2.6,-2.6,-4.41,1.81,datos incorrectos,la probabilidad guardada no era la de Pinnacle a esa hora,49.8
+16113,2026-11-09 02:10,mex.1,ml,León (local),Pinnacle,262,27.62,26.79,26.79,-0.83,-0.83,-0.83,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",73.2
+14126,2026-11-09 11:30,atp,ml,Yannick Hanfmann ML,Pinnacle,266,27.32,26.54,26.54,-0.78,-0.78,-0.78,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",73.5
+14132,2026-11-09 12:00,atp,ml,James Duckworth ML,Pinnacle,209,32.36,31.31,31.43,-1.06,-0.93,-1.06,0.13,margen de la casa,"sin contar el margen, el precio no empeoró",68.6
+14135,2026-11-09 12:00,atp,total,Over 22.5 juegos,Pinnacle,-113,53.05,51.11,51.36,-1.94,-1.69,-1.94,0.24,margen de la casa,"sin contar el margen, el precio no empeoró",48.6
+14138,2026-11-09 13:30,atp,ml,Adolfo Daniel Vallejo ML,Pinnacle,198,33.56,32.47,32.59,-1.09,-0.97,-1.09,0.12,margen de la casa,"sin contar el margen, el precio no empeoró",67.4
+19389,2026-11-09 13:30,atp,total,Over 22 juegos,Pinnacle,-109,52.15,50.45,50.45,-1.7,-1.7,-1.7,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.5
+27324,2026-11-09 17:00,atp,ml,Max Dahlin ML,Pinnacle,398,20.08,19.51,19.51,-0.57,-0.57,-0.57,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",80.5
+21176,2026-11-09 18:30,wta,spread,Tamara Zidansek +0.5 juegos,Pinnacle,-110,52.38,50.22,50.22,-2.16,-2.16,-2.16,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.8
+21177,2026-11-09 18:30,wta,total,Over 21.5 juegos,Pinnacle,-115,53.49,51.32,51.32,-2.17,-2.17,-2.17,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.7
+26143,2026-11-09 18:30,atp,spread,Leo Borg +5.5 juegos,Pinnacle,-115,53.49,51.81,51.81,-1.68,-1.68,-1.68,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.2
+26144,2026-11-09 18:30,atp,total,Over 19 juegos,Pinnacle,-123,55.16,53.31,53.31,-1.85,-1.85,-1.85,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",46.7
+12050,2026-11-09 20:00,wta,ml,Karolina Muchova ML,Pinnacle,180,35.71,34.88,34.88,-0.83,-0.83,-0.83,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",65.1
+17170,2026-11-09 20:00,wta,total,Under 23 juegos,Pinnacle,-109,52.15,50.69,50.69,-1.47,-1.47,-1.47,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.3
+12056,2026-11-09 21:30,wta,ml,Elina Svitolina ML,Pinnacle,173,36.63,35.78,35.78,-0.85,-0.85,-0.85,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",64.2
+19451,2026-11-10 00:00,nba,ml,Washington Wizards ML,DraftKings,323,23.64,22.34,21.45,-2.2,-2.2,-1.3,-0.9,movimiento posterior,Pinnacle se movió en contra después de registrar,78.6
+35728,2026-11-10 00:30,nba,spread,Toronto Raptors +1.5,DraftKings,-109,52.15,49.77,49.77,-2.39,-2.39,-2.39,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",50.2
+15985,2026-11-10 01:00,nhl,spread,New York Rangers +1.5 (visitante),FanDuel,-172,63.24,62.25,61.92,-1.31,-1.31,-0.99,-0.33,margen de la casa,"sin contar el margen, el precio no empeoró",38.1
+20327,2026-11-10 01:00,nba,spread,Dallas Mavericks -4.5,DraftKings,-115,53.49,50.93,50.93,-2.56,-2.56,-2.56,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.1
+269,2026-11-10 01:15,nfl,ml,Minnesota Vikings ML,DraftKings,164,37.88,36.2,35.95,-1.93,-1.93,-1.68,-0.25,margen de la casa,"sin contar el margen, el precio no empeoró",64.1
+271,2026-11-10 01:15,nfl,total,Over 45.5,Pinnacle / BetRivers,-108,51.92,50.46,50.46,-1.47,-1.47,-1.47,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.5
+18495,2026-11-10 02:00,nba,ml,Phoenix Suns ML,DraftKings,296,25.25,24.6,23.64,-1.61,-1.61,-0.66,-0.96,movimiento posterior,Pinnacle se movió en contra después de registrar,76.4
+18497,2026-11-10 02:00,nba,total,Over 225.5,Pinnacle,-109,52.15,50.69,50.69,-1.47,-1.47,-1.47,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.3
+338,2026-11-10 02:30,nhl,ml,Vancouver Canucks ML,DraftKings,114,46.73,,44.8,-1.93,-1.93,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,55.2
+14359,2026-11-10 02:30,nhl,spread,Vancouver Canucks +1.5,DraftKings,-218,68.55,65.87,66.09,-2.46,-2.46,-2.69,0.22,margen de la casa,"sin contar el margen, el precio no empeoró",33.9
+20367,2026-11-10 03:00,nba,spread,New Orleans Pelicans +11.5,DraftKings,-118,54.13,51.62,51.62,-2.5,-2.5,-2.5,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.4
+20368,2026-11-10 03:00,nba,ml,New Orleans Pelicans ML,DraftKings,409,19.65,18.76,18.76,-0.89,-0.89,-0.89,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",81.2
+14146,2026-11-10 05:00,atp,spread,Arthur Rinderknech -2.5 juegos,Pinnacle,-117,53.92,52.13,52.13,-1.78,-1.78,-1.78,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",47.9
+15865,2026-11-10 05:00,atp,ml,Quentin Halys ML,Pinnacle,-121,54.75,53.13,53.13,-1.63,-1.63,-1.63,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",46.9
+34508,2026-11-10 12:00,atp,ml,Juan Manuel Cerundolo ML,Pinnacle,326,23.47,22.8,22.8,-0.67,-0.67,-0.67,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",77.2
+35630,2026-11-10 12:00,atp,spread,Juan Manuel Cerundolo +4.5 juegos,Pinnacle,-117,53.92,52.13,52.13,-1.78,-1.78,-1.78,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",47.9
+35631,2026-11-10 12:00,atp,total,Over 21.5 juegos,Pinnacle,-116,53.7,51.91,51.91,-1.79,-1.79,-1.79,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.1
+21161,2026-11-10 13:30,atp,total,Over 25 juegos,Pinnacle,-109,52.15,50.45,50.45,-1.7,-1.7,-1.7,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.5
+41161,2026-11-10 15:00,wta,spread,Leyre Romero Gormaz -3.5 juegos,Pinnacle,-114,53.27,50.87,50.87,-2.4,-2.4,-2.4,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.1
+41162,2026-11-10 15:00,wta,total,Under 21 juegos,Pinnacle,-115,53.49,51.08,51.08,-2.4,-2.4,-2.4,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.9
+41173,2026-11-10 15:00,wta,spread,Julieta Pareja -3 juegos,Pinnacle,-113,53.05,50.65,50.65,-2.4,-2.4,-2.4,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.4
+41183,2026-11-10 16:30,wta,spread,Andrea Lazaro Garcia -5.5 juegos,Pinnacle,-112,52.83,50.43,50.43,-2.4,-2.4,-2.4,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.6
+26172,2026-11-10 17:00,atp,total,Over 23 juegos,Pinnacle,-111,52.61,50.9,50.9,-1.7,-1.7,-1.7,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.1
+41190,2026-11-10 18:00,wta,total,Under 19.5 juegos,Pinnacle,-113,53.05,50.65,50.65,-2.4,-2.4,-2.4,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.4
+41145,2026-11-10 18:30,atp,ml,Toby Samuel ML,Pinnacle,316,24.04,23.35,23.35,-0.69,-0.69,-0.69,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",76.6
+42372,2026-11-10 18:30,atp,spread,Toby Samuel +4 juegos,Pinnacle,-110,52.38,50.56,50.56,-1.82,-1.82,-1.82,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.4
+42373,2026-11-10 18:30,atp,total,Over 21.5 juegos,Pinnacle,-112,52.83,51.13,51.13,-1.7,-1.7,-1.7,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.9
+21194,2026-11-10 20:00,wta,ml,Marta Kostyuk ML,Pinnacle,163,38.02,37.12,37.12,-0.9,-0.9,-0.9,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",62.9
+21197,2026-11-10 20:00,wta,total,Over 22 juegos,Pinnacle,-109,52.15,50.69,50.69,-1.47,-1.47,-1.47,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.3
+41195,2026-11-10 20:00,wta,spread,Marta Kostyuk +3 juegos,Pinnacle,-110,52.38,50.92,50.92,-1.46,-1.46,-1.46,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.1
+435,2026-11-11 00:00,nhl,ml,Toronto Maple Leafs ML,DraftKings,145,40.82,39.98,38.81,-2.01,-2.01,-0.84,-1.17,movimiento posterior,Pinnacle se movió en contra después de registrar,61.2
+439,2026-11-11 00:00,nhl,ml,Ottawa Senators ML,DraftKings,-108,51.92,49.77,47.6,-4.33,-4.33,-2.16,-2.17,cuota desactualizada,la casa ya publicaba otro precio,52.4
+443,2026-11-11 00:00,nhl,ml,New Jersey Devils (visitante),Pinnacle,-140,58.33,56.87,57.05,-1.29,-1.29,-1.47,0.18,margen de la casa,"sin contar el margen, el precio no empeoró",43.0
+20276,2026-11-11 00:00,nhl,spread,Toronto Maple Leafs +1.5 (local),BetMGM,-160,61.54,60.04,59.73,-1.81,-1.81,-1.5,-0.31,cuota desactualizada,la casa ya publicaba otro precio,40.3
+42551,2026-11-11 00:00,nhl,ml,Montreal Canadiens (local),Pinnacle / BetMGM / Fanatics,110,47.62,46.52,46.01,-1.61,-1.61,-1.1,-0.51,movimiento posterior,Pinnacle se movió en contra después de registrar,54.0
+441,2026-11-11 00:30,nhl,ml,Columbus Blue Jackets (local),Pinnacle,109,47.85,46.64,46.94,-0.9,-0.9,-1.21,0.31,margen de la casa,"sin contar el margen, el precio no empeoró",53.1
+20351,2026-11-11 00:30,nhl,spread,Columbus Blue Jackets +1.5 (local),BetMGM,-235,70.15,68.86,69.05,-1.1,-1.1,-1.29,0.19,margen de la casa,"sin contar el margen, el precio no empeoró",31.0
+35850,2026-11-11 00:30,nba,spread,Milwaukee Bucks +15.5 (visitante),BetRivers,-104,50.98,,49.54,-1.45,-1.45,,,cuota desactualizada,la casa ya publicaba otro precio,50.5
+20355,2026-11-11 01:00,nhl,spread,St. Louis Blues -1.5 (local),Pinnacle,181,35.59,34.48,34.17,-1.42,-1.42,-1.11,-0.31,margen de la casa,"sin contar el margen, el precio no empeoró",65.8
+41320,2026-11-11 02:00,nba,spread,LA Clippers +3.5 (visitante),FanDuel,-104,50.98,,49.3,-1.68,-1.68,,,sin Pinnacle comparable al registrar,Pinnacle tenía otra línea,50.7
+41321,2026-11-11 02:00,nba,ml,LA Clippers ML,DraftKings,140,41.67,39.67,37.94,-3.72,-3.72,-2.0,-1.72,cuota desactualizada,la casa ya publicaba otro precio,62.1
+40250,2026-11-11 03:00,nba,total,Over 222.5,DraftKings,-107,51.69,,49.31,-2.38,-2.38,,,cuota desactualizada,la casa ya publicaba otro precio,50.7
+42393,2026-11-11 05:00,atp,total,Over 23 juegos,Pinnacle,-110,52.38,50.45,50.45,-1.94,-1.94,-1.94,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.6
+42396,2026-11-11 05:00,atp,ml,Cameron Norrie ML,Pinnacle,261,27.7,26.78,26.94,-0.76,-0.76,-0.92,0.16,margen de la casa,"sin contar el margen, el precio no empeoró",73.1
+42398,2026-11-11 05:00,atp,spread,Cameron Norrie +3.5 juegos,Pinnacle,-111,52.61,50.67,50.89,-1.72,-1.72,-1.94,0.22,margen de la casa,"sin contar el margen, el precio no empeoró",49.1
+42399,2026-11-11 05:00,atp,total,Over 22.5 juegos,Pinnacle,-110,52.38,50.45,50.67,-1.71,-1.71,-1.94,0.22,margen de la casa,"sin contar el margen, el precio no empeoró",49.3
+42433,2026-11-11 20:00,wta,total,Under 22 juegos,Pinnacle,-112,52.83,51.13,49.54,-3.29,-3.29,-1.7,-1.59,movimiento posterior,Pinnacle se movió en contra después de registrar,50.5
+41365,2026-11-12 00:00,nhl,spread,Buffalo Sabres +1.5,DraftKings,-230,69.7,,67.02,-2.67,-2.67,,,cuota desactualizada,la casa ya publicaba otro precio,33.0
+41368,2026-11-12 00:30,nhl,spread,Calgary Flames +1.5 (local),DraftKings,-218,68.55,,65.49,-3.06,-3.06,,,cuota desactualizada,la casa ya publicaba otro precio,34.5
+41369,2026-11-12 00:30,nhl,ml,Calgary Flames (local),Pinnacle / BetRivers,120,45.45,44.1,43.21,-2.25,-2.25,-1.36,-0.89,movimiento posterior,Pinnacle se movió en contra después de registrar,56.8
+41380,2026-11-12 02:00,nhl,spread,Edmonton Oilers -1.5,DraftKings,120,45.45,,42.04,-3.41,-3.41,,,cuota desactualizada,la casa ya publicaba otro precio,58.0
+41389,2026-11-12 03:00,nhl,ml,San Jose Sharks (local),Pinnacle,112,47.17,45.83,42.07,-5.1,-5.1,-1.34,-3.76,movimiento posterior,Pinnacle se movió en contra después de registrar,57.9
+448,2026-11-13 01:15,nfl,ml,New York Giants ML,DraftKings,-130,56.52,55.83,53.69,-2.83,-2.83,-0.69,-2.13,datos incorrectos,la probabilidad guardada no era la de Pinnacle a esa hora,46.3
+41468,2026-11-14 02:30,nba,ml,Golden State Warriors ML,Consenso Action Network,395,20.2,,16.89,-3.31,-3.31,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,83.1
+92,2026-11-14 23:00,mex.1,ml,Querétaro ML,DraftKings,240,29.41,26.94,25.37,-4.04,-4.04,-2.47,-1.57,movimiento posterior,Pinnacle se movió en contra después de registrar,74.6
+95,2026-11-14 23:00,mex.1,spread,Querétaro +0.5 (local),Pinnacle,-117,53.92,51.88,51.62,-2.29,-2.29,-2.03,-0.26,margen de la casa,"sin contar el margen, el precio no empeoró",48.4
+12334,2026-11-15 14:30,nfl,ml,New England Patriots ML,DraftKings,124,44.64,41.14,42.46,-2.19,-2.19,-3.51,1.32,datos incorrectos,la probabilidad guardada no era la de Pinnacle a esa hora,57.5
+12322,2026-11-15 18:00,nfl,spread,Atlanta Falcons +3.5 (local),BetRivers / Unibet,-114,53.27,52.6,52.18,-1.09,-1.09,-0.67,-0.42,margen de la casa,"sin contar el margen, el precio no empeoró",47.8
+12323,2026-11-15 18:00,nfl,ml,Atlanta Falcons ML,DraftKings,150,40.0,37.43,36.94,-3.06,-3.06,-2.57,-0.49,cuota desactualizada,la casa ya publicaba otro precio,63.1
+12345,2026-11-15 18:00,nfl,ml,Miami Dolphins ML,DraftKings,120,45.45,42.46,34.31,-11.15,-11.15,-3.0,-8.15,cuota desactualizada,la casa ya publicaba otro precio,65.7
+12363,2026-11-15 18:00,nfl,ml,New York Jets (local),DraftKings,370,21.28,21.81,19.91,-1.37,-1.37,0.54,-1.9,cuota desactualizada,la casa ya publicaba otro precio,80.1
+48549,2026-11-15 18:00,nfl,ml,Green Bay Packers ML,DraftKings,-170,62.96,62.25,56.68,-6.28,-6.28,-0.72,-5.56,datos incorrectos,la probabilidad guardada no era la de Pinnacle a esa hora,43.3
+12370,2026-11-15 21:05,nfl,total,Over 40.5,Pinnacle,-109,52.15,50.22,50.92,-1.24,-1.24,-1.93,0.69,margen de la casa,"sin contar el margen, el precio no empeoró",49.1
+12371,2026-11-15 21:05,nfl,spread,Las Vegas Raiders +6.5,DraftKings,-108,51.92,50.93,50.7,-1.23,-1.23,-0.99,-0.23,margen de la casa,"sin contar el margen, el precio no empeoró",49.3
+12387,2026-11-16 01:20,nfl,spread,Pittsburgh Steelers +3.5 (visitante),Pinnacle,-108,51.92,50.46,48.61,-3.32,-3.32,-1.47,-1.85,movimiento posterior,Pinnacle se movió en contra después de registrar,51.4
+49451,2026-11-24 00:30,nhl,total,Over 5.5,DraftKings,-120,54.55,51.71,51.71,-2.84,-2.84,-2.84,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",48.3
+49618,2026-11-26 01:00,nhl,ml,Minnesota Wild ML,DraftKings,-148,59.68,56.79,56.79,-2.89,-2.89,-2.89,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",43.2
+49619,2026-11-26 21:30,nfl,spread,Dallas Cowboys -8.5,DraftKings,-109,52.15,50.23,50.23,-1.92,-1.92,-1.92,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.8
+49671,2026-11-29 18:00,nfl,spread,Houston Texans -6.5,DraftKings,-112,52.83,50.69,49.07,-3.76,-3.76,-2.14,-1.62,movimiento posterior,Pinnacle se movió en contra después de registrar,50.9
+49749,2026-11-30 01:20,nfl,spread,Cleveland Browns -6,DraftKings,-105,51.22,,49.77,-1.45,-1.45,,,sin Pinnacle comparable al registrar,Pinnacle tenía otra línea,50.2
+49787,2026-12-01 01:00,nba,spread,Dallas Mavericks +2.5,DraftKings,-107,51.69,49.08,49.08,-2.61,-2.61,-2.61,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",50.9
+49855,2026-12-04 00:00,nhl,spread,Detroit Red Wings +1.5,DraftKings,-218,68.55,65.41,65.41,-3.14,-3.14,-3.14,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",34.6
+59624,2026-12-04 16:30,wta,ml,Julia Riera ML,Pinnacle,-254,71.75,68.49,68.56,-3.19,-3.19,-3.26,0.07,margen de la casa,"sin contar el margen, el precio no empeoró",31.4
+61616,2026-12-04 17:30,wta,ml,Sonay Kartal ML,Pinnacle,-214,68.15,65.29,64.51,-3.64,-3.64,-2.86,-0.78,movimiento posterior,Pinnacle se movió en contra después de registrar,35.5
+56510,2026-12-04 19:45,ita.1,ml,AS Roma ML,BetMGM,-120,54.55,54.63,53.53,-1.02,-1.02,0.09,-1.11,movimiento posterior,Pinnacle se movió en contra después de registrar,46.5
+49969,2026-12-05 01:00,nhl,spread,Chicago Blackhawks +1.5,Unibet,-103,50.74,49.32,48.29,-2.45,-2.45,-1.42,-1.03,movimiento posterior,Pinnacle se movió en contra después de registrar,51.7
+49934,2026-12-05 03:00,nhl,spread,Seattle Kraken +1.5,Pinnacle,-148,59.68,57.96,55.25,-4.43,-4.43,-1.72,-2.71,movimiento posterior,Pinnacle se movió en contra después de registrar,44.7
+120318,2026-12-05 12:30,eng.1,ml,Liverpool ML,Pinnacle,109,47.85,46.7,46.91,-0.94,-0.94,-1.15,0.21,margen de la casa,"sin contar el margen, el precio no empeoró",53.1
+136418,2026-12-05 12:30,eng.1,spread,Liverpool -0.5,Pinnacle,106,48.54,47.58,47.14,-1.41,-1.41,-0.97,-0.44,margen de la casa,"sin contar el margen, el precio no empeoró",52.9
+122964,2026-12-05 13:00,esp.1,ml,Racing Santander ML,BetRivers,135,42.55,41.83,39.65,-2.9,-2.9,-0.73,-2.17,movimiento posterior,Pinnacle se movió en contra después de registrar,60.3
+140477,2026-12-05 14:00,ita.1,ml,Como ML,Unibet,-208,67.53,66.56,66.93,-0.61,-0.61,-0.98,0.37,margen de la casa,"sin contar el margen, el precio no empeoró",33.1
+131258,2026-12-05 14:30,ger.1,ml,RB Leipzig ML,Pinnacle,-180,64.29,62.3,56.08,-8.21,-8.21,-1.99,-6.22,movimiento posterior,Pinnacle se movió en contra después de registrar,43.9
+131259,2026-12-05 14:30,ger.1,ml,SC Freiburg ML,BetMGM,-120,54.55,53.56,51.0,-3.54,-3.54,-0.98,-2.56,movimiento posterior,Pinnacle se movió en contra después de registrar,49.0
+134253,2026-12-05 14:30,ger.1,spread,SC Freiburg -0.5,Pinnacle,-119,54.34,53.29,51.18,-3.16,-3.16,-1.04,-2.12,movimiento posterior,Pinnacle se movió en contra después de registrar,48.8
+134851,2026-12-05 15:00,eng.1,ml,AFC Bournemouth ML,Pinnacle,-260,72.22,69.98,71.42,-0.81,-0.81,-2.24,1.44,margen de la casa,"sin contar el margen, el precio no empeoró",28.6
+155338,2026-12-05 17:30,eng.1,ml,Brighton & Hove Albion ML,Fanatics,135,42.55,41.68,40.31,-2.24,-2.24,-0.87,-1.37,movimiento posterior,Pinnacle se movió en contra después de registrar,59.7
+65027,2026-12-05 18:00,nhl,spread,Detroit Red Wings +1.5,DraftKings,-180,64.29,,61.97,-2.32,-2.32,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,38.0
+65383,2026-12-05 18:00,nhl,ml,Florida Panthers ML,DraftKings,-105,51.22,,48.73,-2.49,-2.49,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,51.3
+158891,2026-12-05 18:00,nhl,spread,Florida Panthers +1.5,Pinnacle,-268,72.83,70.49,70.57,-2.25,-2.25,-2.34,0.08,margen de la casa,"sin contar el margen, el precio no empeoró",29.4
+65140,2026-12-05 19:00,nhl,ml,Nashville Predators ML,DraftKings,-135,57.45,,52.84,-4.61,-4.61,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,47.2
+181201,2026-12-05 19:45,ita.1,ml,Napoli ML,BetMGM,-275,73.33,72.68,72.57,-0.76,-0.76,-0.65,-0.11,margen de la casa,"sin contar el margen, el precio no empeoró",27.4
+65139,2026-12-05 20:30,nhl,spread,Calgary Flames +1.5,DraftKings,-192,65.75,,62.52,-3.23,-3.23,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,37.5
+65141,2026-12-06 00:00,nhl,ml,New York Rangers ML,DraftKings,114,46.73,,38.57,-8.16,-8.16,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,61.4
+65142,2026-12-06 00:00,nhl,total,Over 6.5,DraftKings,-110,52.38,,49.77,-2.61,-2.61,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,50.2
+65144,2026-12-06 03:00,nhl,spread,Vancouver Canucks +1.5,DraftKings,105,48.78,,42.99,-5.79,-5.79,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,57.0
+203577,2026-12-06 03:00,nba,ml,Portland Trail Blazers ML,Pinnacle,-159,61.39,60.16,59.47,-1.92,-1.92,-1.23,-0.69,movimiento posterior,Pinnacle se movió en contra después de registrar,40.5
+203581,2026-12-06 03:00,nhl,spread,Utah Mammoth +1.5,BetMGM,-250,71.43,70.13,70.38,-1.04,-1.04,-1.3,0.26,margen de la casa,"sin contar el margen, el precio no empeoró",29.6
+238197,2026-12-06 11:30,ita.1,ml,Genoa ML,Pinnacle,132,43.1,41.81,42.22,-0.88,-0.88,-1.29,0.41,margen de la casa,"sin contar el margen, el precio no empeoró",57.8
+233516,2026-12-06 14:00,ita.1,ml,Lazio ML,Unibet,-102,50.5,50.5,49.19,-1.3,-1.3,0.0,-1.31,movimiento posterior,Pinnacle se movió en contra después de registrar,50.8
+248061,2026-12-06 14:00,ita.1,spread,Lazio -0.5,Pinnacle,-104,50.98,50.0,49.41,-1.57,-1.57,-0.98,-0.59,movimiento posterior,Pinnacle se movió en contra después de registrar,50.6
+261093,2026-12-06 16:30,eng.1,spread,Arsenal -0.5,Pinnacle,-104,50.98,49.76,50.0,-0.98,-0.98,-1.22,0.24,margen de la casa,"sin contar el margen, el precio no empeoró",50.0
+261102,2026-12-06 16:30,ger.1,spread,VfB Stuttgart -0.5,Pinnacle,108,48.08,47.24,45.17,-2.91,-2.91,-0.84,-2.07,movimiento posterior,Pinnacle se movió en contra después de registrar,54.8
+272058,2026-12-06 16:30,eng.1,ml,Arsenal ML,Unibet,-105,51.22,51.75,49.85,-1.37,-1.37,0.53,-1.91,movimiento posterior,Pinnacle se movió en contra después de registrar,50.2
+268909,2026-12-06 18:00,nfl,spread,Cincinnati Bengals -7,FanDuel,-105,51.22,,50.7,-0.52,-0.52,,,cuota desactualizada,la casa ya publicaba otro precio,49.3
+237328,2026-12-06 20:00,esp.1,ml,Atlético Madrid ML,BetRivers,-177,63.9,64.74,59.79,-4.11,-4.11,0.84,-4.95,movimiento posterior,Pinnacle se movió en contra después de registrar,40.2
+49779,2026-12-06 21:25,nfl,spread,Buffalo Bills -8.5,DraftKings,-113,53.05,,48.04,-5.01,-5.01,,,sin Pinnacle comparable al registrar,Pinnacle tenía otra línea,52.0
+105780,2026-12-06 23:00,nba,ml,Cleveland Cavaliers ML,FanDuel,-126,55.75,,52.16,-3.59,-3.59,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,47.8
+301149,2026-12-06 23:00,nba,ml,New York Knicks ML,FanDuel,-430,81.13,78.04,77.04,-4.09,-4.09,-3.09,-1.0,movimiento posterior,Pinnacle se movió en contra después de registrar,23.0
+114230,2026-12-07 00:00,nhl,spread,Chicago Blackhawks +1.5,Consenso Action Network,-152,60.32,,56.46,-3.85,-3.85,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,43.5
+302031,2026-12-07 02:07,mex.1,ml,Guadalajara ML,Pinnacle,-122,54.95,53.17,52.63,-2.33,-2.33,-1.79,-0.54,movimiento posterior,Pinnacle se movió en contra después de registrar,47.4
+262728,2026-12-08 02:00,nhl,spread,Vancouver Canucks +1.5,Consenso Action Network,-132,56.9,,49.31,-7.58,-7.58,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,50.7
+302937,2026-12-09 00:00,nhl,spread,Anaheim Ducks +1.5,Consenso Action Network,-200,66.67,,59.88,-6.78,-6.78,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,40.1
+303755,2026-12-09 01:00,nhl,ml,Nashville Predators ML,BetRivers,-139,58.16,58.34,57.58,-0.58,-0.58,0.18,-0.76,movimiento posterior,Pinnacle se movió en contra después de registrar,42.4
+303765,2026-12-09 01:00,nhl,ml,Minnesota Wild ML,Pinnacle,-151,60.16,58.67,59.33,-0.93,-0.83,-1.49,0.66,margen de la casa,"sin contar el margen, el precio no empeoró",40.7
+303831,2026-12-09 20:00,uefa.champions,ml,Liverpool ML,Pinnacle,-158,61.24,58.9,57.43,-3.82,-3.82,-2.34,-1.48,movimiento posterior,Pinnacle se movió en contra después de registrar,42.6
+303833,2026-12-09 20:00,uefa.champions,ml,Atlético Madrid ML,Caesars,-120,54.55,54.25,50.79,-3.76,-3.76,-0.29,-3.47,movimiento posterior,Pinnacle se movió en contra después de registrar,49.2
+303839,2026-12-09 23:00,fifa.friendly,spread,Panama +1.5,Pinnacle,-114,53.27,51.34,52.11,-1.16,-1.16,-1.93,0.77,margen de la casa,"sin contar el margen, el precio no empeoró",47.9
+303756,2026-12-10 00:30,nhl,spread,Toronto Maple Leafs +1.5,Consenso Action Network,-161,61.69,,59.88,-1.8,-1.8,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,40.1
+303856,2026-12-10 17:45,uefa.europa,ml,Crystal Palace ML,Pinnacle,-140,58.33,56.47,51.18,-7.15,-7.15,-1.86,-5.29,movimiento posterior,Pinnacle se movió en contra después de registrar,48.8
+303858,2026-12-10 17:45,uefa.europa,ml,Marseille ML,Pinnacle,133,42.92,41.62,35.53,-7.39,-7.39,-1.3,-6.09,movimiento posterior,Pinnacle se movió en contra después de registrar,64.5
+303865,2026-12-10 17:45,uefa.europa.conf,ml,Braga ML,Pinnacle,-139,58.16,55.93,55.26,-2.9,-2.9,-2.23,-0.67,movimiento posterior,Pinnacle se movió en contra después de registrar,44.7
+303890,2026-12-10 17:45,uefa.europa.conf,spread,Lincoln Red Imps +2,Pinnacle,-120,54.55,52.79,52.79,-1.76,-1.76,-1.76,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",47.2
+303876,2026-12-10 20:00,uefa.europa,ml,Ferencvaros ML,Pinnacle,145,40.82,39.63,37.5,-3.32,-3.32,-1.19,-2.13,movimiento posterior,Pinnacle se movió en contra después de registrar,62.5
+303877,2026-12-10 20:00,uefa.europa,ml,Levski Sofia ML,Pinnacle,-137,57.81,55.92,57.23,-0.57,-0.57,-1.89,1.32,margen de la casa,"sin contar el margen, el precio no empeoró",42.8
+303880,2026-12-10 20:00,uefa.europa,ml,Lyon ML,Pinnacle,141,41.49,40.27,40.83,-0.66,-0.66,-1.23,0.57,margen de la casa,"sin contar el margen, el precio no empeoró",59.2
+303881,2026-12-10 20:00,uefa.europa.conf,ml,Mjällby AIF ML,Pinnacle,135,42.55,41.03,38.61,-3.94,-3.94,-1.52,-2.42,movimiento posterior,Pinnacle se movió en contra después de registrar,61.4
+303893,2026-12-10 20:00,uefa.europa,spread,Besiktas +1.5,Pinnacle,-116,53.7,52.4,52.4,-1.3,-1.3,-1.3,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",47.6
+303757,2026-12-11 00:00,nhl,spread,Pittsburgh Penguins +1.5,Consenso Action Network,-152,60.32,,56.46,-3.85,-3.85,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,43.5
+303758,2026-12-11 00:00,nhl,spread,Chicago Blackhawks +1.5,Consenso Action Network,-156,60.94,,56.28,-4.66,-4.66,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,43.7
+303897,2026-12-11 00:00,nhl,ml,New York Islanders ML,FanDuel,-172,63.24,62.33,61.91,-1.32,-1.32,-0.9,-0.42,margen de la casa,"sin contar el margen, el precio no empeoró",38.1
+303981,2026-12-11 02:00,nhl,spread,Vancouver Canucks +1.5,Unibet,-105,51.22,50.23,50.23,-0.99,-0.99,-0.99,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.8
+303797,2026-12-11 02:30,nhl,spread,Seattle Kraken +1.5,Consenso Action Network,-182,64.54,,56.65,-7.89,-7.89,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,43.4
+304122,2026-12-11 19:45,fra.1,ml,Toulouse ML,DraftKings,-115,53.49,52.27,50.38,-3.11,-3.11,-1.22,-1.89,movimiento posterior,Pinnacle se movió en contra después de registrar,49.6
+303885,2026-12-12 00:00,nhl,spread,Calgary Flames +1.5,DraftKings,-148,59.68,,57.01,-2.67,-2.67,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,43.0
+304127,2026-12-12 01:00,nba,ml,San Antonio Spurs ML,bet365,-140,58.33,57.4,57.4,-0.93,-0.93,-0.93,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",42.6
+304129,2026-12-12 14:30,ger.1,ml,SC Paderborn 07 ML,Pinnacle,141,41.49,40.49,37.83,-3.66,-3.66,-1.0,-2.66,movimiento posterior,Pinnacle se movió en contra después de registrar,62.2
+304135,2026-12-12 15:00,eng.1,ml,Liverpool ML,Pinnacle,102,49.5,48.29,48.26,-1.24,-1.24,-1.21,-0.03,margen de la casa,"sin contar el margen, el precio no empeoró",51.7
+104403,2026-12-12 17:30,eng.1,ml,Manchester City ML,BetMGM,-160,61.54,63.25,58.32,-3.22,-3.22,1.71,-4.93,movimiento posterior,Pinnacle se movió en contra después de registrar,41.7
+304144,2026-12-12 17:30,ger.1,ml,Eintracht Frankfurt ML,Pinnacle,123,44.84,43.73,43.57,-1.27,-1.27,-1.12,-0.16,margen de la casa,"sin contar el margen, el precio no empeoró",56.4
+304145,2026-12-12 18:00,nhl,spread,Boston Bruins +1.5,BetMGM,-170,62.96,62.11,62.43,-0.53,-0.53,-0.85,0.32,margen de la casa,"sin contar el margen, el precio no empeoró",37.6
+304148,2026-12-12 19:45,fra.1,ml,Brest ML,FanDuel,-115,53.49,52.94,51.94,-1.55,-1.55,-0.55,-1.0,movimiento posterior,Pinnacle se movió en contra después de registrar,48.1
+304117,2026-12-12 20:30,nhl,spread,Winnipeg Jets +1.5,Consenso Action Network,-172,63.24,,59.35,-3.89,-3.89,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,40.6
+304154,2026-12-12 20:30,nhl,ml,Tampa Bay Lightning ML,Caesars,-138,57.98,56.87,57.05,-0.83,-0.94,-1.12,0.18,margen de la casa,"sin contar el margen, el precio no empeoró",43.0
+304159,2026-12-13 00:00,nhl,spread,Chicago Blackhawks +1.5,Unibet,-137,57.81,56.83,56.65,-1.16,-1.16,-0.98,-0.18,margen de la casa,"sin contar el margen, el precio no empeoró",43.4
+304164,2026-12-13 01:00,nhl,spread,St. Louis Blues +1.5,Pinnacle,-160,61.54,59.73,59.51,-2.03,-2.03,-1.81,-0.22,margen de la casa,"sin contar el margen, el precio no empeoró",40.5
+304306,2026-12-13 11:30,ita.1,ml,AS Roma ML,Pinnacle,126,44.25,42.93,43.71,-0.54,-0.54,-1.32,0.78,margen de la casa,"sin contar el margen, el precio no empeoró",56.3
+304321,2026-12-13 16:30,ger.1,ml,Bayern Munich ML,Pinnacle,-104,50.98,49.67,49.22,-1.76,-1.76,-1.31,-0.45,margen de la casa,"sin contar el margen, el precio no empeoró",50.8
+304322,2026-12-13 17:00,ita.1,ml,Fiorentina ML,Pinnacle,-137,57.81,56.14,57.1,-0.7,-0.7,-1.67,0.96,margen de la casa,"sin contar el margen, el precio no empeoró",42.9
+304325,2026-12-13 18:00,nfl,spread,Denver Broncos -3,Pinnacle,-103,50.74,49.54,50.23,-0.51,-0.51,-1.2,0.7,margen de la casa,"sin contar el margen, el precio no empeoró",49.8
+304327,2026-12-13 19:00,eng.1,ml,Manchester United ML,Pinnacle,119,45.66,44.52,43.13,-2.53,-2.53,-1.14,-1.39,movimiento posterior,Pinnacle se movió en contra después de registrar,56.9
+304329,2026-12-13 19:45,ita.1,ml,Napoli ML,Pinnacle,126,44.25,43.21,43.1,-1.14,-1.14,-1.04,-0.11,margen de la casa,"sin contar el margen, el precio no empeoró",56.9
+304330,2026-12-13 19:45,fra.1,ml,Lyon ML,Pinnacle,127,44.05,42.99,40.98,-3.07,-3.07,-1.07,-2.01,movimiento posterior,Pinnacle se movió en contra después de registrar,59.0
+232819,2026-12-13 20:00,esp.1,spread,Osasuna +2.5,FanDuel,-120,54.55,,50.46,-4.08,-4.08,,,sin Pinnacle comparable al registrar,Pinnacle tenía otra línea,49.5
+304389,2026-12-14 19:00,nhl,ml,Ottawa Senators ML,BetRivers,-177,63.9,63.06,58.1,-5.8,-5.8,-0.84,-4.96,movimiento posterior,Pinnacle se movió en contra después de registrar,41.9
+304399,2026-12-15 01:30,nba,ml,Houston Rockets ML,Pinnacle,-144,59.02,57.37,50.71,-8.31,-8.31,-1.65,-6.66,movimiento posterior,Pinnacle se movió en contra después de registrar,49.3
+304401,2026-12-15 02:00,nhl,ml,Colorado Avalanche ML,Caesars,-154,60.63,59.55,58.84,-1.79,-1.79,-1.08,-0.71,movimiento posterior,Pinnacle se movió en contra después de registrar,41.2
+304402,2026-12-15 02:00,nba,spread,Atlanta Hawks +1.5,Pinnacle,-107,51.69,50.46,50.46,-1.23,-1.23,-1.23,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.5
+304407,2026-12-15 03:00,nhl,spread,Vancouver Canucks +1.5,Unibet,-128,56.14,55.44,55.17,-0.97,-0.97,-0.7,-0.28,margen de la casa,"sin contar el margen, el precio no empeoró",44.8
+304408,2026-12-15 03:00,nba,spread,New Orleans Pelicans +7.5,Pinnacle,-104,50.98,49.77,50.23,-0.75,-0.75,-1.21,0.46,margen de la casa,"sin contar el margen, el precio no empeoró",49.8
+304409,2026-12-15 11:30,wta,ml,Jil Teichmann ML,Pinnacle,-193,65.87,63.14,64.59,-1.28,-1.28,-2.73,1.46,margen de la casa,"sin contar el margen, el precio no empeoró",35.4
+304419,2026-12-16 00:00,nhl,spread,Columbus Blue Jackets +1.5,Pinnacle,-111,52.61,51.15,50.23,-2.38,-2.38,-1.46,-0.92,movimiento posterior,Pinnacle se movió en contra después de registrar,49.8
+304481,2026-12-17 00:00,nba,ml,Detroit Pistons ML,Pinnacle,-195,66.1,64.34,63.32,-2.78,-2.78,-1.76,-1.02,movimiento posterior,Pinnacle se movió en contra después de registrar,36.7
+304486,2026-12-17 00:30,nhl,spread,New York Rangers +1.5,Pinnacle,-183,64.66,62.7,62.52,-2.14,-2.14,-1.96,-0.18,margen de la casa,"sin contar el margen, el precio no empeoró",37.5
+304488,2026-12-17 00:30,nba,spread,Brooklyn Nets +4.5,Pinnacle,-103,50.74,49.54,49.3,-1.44,-1.44,-1.2,-0.23,margen de la casa,"sin contar el margen, el precio no empeoró",50.7
+304498,2026-12-17 02:30,nba,ml,Minnesota Timberwolves ML,Unibet,-143,58.85,57.44,47.58,-11.27,-11.27,-1.41,-9.86,movimiento posterior,Pinnacle se movió en contra después de registrar,52.4
+304500,2026-12-17 20:00,uefa.europa.conf,ml,Borac Banja Luka ML,Pinnacle,-107,51.69,49.78,49.77,-1.92,-1.92,-1.91,-0.01,margen de la casa,"sin contar el margen, el precio no empeoró",50.2
+304511,2026-12-17 20:00,uefa.europa.conf,ml,FC Midtjylland ML,Pinnacle,-192,65.75,63.19,62.79,-2.96,-2.96,-2.57,-0.4,margen de la casa,"sin contar el margen, el precio no empeoró",37.2
+304513,2026-12-18 00:00,nhl,ml,Boston Bruins ML,BetRivers,-148,59.68,58.51,56.61,-3.07,-3.07,-1.17,-1.9,movimiento posterior,Pinnacle se movió en contra después de registrar,43.4
+304524,2026-12-18 02:00,nba,ml,Denver Nuggets ML,Unibet,-172,63.24,61.91,60.02,-3.21,-3.21,-1.32,-1.89,movimiento posterior,Pinnacle se movió en contra después de registrar,40.0
+304526,2026-12-18 02:00,nhl,ml,Carolina Hurricanes ML,Unibet,-185,64.91,63.76,62.06,-2.86,-2.86,-1.15,-1.7,movimiento posterior,Pinnacle se movió en contra después de registrar,37.9
+304534,2026-12-19 00:00,nhl,spread,Detroit Red Wings +1.5,Pinnacle,-180,64.29,62.39,63.02,-1.27,-1.27,-1.9,0.63,margen de la casa,"sin contar el margen, el precio no empeoró",37.0
+304536,2026-12-19 00:00,nba,ml,Oklahoma City Thunder ML,Pinnacle,-160,61.54,60.32,59.31,-2.23,-2.23,-1.22,-1.01,movimiento posterior,Pinnacle se movió en contra después de registrar,40.7
+304537,2026-12-19 00:00,nba,ml,Golden State Warriors ML,BetRivers,-136,57.63,56.46,56.64,-0.98,-0.98,-1.16,0.18,margen de la casa,"sin contar el margen, el precio no empeoró",43.4
+304544,2026-12-19 01:00,nba,ml,Minnesota Timberwolves ML,Pinnacle,-116,53.7,52.4,51.85,-1.85,-1.85,-1.3,-0.55,movimiento posterior,Pinnacle se movió en contra después de registrar,48.1
+304558,2026-12-19 14:00,ita.1,total,Under 2.5,Pinnacle,100,50.0,48.73,48.15,-1.85,-1.85,-1.27,-0.58,movimiento posterior,Pinnacle se movió en contra después de registrar,51.9
+304568,2026-12-19 14:30,ger.1,spread,Eintracht Frankfurt +1.5,Pinnacle,-108,51.92,50.94,50.94,-0.98,-0.98,-0.98,0.0,margen de la casa,"sin contar el margen, el precio no empeoró",49.1
+304564,2026-12-19 15:15,esp.1,ml,Valencia ML,Pinnacle,125,44.44,43.34,42.05,-2.39,-2.39,-1.1,-1.29,movimiento posterior,Pinnacle se movió en contra después de registrar,57.9
+304579,2026-12-20 00:00,nhl,ml,Minnesota Wild ML,BetRivers,-159,61.39,60.39,59.33,-2.06,-2.06,-1.0,-1.06,movimiento posterior,Pinnacle se movió en contra después de registrar,40.7
+304581,2026-12-20 00:00,nhl,ml,Dallas Stars ML,BetRivers,-143,58.85,58.34,57.05,-1.8,-1.8,-0.51,-1.29,movimiento posterior,Pinnacle se movió en contra después de registrar,43.0
+304572,2026-12-20 13:00,nhl,spread,Chicago Blackhawks +1.5,FanDuel,-115,53.49,,50.0,-3.49,-3.49,,,sin Pinnacle comparable al registrar,Pinnacle todavía no publicaba ese mercado,50.0
+304605,2026-12-20 16:30,fra.coupe_de_france,total,Under 2.5,Pinnacle,-122,54.95,51.2,51.23,-3.72,-3.72,-3.76,0.03,margen de la casa,"sin contar el margen, el precio no empeoró",48.8
+304612,2026-12-20 18:00,nfl,spread,Washington Commanders -5.5,Pinnacle,-110,52.38,51.16,49.54,-2.85,-2.85,-1.22,-1.63,movimiento posterior,Pinnacle se movió en contra después de registrar,50.5
+304618,2026-12-20 21:00,nba,ml,Memphis Grizzlies ML,DraftKings,-191,65.64,64.05,64.01,-1.62,-1.62,-1.58,-0.04,margen de la casa,"sin contar el margen, el precio no empeoró",36.0
+304626,2026-12-23 00:00,nhl,ml,New Jersey Devils ML,Unibet,-156,60.94,59.55,58.84,-2.1,-2.1,-1.39,-0.71,movimiento posterior,Pinnacle se movió en contra después de registrar,41.2
+304627,2026-12-23 00:00,nhl,ml,Montreal Canadiens ML,Pinnacle,-160,61.54,60.02,59.87,-1.67,-1.67,-1.51,-0.16,margen de la casa,"sin contar el margen, el precio no empeoró",40.1
+304630,2026-12-23 01:00,nhl,ml,Minnesota Wild ML,Unibet,-192,65.75,64.55,65.07,-0.68,-0.68,-1.2,0.52,margen de la casa,"sin contar el margen, el precio no empeoró",34.9
+304639,2026-12-24 00:00,nba,ml,Orlando Magic ML,Pinnacle,-157,61.09,59.55,60.18,-0.91,-0.91,-1.54,0.63,margen de la casa,"sin contar el margen, el precio no empeoró",39.8

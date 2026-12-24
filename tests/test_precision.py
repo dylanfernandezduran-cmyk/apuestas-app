@@ -200,9 +200,10 @@ def test_autopsia_separa_suerte_de_error():
     assert AU.classify(dict(base, clv=None))["code"] == "sorpresa"
     assert AU.classify(dict(status="GANADO", clv=-2.0))["code"] == "ganada_suerte"
     assert AU.classify(dict(status="PENDIENTE")) is None
-    acc = AU.signal_accuracy([dict(base, clv=1), dict(status="GANADO", signals_json='{"verdicts":{"movimiento":"a_favor"}}')])
+    pick = dict(market="ml", selection="home", odds=100, p_nv=.5, p_final=.5, signals_json='{"p_final":0.5,"verdicts":{"movimiento":"a_favor"}}')
+    acc = AU.signal_accuracy([dict(pick, id=1, status="PERDIDO", clv=1), dict(pick, id=2, status="GANADO")])
     mv = next(x for x in acc if x["key"] == "movimiento")
-    assert mv["n"] == 2 and mv["hit"] == 1
+    assert mv["n"] == 2 and mv["hit"] == 1 and mv["esperado"] == 50.0 and mv["clase_picks"] == "insuficiente"
 
 def test_segundo_principal_no_se_vuelve_sugerencia_y_inclinaciones_fuera_del_record(db):
     a = _a("valor", NOW + 2 * 3600, eid="9")

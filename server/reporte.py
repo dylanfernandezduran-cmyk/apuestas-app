@@ -129,7 +129,7 @@ def _main_options(out):
         fails = []
         r = CT.revisar(c, need, pk.get("ctx"))       # el mismo contrato que decide la publicación
         if r and r[1] not in ("sin_valor", "precio_cerca", "sin_pinnacle"): fails.append(r[2])
-        if mkt_against: fails.append("la línea o el dinero se movió en contra (en el récord: 72-86, −32u)")
+        if mkt_against: fails.append("la línea o el dinero se movió en contra (freno preventivo, en evaluación)")
         if evp is None: fails.append("sin precio de Pinnacle para comparar")
         elif evp < need: fails.append(f"valor contra Pinnacle {evp:+.1f}% (se exige {need:.1f}%)")
         if c.get("blocked"): fails.append(str(c.get("blocked")))
@@ -293,6 +293,11 @@ def build(out):
         from . import confianza as CF
         for o in main: o["conf"] = CF.score(out, o)
         CF.log(out, main)
+    except Exception:
+        pass
+    try:   # todas las opciones con lo que decía cada señal, antes del inicio: la base de la evaluación continua y de los cambios en simulación
+        from . import vigilancia as VG
+        VG.log(out, main)
     except Exception:
         pass
     try:   # campos por apuesta: intervalo con error de calibración real, apertura → actual, a favor / en contra, fuentes, cómo

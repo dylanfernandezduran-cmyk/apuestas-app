@@ -2,15 +2,17 @@
 
 Separa SUERTE de ERROR con el CLV (la cuota registrada contra el precio justo de cierre de Pinnacle):
   · perdido con CLV > 0  → «Buena apuesta, mala suerte» (era correcto apostarla)
-  · perdido con CLV < 0  → «Error de precio» (el mercado se movió en contra: sabía algo que el modelo no)
+  · perdido con CLV < 0  → «Pagaba menos que el cierre». NO explica la derrota: de 523 picks con ese defecto, 249 ganaron (exp. 32). Es una mala
+                           compra, y casi siempre es el margen de la casa: el CLV resta la cuota CON margen, así que −110 nace en −2.4 pp
   · perdido sin CLV claro y con 2+ señales a favor → «Sorpresa»; si no → «Sin ventaja clara»
   · ganado con CLV > 0   → «Ganada con valor»;  ganado con CLV < 0 → «Ganada de suerte»
-Además mide qué tan seguido acierta cada señal (movimiento, dinero, lesiones, forma…) y lista los segmentos del
+Además mide cada señal contra lo que ya decía el precio (server/evidencia.py) y lista los segmentos del
 récord que pierden (learn.py, con muestra mínima e intervalos). Sin dato, no hay etiqueta: nunca se inventa."""
 import json
 from collections import defaultdict
 
-from . import history
+from . import evidencia as EV, history
+from .odds import am_to_prob
 
 DONE = ("GANADO", "PERDIDO", "MEDIO_GANADO", "MEDIO_PERDIDO")
 CLV_EPS = 0.5          # pp: por debajo de esto el CLV se considera «igual al cierre»
@@ -18,7 +20,7 @@ MIN_N = 30
 
 LABELS = {
     "mala_suerte": ("Buena apuesta, mala suerte", "Perdió, pero el momio era mejor que el precio justo de cierre: apostarla era correcto."),
-    "error_precio": ("Error de precio", "El momio empeoró hasta el cierre: el mercado sabía algo que el modelo no."),
+    "error_precio": ("Pagaba menos que el cierre", "La cuota quedó por debajo del precio justo de cierre, por el margen de la casa o porque la línea se movió. No es la causa de la derrota."),
     "sorpresa": ("Sorpresa", "Perdió con varias señales a favor y sin movimiento en contra: resultado raro o noticia de último minuto."),
     "sin_ventaja": ("Sin ventaja clara", "Perdió sin señales claras a favor ni dato de cierre para saber si había valor."),
     "ganada_valor": ("Ganada con valor", "Ganó y además el momio era mejor que el de cierre."),
@@ -48,7 +50,7 @@ def _verdicts(r):
     except Exception:
         return {}
     v = (d or {}).get("verdicts") if isinstance(d, dict) else None
-    return v if isinstance(v, dict) else {}
+    return v if isinstance(v, dict) and (r.get("p_final") is None or EV.propia(r)) else {}      # las señales de otro pick del partido no cuentan
 
 
 def _why_lines(r):
@@ -93,7 +95,8 @@ def classify(r):
 CAUSAS = {
     "dato_equivocado": ("Precio o comparación equivocada", "El pick se apoyó en una cuota falsa o no tenía a Pinnacle para comparar. Es error nuestro, gane o pierda."),
     "lesion": ("Lesión después de registrarlo", "Un jugador importante del lado elegido quedó fuera entre el registro y el inicio."),
-    "mercado_en_contra": ("El mercado se movió en contra", "El precio justo de cierre fue peor que el que se tomó: había algo que no se vio."),
+    "pago_de_mas": ("Se pagó de más", "Al registrarlo, la cuota ya daba menos que el precio justo de Pinnacle: es el margen de la casa. Se sabía antes del partido."),
+    "mercado_en_contra": ("La línea se movió después", "Pinnacle se movió en contra entre el registro y el cierre. No se podía saber al registrarlo."),
     "poco_probable": ("Resultado poco probable", "El mercado le daba 70 % o más y aun así perdió."),
     "variacion": ("Variación normal", "No aparece ningún error: es la parte que se pierde aunque la elección sea buena."),
     "sin_dato": ("Sin datos para saberlo", "No hay precio de cierre: no se puede distinguir error de suerte."),
@@ -102,18 +105,29 @@ CAUSAS = {
 
 def causas(r, origen=None, lesiones=None):
     """Causas con evidencia de un pick PERDIDO (F9). Puede haber varias; «variación normal» sólo si no aparece ninguna otra.
-    -> (lista de {code,label,evidencia}, juicio): juicio = error (mala decisión) · bien_perdida (buena decisión que perdió) · sin_saber."""
+    -> (lista de {code,label,evidencia}, juicio): juicio = error (mala decisión: se sabía antes) · bien_perdida (buena decisión que perdió) · sin_saber."""
     if r.get("status") not in ("PERDIDO", "MEDIO_PERDIDO"): return [], None
     clv = _clv(r); out = []; add = lambda k, e: out.append(dict(code=k, label=CAUSAS[k][0], evidencia=e))
     if origen and not origen.get("ok"): add("dato_equivocado", origen["motivo"])
     if lesiones: add("lesion", "quedó fuera " + ", ".join(lesiones[:3]))
-    if clv is not None and clv < -CLV_EPS: add("mercado_en_contra", f"CLV {clv:+.1f} pp")
     try: p = float(r.get("p_nv"))
     except (TypeError, ValueError): p = None
+    mg = mv = None                       # CLV = margen pagado + movimiento posterior (exacto). Lo primero se sabía; lo segundo no
+    if p is not None and r.get("odds") is not None and not EV.cruzado(r):
+        mg = 100 * (p - am_to_prob(float(r["odds"]))); mv = None if clv is None else clv - mg
+    if mg is not None and mg < -CLV_EPS: add("pago_de_mas", f"{-mg:.1f} pp por encima del precio justo")
+    if mv is not None and mv < -CLV_EPS: add("mercado_en_contra", f"Pinnacle se movió {-mv:.1f} pp después de registrarlo")
     if p is not None and p >= 0.70 and not (origen and not origen.get("ok")): add("poco_probable", f"el mercado le daba {100 * p:.0f} %")
-    err = any(x["code"] in ("dato_equivocado", "mercado_en_contra") for x in out)
+    err = any(x["code"] in ("dato_equivocado", "pago_de_mas") for x in out)      # sólo lo que se podía saber ANTES del partido es mala decisión
     if not out: add(*(("sin_dato", "sin precio de cierre") if clv is None else ("variacion", f"CLV {clv:+.1f} pp" + (f"; el mercado le daba {100 * p:.0f} %" if p else ""))))
     return out, "error" if err else "sin_saber" if clv is None else "bien_perdida"
+
+
+def _compra(r):
+    """¿La cuota registrada pagaba lo justo contra Pinnacle en ese momento? Se mira igual en ganados y perdidos."""
+    p = EV._ref(r)
+    if p is None or r.get("odds") is None or EV.cruzado(r): return None
+    return "de_mas" if 100 * (p - am_to_prob(float(r["odds"]))) < -CLV_EPS else "justa"
 
 
 def _contexto(rows):
@@ -143,22 +157,8 @@ def _contexto(rows):
 
 
 def signal_accuracy(rows):
-    """Por señal: veces que dijo «a favor» o «en contra» y cuántas acertó (a favor y ganó / en contra y perdió)."""
-    acc = defaultdict(lambda: dict(n=0, hit=0))
-    for r in rows:
-        if r.get("status") not in DONE: continue
-        won = r["status"] in ("GANADO", "MEDIO_GANADO")
-        for k, x in _verdicts(r).items():
-            if x not in ("a_favor", "en_contra"): continue
-            a = acc[k]; a["n"] += 1
-            if (x == "a_favor" and won) or (x == "en_contra" and not won): a["hit"] += 1
-    out = []
-    for k, a in acc.items():
-        pct = round(100 * a["hit"] / a["n"], 1) if a["n"] else None
-        out.append(dict(key=k, name=SIGNAL_NAMES.get(k, k), n=a["n"], hit=a["hit"], pct=pct,
-                        verdict=("pocos datos" if a["n"] < MIN_N else "ayuda" if pct >= 55 else "no ayuda" if pct < 48 else "neutra")))
-    out.sort(key=lambda x: (-x["n"]))
-    return out
+    """Cada señal contra lo que ya prometía el precio de Pinnacle, con una de las cinco clases de server/evidencia.py."""
+    return EV.senales(rows, SIGNAL_NAMES)
 
 
 def _rows(days=None):
@@ -182,13 +182,15 @@ def board(limit=40):
     rows = _rows()
     counts = defaultdict(int)
     recent = []
-    O, Ls = _contexto(rows); nc, nj = defaultdict(int), defaultdict(int)
+    O, Ls = _contexto(rows); nc, nj = defaultdict(int), defaultdict(int); compra = {}
     for r in rows:
         k = classify(r)
         if not k: continue
         counts[k["code"]] += 1
         cs, juicio = causas(r, O.get(r.get("id")), Ls.get(r.get("id")))
         for x in cs: nc[x["code"]] += 1
+        d = _compra(r)
+        if d: compra.setdefault(d, dict(ganados=0, perdidos=0))["ganados" if k["won"] else "perdidos"] += 1
         if juicio: nj[juicio] += 1
         if len(recent) < limit:
             recent.append(dict(id=r.get("id"), label=r.get("label"), sport=r.get("sport"), league=r.get("league"), eid=r.get("eid"),
@@ -206,8 +208,8 @@ def board(limit=40):
     except Exception:
         fails, works = [], []
     base = [r for r in rows if r.get("id") in O]; res = lambda ok: _resumen([r for r in base if O[r["id"]]["ok"] == ok])
-    return dict(causas=[dict(code=k, label=v[0], detail=v[1], n=nc.get(k, 0)) for k, v in CAUSAS.items()], juicio=dict(nj), con_base=res(True), sin_base=res(False),
+    return dict(compra=compra, causas=[dict(code=k, label=v[0], detail=v[1], n=nc.get(k, 0)) for k, v in CAUSAS.items()], juicio=dict(nj), con_base=res(True), sin_base=res(False),
                 counts=dict(counts), total=sum(counts.values()), lost=lost,
                 bad_luck_share=(round(100 * nj["bien_perdida"] / lost, 1) if lost else None),
                 labels={k: dict(label=v[0], detail=v[1]) for k, v in LABELS.items()},
-                signals=signal_accuracy(rows), fails=fails[:8], works=works[:6], recent=recent, min_n=MIN_N)
+                signals=signal_accuracy(rows), clases={k: dict(label=v[0], detail=v[1]) for k, v in EV.CLASES.items()}, auditoria=EV.auditoria(), fails=fails[:8], works=works[:6], recent=recent, min_n=MIN_N)

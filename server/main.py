@@ -411,6 +411,10 @@ async def autopsia():
         from . import alineacion as ALI, errores_props as EP
         EP.actualizar(ALI.historia()); b["props"] = EP.tablero()
     except Exception as ex: b["props_error"] = type(ex).__name__
+    try:      # degradación y cambios en simulación; avisa por el mismo canal que las revisiones de modelos
+        from . import vigilancia as VG
+        b["vigilancia"] = VG.run(); VG.avisar(b["vigilancia"]["nuevas"])
+    except Exception as ex: b["vigilancia_error"] = type(ex).__name__
     return b
 
 @app.get("/api/movimientos")

@@ -247,7 +247,7 @@ def test_ficha_sin_pinnacle_no_inventa_probabilidad(db):
 def test_causas_distinguen_error_de_mala_suerte():
     from server import autopsia as A
     r = dict(status="PERDIDO", clv=1.8, p_nv=.55); c, j = A.causas(r, dict(ok=True)); assert [x["code"] for x in c] == ["variacion"] and j == "bien_perdida"
-    c, j = A.causas(dict(r, clv=-2.0), dict(ok=True)); assert [x["code"] for x in c] == ["mercado_en_contra"] and j == "error"
+    c, j = A.causas(dict(r, clv=-2.0, odds=-122), dict(ok=True)); assert [x["code"] for x in c] == ["mercado_en_contra"] and j == "bien_perdida"      # se pagó lo justo y la línea se movió después: no se podía saber
     c, j = A.causas(dict(r, clv=None), dict(ok=False, motivo="precio falso"), ["Fulano"]); assert [x["code"] for x in c] == ["dato_equivocado", "lesion"] and j == "error"
     c, j = A.causas(dict(r, clv=None), None); assert [x["code"] for x in c] == ["sin_dato"] and j == "sin_saber"
     assert A.causas(dict(r, status="GANADO")) == ([], None) and A.causas(dict(r, p_nv=.8))[0][0]["code"] == "poco_probable"

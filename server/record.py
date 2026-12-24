@@ -182,13 +182,28 @@ def extract(a, now=None):
         return out
 
 def _stamp_conf_ev(rows, a):
+    """Nivel de datos, EV, señales y explicación de cada fila. Las señales son de ESA apuesta: antes se copiaban las del pick principal
+    a todos los picks del partido (111 de 627 registros hasta el 24-dic-2026 llevaban las de otro mercado o del lado contrario)."""
     pk = ((a or {}).get("picks") or {})
     conf = pk.get("confidence") or {}
     level = conf.get("level")
-    why = pk.get("why")
-    sig = pk.get("signals_json") or ((why or {}).get("signals") if isinstance(why, dict) else None)
     import json as _json
+    from . import evidencia as EV
+    ld = pk.get("lean") or {}; cands = [c for c in (pk.get("suggestions") or []) + (pk.get("candidates") or []) if c]
+    es = lambda c, r: MKT.get(c.get("market")) == r.get("market") and c.get("side") == r.get("selection") and (r.get("market") == "ml" or c.get("line") == r.get("line"))
+    def _propias(r):
+        """(señales, explicación) de la fila: las del principal si es él; si no, se calculan para su propio candidato. Sin candidato, nada."""
+        why = pk.get("why"); sig = pk.get("signals_json") or ((why or {}).get("signals") if isinstance(why, dict) else None)
+        if ld and es(ld, r): return (dict(sig, de=EV.clave(r)) if isinstance(sig, dict) else sig), why
+        c = next((c for c in cands if es(c, r)), None)
+        if c is None: return None, None
+        try:
+            from . import learn, quality as Q
+            s = dict(learn.snapshot_signals(Q.panel(a, c, a.get("pred")), c, conf), de=EV.clave(r))
+        except Exception: s = None
+        return s, (dict(why, signals=s, lines=c.get("why_short") or []) if isinstance(why, dict) else None)
     for r in rows:
+        sig, why = _propias(r)
         if r.get("conf_level") is None: r["conf_level"] = level
         if r.get("ev") is None:
             ev = None
