@@ -485,6 +485,15 @@ async def mas_casas():
     except Exception: pass
     return MC.board()
 
+@app.get("/api/momios_mx")
+async def momios_mx():
+    """Casinos mexicanos (Winpot) vs Pinnacle vía OddsPapi: precios observados por el agregador, EV sólo con pareja exacta."""
+    from . import momios_mx as MX
+    import asyncio
+    try: await asyncio.to_thread(MX.refresh)
+    except Exception: pass
+    return MX.board()
+
 @app.get("/api/cuotas_ext")
 async def cuotas_ext():
     """The Odds API / TheRundown / SportWizzard (sólo si hay llave y con tope propio). Devuelve consumo, nunca llaves."""
