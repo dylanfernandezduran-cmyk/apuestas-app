@@ -43,7 +43,7 @@ async function viewCasinos(){
       <td><div class="cx-sel">${selTxt(p,g)}</div><div class="cx-mk">${E(mkTxt(p))} · ${E(p.period)}</div></td>
       <td class="m"><b>${odd(p.price,c)}</b>${p.opening&&p.opening!==p.price?`<small>abrió ${odd(p.opening,c)}</small>`:''}</td>
       <td class="m">${odd(p.pinnacle,c)}</td><td class="m">${p.fair_odds?odd(p.fair_odds,c):'—'}</td>
-      <td class="m ${p.ev>0?'pos':p.ev<0?'neg':''}">${p.ev==null?'—':(p.ev>0?'+':'')+p.ev+'%'}</td>
+      <td class="m ${p.revisar?'amb':p.ev>0?'pos':p.ev<0?'neg':''}">${p.ev==null?'—':(p.ev>0?'+':'')+p.ev+'%'}${p.revisar?'<small>revisar: diferencia demasiado grande</small>':''}</td>
       <td class="m">${p.min_ok?odd(p.min_ok,c):'—'}</td><td class="m"><small>${age(p.age_min)}${p.stale?' · viejo':''}${p.active?'':' · suspendido'}</small></td></tr>`;
   const juego=g=>{ const ps=g.precios.slice().sort((a,b)=>(b.valor-a.valor)||((b.ev??-99)-(a.ev??-99))).slice(0,40);
     return `<section class="ds-card cx-g"><div class="cx-gh"><div><b>${E(g.away)} @ ${E(g.home)}</b><div class="ds-f">${E(String(g.league).toUpperCase())} · ${E(hora(g.start_ts))}</div></div>
@@ -55,7 +55,7 @@ async function viewCasinos(){
     <div class="cx-chips">${chips}</div>
     <div class="cx-chips">${tg('fmt',c.fmt==='dec'?'Decimal':'Americano',true)}${tg('min160','Cuota mínima 1.60',c.min160)}${tg('solo','Sólo con valor',c.solo)}</div>
     ${bloqueada?`<div class="note">${E(bloqueada.n)}: ${E(bloqueada.why)}. No se muestran precios de otra casa en su lugar.</div>`:''}
-    <div class="ds-f" style="margin:6px 2px 12px">${d.n_precios||0} precios de Winpot · ${d.n_comparables||0} con pareja exacta en Pinnacle · ${d.n_valor||0} con valor. ${E(d.aviso||'')}</div>
+    <div class="ds-f" style="margin:6px 2px 12px">${d.n_precios||0} precios de Winpot · ${d.n_comparables||0} con pareja exacta en Pinnacle · ${d.n_valor||0} con valor${d.n_revisar?` · ${d.n_revisar} por revisar (EV &gt; 10 %: casi siempre precio viejo)`:''}. ${E(d.aviso||'')}</div>
     ${juegos.length?juegos.map(juego).join(''):`<div class="ds-card ds-empty">${d.activo?'No hay precios comparables con estos filtros.':'Falta la llave de OddsPapi (secreto ODDSPAPI_KEY).'}</div>`}
     <div class="ds-sec"><h2>Mis casinos</h2></div>
     <div class="ds-card"><div class="cx-chips">${CASAS.map(x=>`<button type="button" class="pill${c.mis.includes(x.id)?' on':''}" data-m="${x.id}" ${x.ok?'':'aria-disabled="true"'}>${E(x.n)}${x.ok?'':' · sin datos'}</button>`).join('')}</div>
