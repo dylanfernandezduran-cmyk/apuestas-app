@@ -90,3 +90,12 @@ def test_ev_enorme_se_marca_revisar_no_valor(db):
     M.save(M.parse([_fx("pinnacle", 1.95, 1.95)], "pinnacle", now), now)
     r = next(x for x in M.compare(now) if x["market"] == "spread" and x["selection"] == "home")
     assert r["ev"] == 30.0 and r["revisar"] and not r["valor"]
+
+
+def test_movimiento_en_lo_destacado(db):
+    t0 = time.time()
+    M.save(M.parse([_fx("winpot.mx", 2.05, 1.8)], "winpot.mx", t0), t0)
+    M.save(M.parse([_fx("winpot.mx", 2.10, 1.75)], "winpot.mx", t0 + 60), t0 + 60)
+    M.save(M.parse([_fx("pinnacle", 1.95, 1.95)], "pinnacle", t0 + 60), t0 + 60)
+    r = next(x for x in M.compare(t0 + 61) if x["market"] == "spread" and x["selection"] == "home")
+    assert r["valor"] and [p for _, p in r["hist"]] == [2.05, 2.10] and len(r["hist_pin"]) == 1

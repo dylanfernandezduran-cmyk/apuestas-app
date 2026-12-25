@@ -544,3 +544,6 @@ html[data-theme] .ib{position:relative;width:26px!important;height:26px!importan
 .cx-sel{font-weight:600}.cx-mk{color:var(--label-2);font-size:12px}
 .cx-val td{background:rgba(var(--green-rgb),.08)}.cx-val td:first-child{box-shadow:inset 3px 0 0 var(--green)}
 .cx-old td{opacity:.55}
+.cx-sp{display:block;margin-bottom:2px;color:var(--label-2)}
+.cx-more{display:block;width:calc(100% - 32px);margin:10px 16px 0;min-height:40px;border:0;border-radius:12px;background:var(--fill);color:var(--blue);font:600 14px var(--font);cursor:pointer}
+.cx-wrap .d{white-space:normal!important;overflow:visible!important}
