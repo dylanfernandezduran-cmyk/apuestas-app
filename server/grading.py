@@ -233,6 +233,31 @@ def score_line_futbol(home, hs, as_, away):
     """Fútbol: el primer equipo es el local -> 'Local 2 - 1 Visitante' (el marcador sigue el orden de los equipos)."""
     return f"{home} {hs} - {as_} {away}"
 
+OLD_SO_NOTE = "Tanda de penales: el gol decisivo no cuenta para el total"
+FIX_SO_NOTE = "Recalificado (25-dic-2026): la tanda cuenta un gol para el ganador también en el total, como liquidan las casas"
+
+
+def _fix_shootout_totals(now):
+    """Corrección única e idempotente de los totales de NHL calificados con la regla anterior (tanda sin gol en el total).
+    El marcador final guardado es el de ESPN, que ya incluye el gol de la tanda: se vuelve a liquidar con él y se deja nota."""
+    try:
+        with R.history._lock:
+            c = R._c()
+            if c is None: return 0
+            rows = c.execute("SELECT id, selection, line, odds, final_home, final_away, status FROM picks WHERE market='total' AND note=? "
+                             "AND final_home IS NOT NULL AND final_away IS NOT NULL", (OLD_SO_NOTE,)).fetchall()
+            n = 0
+            for pid, sel, line, odds, fh, fa, st0 in rows:
+                st = settle("total", sel, line, dict(home=fh, away=fa))
+                if st is None: continue
+                c.execute("UPDATE picks SET status=?, units=?, note=?, updated_at=? WHERE id=?", (st, R.profit(st, odds), FIX_SO_NOTE + f" (antes: {st0})", int(now), pid))
+                n += 1
+            c.commit()
+            return n
+    except Exception:
+        return 0
+
+
 async def grade_pending(now=None, limit=500):
     """Califica todo lo pendiente cuyo juego ya empezó. Agrupa por juego (una consulta por juego). Devuelve resumen."""
     now = now or time.time()
@@ -249,6 +274,7 @@ async def grade_pending(now=None, limit=500):
                 c.commit()
     except Exception:
         pass
+    _fix_shootout_totals(now)
     R.activate_started(now)
     rows = R.pending(now, limit)
     by = {}
