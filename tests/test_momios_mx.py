@@ -82,3 +82,11 @@ def test_caliente_restringido_y_sin_llave(db, monkeypatch):
     est = {c["slug"]: c["estado"] for c in h["casas"]}
     assert est["caliente"] == "ACCESO RESTRINGIDO" and est["winpot.mx"] == "SIN LLAVE"
     assert M.refresh(force=True)["estado"] == "SIN LLAVE"
+
+
+def test_ev_enorme_se_marca_revisar_no_valor(db):
+    now = time.time()
+    M.save(M.parse([_fx("winpot.mx", 2.60, 1.40)], "winpot.mx", now), now)
+    M.save(M.parse([_fx("pinnacle", 1.95, 1.95)], "pinnacle", now), now)
+    r = next(x for x in M.compare(now) if x["market"] == "spread" and x["selection"] == "home")
+    assert r["ev"] == 30.0 and r["revisar"] and not r["valor"]

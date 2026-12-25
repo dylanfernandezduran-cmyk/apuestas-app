@@ -31,6 +31,7 @@ GROUPS = [("nba", "nfl", "nhl", "mlb", "mex.1"), ("eng.1", "esp.1", "uefa.champi
 REFRESH_HOURS = (9, 16)                         # CDMX: mañana y antes de los juegos de la tarde
 STALE_H = 3.0                                   # precio más viejo que esto: «desactualizado»
 EV_MIN, DEC_MIN = 0.02, 1.60
+EV_MAX = 0.10                                   # EV > 10 % contra Pinnacle: casi siempre precio viejo o feed distinto -> «revisar», no valor
 KEEP_DAYS = 10
 _CAT = None
 
@@ -270,7 +271,8 @@ def compare(now=None, book="winpot.mx"):
                         ev=round(ev * 100, 2) if ev is not None else None, min_ok=round(max(DEC_MIN, (1 + EV_MIN) / fair), 3) if fair else None,
                         opening=r["first_price"], low=r["min_price"], high=r["max_price"], changes=r["n_changes"], active=bool(r["active"]),
                         age_min=round(age_h * 60), stale=stale, url=r["url"], why=why,
-                        valor=bool(ev is not None and ev >= EV_MIN and r["price"] >= DEC_MIN and r["active"] and not stale)))
+                        revisar=bool(ev is not None and ev > EV_MAX),
+                        valor=bool(ev is not None and EV_MIN <= ev <= EV_MAX and r["price"] >= DEC_MIN and r["active"] and not stale)))
     out.sort(key=lambda x: (x["start_ts"], x["fixture"], -(x["ev"] if x["ev"] is not None else -99)))
     return out
 
@@ -313,6 +315,7 @@ def board(now=None):
         g["precios"].append(r)
     gl = sorted(games.values(), key=lambda g: g["start_ts"])
     return dict(activo=bool(MC.key()), juegos=gl, n_precios=len(rows), n_comparables=sum(1 for r in rows if r["fair_p"] is not None), n_valor=sum(1 for r in rows if r["valor"]),
+                n_revisar=sum(1 for r in rows if r["revisar"]),
                 salud=health(now), ts=int(now),
                 aviso="Winpot vía OddsPapi (agregador). OddsPapi indica que su feed es copia del de Lottoland: confirma el momio en winpot.mx antes de apostar. "
                       "EV contra Pinnacle sin margen, sólo con la pareja exacta (mercado, línea, periodo y selección).")
