@@ -1,9 +1,11 @@
-"""Proveedores de cuotas con llave (planes gratis): The Odds API, TheRundown y SportWizzard.
+"""Proveedores de cuotas con llave (planes gratis): The Odds API, TheRundown, PropLine, BetStack, Betting Data API, SportWizzard y OddsLink.
 
-Cada uno se prende SOLO si existe su secreto en GitHub Actions (THE_ODDS_API_KEY, RUNDOWN_API_KEY, SPORTWIZZARD_API_KEY).
+Cada uno se prende SOLO si existe su secreto en GitHub Actions (`env` en PROV).
 Todo pasa a un esquema común (tabla ext_odds): proveedor, liga, partido de ESPN, casa, mercado, lado, línea, momio decimal, hora.
 Sólo se guarda un precio cuando cambió (historial propio sin duplicados). Cada proveedor tiene tope diario y mensual propio,
-por debajo de su plan gratis; si se acerca al límite (o el proveedor responde 429) se apaga hasta el día/mes siguiente.
+por debajo de su plan gratis; si se acerca al límite se apaga hasta el día/mes siguiente. Un 429 por ir muy rápido espera lo que pida el
+proveedor (Retry-After); un 429 por cupo agotado hace pausa larga. El saldo que manda el proveedor (`x-requests-remaining`) caduca: al
+cambiar de mes, o tras 24 h sin noticias, se permite UNA consulta para volver a preguntarlo (antes se quedaba apagado para siempre).
 Nada se inventa: si la respuesta no trae un dato, no hay dato; si el formato no se reconoce, se registra como error."""
 import json, os, time
 from datetime import datetime, timedelta, timezone
@@ -27,7 +29,21 @@ PROV = {
                         every_h=6, max_day=20, max_month=600, free_month=750, unit="consultas"),
     "sportwizzard": dict(name="SportWizzard", env="SPORTWIZZARD_API_KEY", host="api.sportwizzard.com",
                          every_h=3, max_day=40, max_month=1000, free_month=None, unit="consultas"),
+    # OddsLink (gratis 1,000 consultas/mes, sin tarjeta, corte duro sin cobros extra): 1 consulta = todas las casas de una liga, con Pinnacle
+    "oddslink": dict(name="OddsLink", env="ODDSLINK_API_KEY", host="oddslink.app",
+                     every_h=3, max_day=30, max_month=900, free_month=1000, unit="consultas"),
+    # SportsGameOdds (gratis 2,500 «objetos»/mes = partidos devueltos, no consultas): props de NBA en FanDuel, DraftKings, BetMGM y Caesars
+    "sportsgameodds": dict(name="SportsGameOdds", env="SPORTSGAMEODDS_API_KEY", host="api.sportsgameodds.com",
+                           every_h=4, max_day=75, max_month=2300, free_month=2500, unit="partidos"),
 }
+# sólo las estadísticas que su documentación pública nombra; las demás se descartan hasta verlas en una respuesta real
+SGO_STAT = {"points": "pts", "rebounds": "reb", "assists": "ast", "steals": "stl"}
+SGO_LIMITE = 12             # partidos por consulta (cada partido devuelto cuenta como 1 objeto)
+OL_SPORT = {"nba": "nba", "nfl": "nfl", "nhl": "nhl", "mlb": "mlb"}
+RESERVA = 20                # consultas/créditos que nunca se tocan (para otras pruebas del dueño de la llave)
+SALDO_H = 24                # el saldo oficial sirve 24 h; después se vuelve a preguntar
+PAUSA_CUPO_H, PAUSA_RITMO_S = 6, 120
+ESPERA_REINTENTO = 1.5
 TOA_SPORT = {"nba": "basketball_nba", "nfl": "americanfootball_nfl", "nhl": "icehockey_nhl", "mlb": "baseball_mlb"}
 # 10 casas = cuesta como 1 región (3 mercados -> 3 créditos por deporte)
 TOA_BOOKS = "pinnacle,draftkings,fanduel,betmgm,williamhill_us,betrivers,espnbet,bovada,betonlineag,lowvig"
@@ -235,19 +251,45 @@ def _spend(pid, n=1, now=None):
         c.execute("INSERT INTO ext_calls VALUES(?,?,?) ON CONFLICT(provider, day) DO UPDATE SET n = n + excluded.n", (pid, d, n)); c.commit()
 
 
-def sin_creditos(pid):
-    """True si el proveedor dice que ya no quedan créditos para otra consulta (se conserva una reserva de 20)."""
+def saldo(pid, now=None):
+    """Saldo oficial (lo que dijo el proveedor) si sigue vigente; None si no lo publica o ya caducó (cambio de mes UTC o > 24 h)."""
+    now = now or time.time()
     rem = _meta(f"{pid}:remaining")
-    return rem is not None and rem < PROV[pid].get("cost", 1) + 20
+    if rem is None: return None
+    ts = _meta(f"{pid}:remaining_ts") or _meta(f"{pid}:last_run") or now
+    mes = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m")
+    return None if (mes(ts) != mes(now) or now - ts > SALDO_H * 3600) else rem
+
+
+def sin_creditos(pid, now=None):
+    """True si el último saldo publicado por el proveedor (de este mes) ya no alcanza para otra consulta sin tocar la reserva."""
+    now = now or time.time()
+    rem = _meta(f"{pid}:remaining")
+    if rem is None or rem >= PROV[pid].get("cost", 1) + RESERVA: return False
+    ts = _meta(f"{pid}:remaining_ts") or _meta(f"{pid}:last_run") or now
+    mes = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m")
+    return mes(ts) == mes(now)
 
 
 def can_spend(pid, cost=1, now=None):
+    now = now or time.time()
     p, u = PROV[pid], usage(pid, now)
-    blocked = _meta(f"{pid}:blocked_until") or 0
-    if blocked > (now or time.time()): return False
-    rem = _meta(f"{pid}:remaining")
-    if rem is not None and rem < cost + 20: return False            # el proveedor dice que queda poco: no se arriesga
+    if (_meta(f"{pid}:blocked_until") or 0) > now: return False
+    rem = saldo(pid, now)
+    if rem is not None and rem < cost + RESERVA: return False       # el proveedor dice que queda poco: no se arriesga
     return u["day"] + cost <= p["max_day"] and u["month"] + cost <= p["max_month"]
+
+
+def _retry_after(hd, tope=6 * 3600):
+    try: return max(1, min(int(float(hd.get("retry-after"))), tope))
+    except (TypeError, ValueError): return None
+
+
+def _es_cupo(r):
+    """¿El 429/403 dice que se acabó el cupo (y no que se fue muy rápido)? Se lee el código del error, no se adivina."""
+    try: t = str(getattr(r, "text", "") or "")[:600].upper()
+    except Exception: t = ""
+    return any(x in t for x in ("ALLOWANCE_SPENT", "OUT_OF_USAGE", "QUOTA", "MONTHLY", "DAILY LIMIT", "USAGE CREDITS"))
 
 
 def _http(pid, url, params=None, headers=None, cost=1, now=None, getter=None):
@@ -256,17 +298,30 @@ def _http(pid, url, params=None, headers=None, cost=1, now=None, getter=None):
     host = PROV[pid]["host"]
     if not can_spend(pid, cost, now): return None
     _spend(pid, cost, now)
-    try:
-        r = (getter or httpx.get)(url, params=params or {}, headers=headers or {}, timeout=20)
-    except Exception as e:
-        host_event(host, False, type(e).__name__); return None
+    t0 = now or time.time()
+    r = None
+    for intento in (0, 1):                                    # un solo reintento, sólo si el servidor falló (no cuenta doble en su plan)
+        try:
+            r = (getter or httpx.get)(url, params=params or {}, headers=headers or {}, timeout=20)
+        except Exception as e:
+            if intento or not isinstance(e, (httpx.TimeoutException, httpx.TransportError)):
+                host_event(host, False, type(e).__name__); return None
+            time.sleep(ESPERA_REINTENTO); continue
+        if r.status_code in (500, 502, 503, 504) and not intento:
+            time.sleep(ESPERA_REINTENTO); continue
+        break
     hd = {k.lower(): v for k, v in (getattr(r, "headers", None) or {}).items()}
-    if "x-requests-remaining" in hd:
-        try: _meta(f"{pid}:remaining", float(hd["x-requests-remaining"]))
-        except Exception: pass
-    if r.status_code == 429:
-        host_event(host, False, "HTTP 429 (cupo agotado)")
-        _meta(f"{pid}:blocked_until", int((now or time.time()) + 6 * 3600)); return None
+    for campo, dest in (("x-requests-remaining", "remaining"), ("x-requests-used", "used")):
+        if campo in hd:
+            try: _meta(f"{pid}:{dest}", float(hd[campo])); _meta(f"{pid}:{dest}_ts", int(t0))
+            except Exception: pass
+    if r.status_code == 429 or (r.status_code in (402, 403) and _es_cupo(r)):
+        ra = _retry_after(hd)
+        cupo = _es_cupo(r) or (ra or 0) > 600 or (ra is None and r.status_code == 429)
+        espera = (ra or PAUSA_CUPO_H * 3600) if cupo else ra
+        _meta(f"{pid}:blocked_until", int(t0 + max(espera, PAUSA_RITMO_S)))
+        _meta(f"{pid}:blocked_why", "cupo" if cupo else "ritmo")
+        host_event(host, False, f"HTTP {r.status_code} ({'cupo agotado' if cupo else 'muy rápido'})"); return None
     if r.status_code in (401, 403):
         host_event(host, False, f"HTTP {r.status_code} (llave rechazada)"); return None
     if r.status_code != 200:
@@ -689,10 +744,90 @@ async def run_bettingdata(now=None, getter=None):
     return n
 
 
+async def run_oddslink(now=None, getter=None):
+    """OddsLink: 1 consulta por liga = todas sus casas (incluida Pinnacle) con ganador, hándicap y total del partido completo.
+    Su formato es el mismo de The Odds API (home_team/away_team, bookmakers[].markets[].outcomes[]), así que usa el mismo intérprete."""
+    pid = "oddslink"; now = now or time.time(); k = key(pid)
+    if not k or not _due(pid, now): return 0
+    _meta(f"{pid}:last_run", int(now))
+    n = 0
+    for lg in LEAGUES:
+        games = await _games(lg)
+        if not games: continue
+        pl = _http(pid, f"https://oddslink.app/v1/sports/{OL_SPORT[lg]}/odds", dict(markets="h2h,spreads,totals", oddsFormat="decimal"),
+                   headers={"X-API-Key": k}, now=now, getter=getter)
+        if pl is None: continue
+        if getter is None: time.sleep(0.6)                    # plan gratis: 2 consultas por segundo
+        n += store(pid, lg, games, [(e, main_lines(r)) for e, r in parse_toa(solo_partido(pl))], now)
+    return n
+
+
+def parse_sgo(payload):
+    """SportsGameOdds v2 /events -> [(evento, [filas de props])]. Sólo jugador + partido completo + over/under, casa disponible y previo al inicio.
+    El evento usa los nombres de equipo que trae la respuesta; si faltan, se descarta (nunca se adivina el partido)."""
+    out = []
+    for ev in (payload or {}).get("data") or [] if isinstance(payload, dict) else []:
+        st = ev.get("status") or {}
+        if st.get("started") or st.get("live") or st.get("ended") or st.get("cancelled"): continue
+        tm = ev.get("teams") or {}
+        nom = lambda t: ((t or {}).get("names") or {}).get("long") or (t or {}).get("name")
+        h, a, ini = nom(tm.get("home")), nom(tm.get("away")), _iso(st.get("startsAt"))
+        if not (h and a and ini): continue
+        jug, rows = ev.get("players") or {}, []
+        for o in (ev.get("odds") or {}).values():
+            k = SGO_STAT.get(o.get("statID")); pl = (jug.get(o.get("playerID")) or {}).get("name")
+            if not k or not pl or o.get("periodID") != "game" or o.get("betTypeID") != "ou" or o.get("sideID") not in ("over", "under"): continue
+            if o.get("started") or o.get("ended") or o.get("cancelled"): continue
+            for casa, b in (o.get("byBookmaker") or {}).items():
+                if b.get("available") is not True: continue                       # suspendido o retirado: no es un precio vigente
+                try: am, ln = int(float(str(b.get("odds")).replace("+", ""))), float(b.get("overUnder"))
+                except (TypeError, ValueError): continue
+                if -100 < am < 100: continue
+                rows.append(dict(book=norm_book(casa), player=pl, aid=None, key=k, side=o["sideID"], line=ln, price=am))
+        out.append((dict(home=h, away=a, start=ini), rows))
+    return out
+
+
+async def run_sportsgameodds(now=None, getter=None):
+    """Props de NBA. Cada partido devuelto gasta 1 objeto, por eso se piden sólo los que empiezan en las próximas 24 h."""
+    from . import data, nbanhl
+    from .cache import host_event
+    from .market import match_event
+    pid = "sportsgameodds"; now = now or time.time(); k = key(pid)
+    if not k or not _due(pid, now): return 0
+    _meta(f"{pid}:last_run", int(now))
+    games = [g for g in await _games("nba") if (lambda d: d and now < d.timestamp() < now + 86400)(data.parse_dt(g.get("date")))]
+    if not games: return 0
+    lim = min(len(games), SGO_LIMITE)
+    iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    pl = _http(pid, "https://api.sportsgameodds.com/v2/events", dict(leagueID="NBA", oddsAvailable="true", startsAfter=iso(now), startsBefore=iso(now + 86400), limit=lim),
+               headers={"X-Api-Key": k}, cost=lim, now=now, getter=getter)
+    if pl is None: return 0
+    par = parse_sgo(pl)
+    if (pl.get("data") if isinstance(pl, dict) else None) and not any(r for _, r in par):
+        host_event(PROV[pid]["host"], False, "formato no reconocido (sin props legibles)")
+    evs, n = [dict(e, rows=r) for e, r in par], 0
+    for g in games:
+        ev, _ = match_event(evs, g["home"]["name"], g["away"]["name"], data.parse_dt(g.get("date")))
+        if ev and ev["rows"]:
+            n += nbanhl.store("nba", str(g["id"]), pid, main_prop_lines(ev["rows"], nbanhl.pin_prop_lines("nba", str(g["id"]))), now)
+    return n
+
+
+def solo_partido(payload):
+    """Quita los mercados de cuartos/mitades (campo `period`) y los partidos ya empezados: aquí sólo se guarda el partido completo previo."""
+    out = []
+    for ev in payload if isinstance(payload, list) else []:
+        if not isinstance(ev, dict) or ev.get("is_live"): continue
+        out.append(dict(ev, bookmakers=[dict(b, markets=[m for m in b.get("markets") or [] if not m.get("period")]) for b in ev.get("bookmakers") or []]))
+    return out
+
+
 async def run_all(now=None):
     out = {}
     for pid, fn in (("propline", run_propline), ("theoddsapi", run_toa), ("therundown", run_rundown), ("sportwizzard", run_sportwizzard),
-                    ("betstack", run_betstack), ("bettingdata", run_bettingdata)):
+                    ("betstack", run_betstack), ("bettingdata", run_bettingdata), ("oddslink", run_oddslink),
+                    ("sportsgameodds", run_sportsgameodds)):
         try: out[pid] = await fn(now)
         except Exception as e: out[pid] = f"error {type(e).__name__}"
     return out
@@ -704,7 +839,8 @@ def status(now=None):
     for pid, p in PROV.items():
         u = usage(pid, now)
         res[pid] = dict(key_ok=bool(key(pid)), used_day=u["day"], cap_day=p["max_day"], used_month=u["month"], cap_month=p["max_month"],
-                        free_month=p["free_month"], unit=p["unit"], remaining=_meta(f"{pid}:remaining"), sin_creditos=sin_creditos(pid),
-                        blocked_until=_meta(f"{pid}:blocked_until"), last_run=_meta(f"{pid}:last_run"), shape=_meta(f"{pid}:shape"),
+                        free_month=p["free_month"], unit=p["unit"], remaining=_meta(f"{pid}:remaining"), sin_creditos=sin_creditos(pid, now),
+                        remaining_ts=_meta(f"{pid}:remaining_ts"), used_official=_meta(f"{pid}:used"), every_h=p["every_h"],
+                        blocked_until=_meta(f"{pid}:blocked_until"), blocked_why=_meta(f"{pid}:blocked_why"), last_run=_meta(f"{pid}:last_run"), shape=_meta(f"{pid}:shape"),
                         matched=({lg: _meta(f"{pid}:{lg}:matched") for lg in ("nba", "nhl")} if pid == "propline" else None))
     return res

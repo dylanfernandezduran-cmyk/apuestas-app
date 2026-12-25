@@ -772,7 +772,7 @@ setTimeout(()=>{ if(typeof pzBellDot==='function') pzBellDot(); }, 3500);
   window.addEventListener('scroll',()=>{ const n=window.scrollY; if(Math.abs(n-y)<6) return;
     document.body.classList.toggle('pz-down', n>y && n>120); y=n; clearTimeout(t); t=setTimeout(()=>document.body.classList.remove('pz-down'),1200); },{passive:true}); })();
 // ---------- Fuentes de datos: panel de proveedores (sólo lectura; las llaves nunca llegan a la app)
-const PZ_PST={ok:['pos','● Activo'],tope:['pos','● Activo · tope del día'],sin_cupo:['neg','● Sin créditos'],error:['neg','● Con error'],viejo:['neg','● Sin respuesta reciente'],sin_datos:['mut','○ Sin datos'],sin_llave:['mut','○ Sin llave'],no_conectado:['mut','○ No conectado']};
+const PZ_PST={ok:['pos','● Activo'],tope:['pos','● Activo · tope del día'],sin_cupo:['neg','● Sin créditos'],error:['neg','● Con error'],viejo:['neg','● Sin respuesta reciente'],pausa:['mut','◐ En pausa'],en_espera:['mut','◐ En espera'],sin_datos:['mut','○ Sin datos'],sin_llave:['mut','○ Sin llave'],no_conectado:['mut','○ No conectado']};
 const pzAgo=ts=>{ if(!ts) return '—'; const m=Math.round((Date.now()/1000-ts)/60); return m<1?'ahora':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`; };
 async function viewFuentes(){
   $app.innerHTML=`<div class="pz"><header class="pz-ph pz-row0"><h1>Fuentes de datos</h1><a class="m" href="#/rendimiento">RÉCORD ›</a></header>
@@ -782,7 +782,7 @@ async function viewFuentes(){
   const el=document.getElementById('pzl');
   if(!b){ el.innerHTML='<div class="pz-empty">Todavía no hay estado publicado de las fuentes. Aparece en la siguiente actualización.</div>'; return; }
   const use=u=>{ if(!u) return ''; if(u.cap_month!=null){ const pct=Math.min(100,Math.round(100*u.used_month/u.free_month));
-      return `<div class="pz-tr"><span>Consumo del mes</span><span class="m">${u.used_month} / ${u.free_month} ${esc(u.unit||'gratis')} · hoy ${u.used_day}/${u.cap_day}</span></div><span class="pz-bar"><i class="${pct>=90?'neg':'pos'}" style="width:${pct}%"></i></span>`; }
+      return `<div class="pz-tr"><span>Consumo de NRNM este mes</span><span class="m">${u.used_month} / ${u.free_month} ${esc(u.unit||'gratis')} · hoy ${u.used_day}/${u.cap_day}</span></div><span class="pz-bar"><i class="${pct>=90?'neg':'pos'}" style="width:${pct}%"></i></span>${u.remaining!=null?`<div class="pz-tr"><span>Según el proveedor</span><span class="m">${u.used_official!=null?`${Math.round(u.used_official)} usadas · `:''}quedan ${Math.round(u.remaining)}${u.remaining_ts?' · '+pzAgo(u.remaining_ts):''}</span></div>`:''}`; }
     if(u.cap_run!=null) return `<div class="pz-tr"><span>Consultas en la última corrida</span><span class="m">${u.used_run} / ${u.cap_run} (tope propio)</span></div>`; return ''; };
   const prov=p=>{ const s=PZ_PST[p.state]||['mut',p.state];
     return `<section class="pz-info"><div class="pz-sec"><span><b>${esc(p.name)}</b> <small class="m mut">${esc(p.kind)}</small></span><span class="m ${s[0]}">${s[1]}</span></div>
@@ -1011,9 +1011,9 @@ async function pzNbaNhl(d, tab, mk){
     const rows=(b.props||[]).filter(x=>x.key===mk);
     body=`<div class="pills">${keys.map(k=>`<a class="pill ${k===mk?'on':''}" href="javascript:void 0" data-nk="${k}">${esc(PZ_PK[k]||k)}</a>`).join('')}</div>`+
       rows.map(x=>{ const o=x.best.over, u=x.best.under, href=x.aid?`#/prop/${d.game.league}/${d.game.id}/${x.aid}/${x.key}`:null;
-        const ev=v=>v==null?'':` <b class="${v>0?'pos':'neg'}">${v>0?'+':''}${v.toFixed(1)}%</b>`;
+        const ev=(v,r)=>v==null?'':r===false&&v>0?` <b class="mut">${v>0?'+':''}${v.toFixed(1)}% sin respaldo</b>`:` <b class="${v>0?'pos':'neg'}">${v>0?'+':''}${v.toFixed(1)}%</b>`;
         return `<${href?'a':'div'} class="pz-cc" ${href?`href="${href}"`:''}><span><b>${esc(x.player||'')}</b> · ${esc(PZ_PK[x.key]||x.key)} ${x.line}<br><small class="m">${x.n_books} ${x.n_books===1?'casa':'casas'}${x.move?` · ${esc(x.move.book)} ${pzAmS(x.move.open)}→${pzAmS(x.move.now)}`:''}</small></span>
-          <span class="m">Más ${o?`${pzAmS(o.price)} ${esc(o.book)}${ev(o.ev)}`:'—'}<br>Menos ${u?`${pzAmS(u.price)} ${esc(u.book)}${ev(u.ev)}`:'—'}</span>
+          <span class="m">Más ${o?`${pzAmS(o.price)} ${esc(o.book)}${ev(o.ev,o.respaldo)}`:'—'}<br>Menos ${u?`${pzAmS(u.price)} ${esc(u.book)}${ev(u.ev,u.respaldo)}`:'—'}</span>
           <span class="m">${x.fair!=null?`Justo: Más ${Math.round(x.fair*100)}% (${esc(x.fair_src)})`:'Sin precio justo: no hay EV'}${x.alts.length?` · alternas: ${x.alts.slice(0,4).map(a=>`${a.line+.5}+ ${pzAmS(a.over)}`).join(', ')}`:''}</span></${href?'a':'div'}>`; }).join('');
   } else if(tab==='juego'){
     const G=b.game||{}, pers=['partido',...(b.periods||[])].filter(p=>G[p]);

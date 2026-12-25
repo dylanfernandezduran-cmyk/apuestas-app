@@ -7,6 +7,12 @@ STATS = {"hits": 0, "misses": 0, "errors": 0, "curl": 0, "stale_budget": 0, "by_
 _curl_until = 0.0     # hasta cuándo usar curl en vez de httpx (ESPN/Akamai a veces responde 403 a la huella TLS de Python)
 CURL_RETRY_S = 600
 _budget_used: dict = {}
+# Fuentes de cuotas sin llave: si responden 403 se respeta (no se vuelve a intentar con otro cliente) y, tras FRENO_403 seguidos o un 429,
+# se dejan en paz por un rato. Mientras tanto la app sirve lo último guardado, con su hora real.
+SIN_RESPALDO = ("guest.api.arcadia.pinnacle.com", "api.actionnetwork.com")
+FRENO_403, PAUSA_403_S, PAUSA_429_S = 3, 900, 60
+_pausa: dict = {}        # host -> (hasta, motivo)
+_seguidos: dict = {}     # host -> 403 seguidos
 
 # Techos por proceso (un build de Pages). Si se acaba el cupo se sirve caché vieja; no se inventa.
 # Open-Meteo gratis: 10_000/día, 5_000/h, 600/min (por IP; los runners de GitHub las comparten).
@@ -38,6 +44,18 @@ def host_event(host, ok, detail=None):
         h["ok"] = h.get("ok", 0) + 1; h["last_ok"] = time.time()
     else:
         h["fail"] = h.get("fail", 0) + 1; h["last_err_ts"] = time.time(); h["last_err"] = str(detail or "error")[:80]
+
+def pausado(host, now=None):
+    """Motivo de la pausa vigente de un dominio, o None."""
+    p = _pausa.get(host)
+    return p[1] if p and p[0] > (now or time.time()) else None
+
+def _pausar(host, seg, motivo):
+    _pausa[host] = (time.time() + seg, motivo)
+
+def _espera(r, defecto):
+    try: return max(1.0, min(float(r.headers.get("retry-after")), 3600.0))
+    except (TypeError, ValueError): return defecto
 
 def load_store(path):
     """Restaura la caché HTTP de un JSON (rama estado) para builds incrementales."""
@@ -169,6 +187,9 @@ async def get_json(url: str, ttl: int = 120, params: dict | None = None, headers
             _host_stat(_host(url), "hits")
             return ent[1]
         host = _host(url)
+        if pausado(host):
+            STATS["stale_pause"] = STATS.get("stale_pause", 0) + 1
+            return ent[1] if ent else None
         cap = _budget_of(host)
         if cap is not None and _budget_used.get(host, 0) >= cap:
             STATS["stale_budget"] += 1
@@ -179,27 +200,40 @@ async def get_json(url: str, ttl: int = 120, params: dict | None = None, headers
         if cap is not None:
             _budget_used[host] = _budget_used.get(host, 0) + 1
         global _curl_until
-        blocked = False
-        if time.time() < _curl_until:
+        blocked, respaldo = False, host not in SIN_RESPALDO
+        if respaldo and time.time() < _curl_until:
             blocked = True
         else:
             for attempt in range(2):
+                ultimo = attempt == 1
                 try:
                     async with _sem:
                         r = await client().get(url, params=params, headers=headers)
-                    if r.status_code == 200:
-                        data = r.json()
-                        _store[key] = (time.time(), data)
-                        host_event(host, True)
-                        return data
-                    if r.status_code == 403:
-                        blocked = True; break
-                    if r.status_code in (400, 404):
-                        host_event(host, False, f"HTTP {r.status_code}")
-                        break
-                except Exception:
-                    await asyncio.sleep(0.4)
-        if blocked:
+                except Exception as e:                       # tiempo agotado o red: un reintento con espera; el segundo fallo se registra
+                    if ultimo: host_event(host, False, type(e).__name__)
+                    else: await asyncio.sleep(0.8)
+                    continue
+                if r.status_code == 200:
+                    try: data = r.json()
+                    except Exception:
+                        host_event(host, False, "respuesta no es JSON"); break
+                    _store[key] = (time.time(), data); _seguidos.pop(host, None)
+                    host_event(host, True)
+                    return data
+                if r.status_code == 403:
+                    blocked = True; break
+                if r.status_code == 429:                     # va muy rápido: se espera lo que pida; si es mucho, se deja descansar al proveedor
+                    esp = _espera(r, PAUSA_429_S)
+                    if esp <= 5 and not ultimo: await asyncio.sleep(esp); continue
+                    host_event(host, False, "HTTP 429 (muchas consultas)"); _pausar(host, esp, "HTTP 429"); break
+                if r.status_code >= 500 and not ultimo:
+                    await asyncio.sleep(0.8); continue
+                host_event(host, False, f"HTTP {r.status_code}"); break
+        if blocked and not respaldo:
+            host_event(host, False, "HTTP 403 (acceso negado)")
+            _seguidos[host] = _seguidos.get(host, 0) + 1
+            if _seguidos[host] >= FRENO_403: _pausar(host, PAUSA_403_S, "HTTP 403")
+        elif blocked:
             async with _sem:
                 data = await _curl_get(url, params, headers)
             if data is not None:
