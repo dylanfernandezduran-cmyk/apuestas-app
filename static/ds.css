@@ -529,3 +529,18 @@ html[data-theme] .ib{position:relative;width:26px!important;height:26px!importan
 .ali-d{border-top:.5px solid var(--sep);margin-top:10px}.ali-d summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:600}.ali-d summary::-webkit-details-marker{display:none}.ali-d summary::after{content:"";width:8px;height:8px;margin-right:4px;border:solid var(--label-2);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s}.ali-d[open] summary::after{transform:rotate(45deg)}
 .ali-q>div,.ali-h>div{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:.5px solid var(--sep)}.ali-h>div{grid-template-columns:76px minmax(0,1fr)}.ali-q>div:last-child,.ali-h>div:last-child{border-bottom:0}.ali-q small,.ali-h small{display:block;color:var(--label-2);font-size:12px}.ali-q span b{font-weight:600}
 #app.gd #pimp .pp-cap{margin-top:16px}.ali-c{margin-top:8px}.pz-chip.pe{color:var(--orange)}#app.gd .ali-n0{margin-top:0}.ali-e{grid-column:1/-1;color:var(--label-2)}
+
+/* Casinos MX */
+.cx-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.cx-chips::-webkit-scrollbar{display:none}
+.cx-chips .pill{white-space:nowrap;padding:8px 14px;font-size:14px;min-height:36px;cursor:pointer}
+.cx-chips .pill[aria-disabled="true"]{opacity:.45}
+.cx-g{margin-bottom:12px;padding:14px 0!important}.cx-gh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:0 16px 10px}
+.cx-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cx-t{width:100%;min-width:560px;border-collapse:collapse;font-size:13.5px}
+.cx-t th{text-align:left;font-weight:600;color:var(--label-2);font-size:12px;padding:6px 10px;border-bottom:.5px solid var(--sep)}
+.cx-t td{padding:9px 10px;border-bottom:.5px solid var(--sep);vertical-align:top;white-space:nowrap}
+.cx-t td:first-child,.cx-t th:first-child{position:sticky;left:0;background:var(--card);padding-left:16px;white-space:normal;min-width:150px}
+.cx-t small{display:block;color:var(--label-2);font-size:11px}
+.cx-sel{font-weight:600}.cx-mk{color:var(--label-2);font-size:12px}
+.cx-val td{background:rgba(var(--green-rgb),.08)}.cx-val td:first-child{box-shadow:inset 3px 0 0 var(--green)}
+.cx-old td{opacity:.55}

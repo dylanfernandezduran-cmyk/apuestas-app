@@ -181,6 +181,7 @@ async function route(){
     if(h[0]==='retos'&&typeof viewRetos==='function'){ setNav('retos'); return await viewRetos(); }
     if(h[0]==='alertas'&&typeof viewAlertas==='function'){ setNav('mas'); return await viewAlertas(); }
     if(h[0]==='escaner'&&typeof viewEscaner==='function'){ setNav('escaner'); return await viewEscaner(); }
+    if(h[0]==='casinos'&&typeof viewCasinos==='function'){ setNav('mas'); return await viewCasinos(); }
     if(h[0]==='laboratorio'&&typeof viewLaboratorio==='function'){ setNav('rendimiento'); return await viewLaboratorio(); }
     if(h[0]==='precios'&&typeof viewPrecios==='function'){ setNav('rendimiento'); return await viewPrecios(); }
     if(h[0]==='confianza'&&typeof viewConfianza==='function'){ setNav('rendimiento'); return await viewConfianza(); }

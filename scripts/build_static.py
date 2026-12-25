@@ -155,6 +155,7 @@ async def main_():
         await get("/api/props_valor")
         await get("/api/mercados")
         await get("/api/retos")
+        await get("/api/momios_mx")      # antes que mas_casas: Winpot + Pinnacle por torneo (comparte el tope de OddsPapi)
         await get("/api/mas_casas")
         await get("/api/cuotas_ext")
         # NBA / NHL: fotos propias de props (DraftKings vía ESPN + Pinnacle) y tablero por partido

@@ -172,6 +172,7 @@ const MORE=[
     ['flask','Laboratorio','Experimentos y modelos en prueba','#/laboratorio']]],
   ['Herramientas',[
     ['scan','Escáner','Todos los mercados contra Pinnacle','#/escaner'],
+    ['tag','Casinos MX','Winpot contra Pinnacle · Mis casinos','#/casinos'],
     ['games','Partidos','Juegos de hoy y próximos','#/partidos'],
     ['ball','Deportes','Ligas y búsqueda','#/deportes'],
     ['tag','Precios','Comparador de casas','#/precios'],
