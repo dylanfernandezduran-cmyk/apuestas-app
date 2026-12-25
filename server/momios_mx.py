@@ -274,6 +274,18 @@ def compare(now=None, book="winpot.mx"):
                         revisar=bool(ev is not None and ev > EV_MAX),
                         valor=bool(ev is not None and EV_MIN <= ev <= EV_MAX and r["price"] >= DEC_MIN and r["active"] and not stale)))
     out.sort(key=lambda x: (x["start_ts"], x["fixture"], -(x["ev"] if x["ev"] is not None else -99)))
+    # movimiento observado (sólo de lo que se destaca, para no inflar la página): [ts, momio] de Winpot y de Pinnacle
+    want = [x for x in out if x["valor"] or x["revisar"]]
+    if want:
+        kmap = {}
+        for r in R:
+            kmap[(r["book"], r["fixture"], r["market"], r["period"], r["selection"], r["line"], r["player"])] = r["k"]
+        with history._lock:
+            c = _c()
+            for x in want:
+                for bk, fld in ((book, "hist"), ("pinnacle", "hist_pin")):
+                    k = kmap.get((bk, x["fixture"], x["market"], x["period"], x["selection"], x["line"], x["player"]))
+                    x[fld] = [list(t) for t in c.execute("SELECT ts, price FROM momios_mx_hist WHERE k=? ORDER BY ts DESC LIMIT 24", (k,)).fetchall()][::-1] if k else []
     return out
 
 
