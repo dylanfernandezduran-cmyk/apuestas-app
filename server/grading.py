@@ -233,6 +233,31 @@ def score_line_futbol(home, hs, as_, away):
     """Fútbol: el primer equipo es el local -> 'Local 2 - 1 Visitante' (el marcador sigue el orden de los equipos)."""
     return f"{home} {hs} - {as_} {away}"
 
+OLD_SO_NOTE = "Tanda de penales: el gol decisivo no cuenta para el total"
+FIX_SO_NOTE = "Recalificado (25-dic-2026): la tanda cuenta un gol para el ganador también en el total, como liquidan las casas"
+
+
+def _undo_shootout_regrade(now):
+    """Deshace la recalificación de #116: el historial registrado no se modifica retroactivamente (regla del usuario y de #112).
+    Devuelve los picks a su estado original guardado en la nota «antes: …». Idempotente."""
+    try:
+        with R.history._lock:
+            c = R._c()
+            if c is None: return 0
+            rows = c.execute("SELECT id, odds, note FROM picks WHERE note LIKE ?", (FIX_SO_NOTE + "%",)).fetchall()
+            n = 0
+            for pid, odds, note in rows:
+                m = re.search(r"antes: ([A-Z_]+)\)", note or "")
+                if not m: continue
+                st = m.group(1)
+                c.execute("UPDATE picks SET status=?, units=?, note=?, updated_at=? WHERE id=?", (st, R.profit(st, odds), OLD_SO_NOTE, int(now), pid))
+                n += 1
+            c.commit()
+            return n
+    except Exception:
+        return 0
+
+
 async def grade_pending(now=None, limit=500):
     """Califica todo lo pendiente cuyo juego ya empezó. Agrupa por juego (una consulta por juego). Devuelve resumen."""
     now = now or time.time()
@@ -249,6 +274,7 @@ async def grade_pending(now=None, limit=500):
                 c.commit()
     except Exception:
         pass
+    _undo_shootout_regrade(now)
     R.activate_started(now)
     rows = R.pending(now, limit)
     by = {}

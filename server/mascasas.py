@@ -90,7 +90,8 @@ def espera(now=None):
     u = f" Última consulta: {ult}." if ult else ""
     if done and json.loads(done[0]) == d.strftime("%Y-%m-%d"):
         return "En espera: hoy no quedan partidos de las ligas de fútbol que revisa, así que no gasta consultas." + u
-    return ("En espera: revisa una vez al día, desde las 9:00." + u) if d.hour < 9 else None
+    if budget(now)["month"] >= MAX_MONTH: return "En espera: tope propio del mes alcanzado, para no pasar del plan gratis. Vuelve el día 1." + u
+    return ("En espera: la primera revisión del día es a las 9:00." + u) if d.hour < 9 else None
 
 
 def _spend(now=None):

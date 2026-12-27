@@ -1,0 +1,25 @@
+name: NRNM OddsPapi sondeo
+# Manual: guarda respuestas reales de OddsPapi (sin la llave) como artefacto para diseñar el lector. ~10 consultas del plan gratis.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sondeo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install httpx==0.27.2
+      - name: Sondeo
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
+        run: python scripts/oddspapi_sondeo.py sondeo
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oddspapi-sondeo
+          path: sondeo/
+          retention-days: 7

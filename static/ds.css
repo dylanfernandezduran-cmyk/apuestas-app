@@ -551,3 +551,20 @@ html[data-theme] .ib{position:relative;width:26px!important;height:26px!importan
 .nb-cp{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}html[data-theme] .nb-cp .pz-chip{min-height:36px;padding:0 13px;font-size:13px;cursor:pointer}.nb-s{margin-bottom:12px}.nb-as{min-width:0;margin-right:auto}.nb-as small{display:block;font-weight:400;font-size:12px;color:var(--label-2)}.nb .ali-d summary{gap:10px}.nb .ali-d:first-child{border-top:0;margin-top:0}
 html[data-theme] .nb .pz-chip.no{color:var(--red)!important}html[data-theme] .nb .pz-chip.ok{color:var(--green)!important}html[data-theme] .nb .pz-chip.pe{color:var(--orange)!important}.nb-ln{display:flex;align-items:center;min-height:44px;margin-bottom:-10px;color:var(--accent)!important;font-size:14px;font-weight:500}
 @media (max-width:480px){.nb-3{grid-template-columns:repeat(2,minmax(0,1fr))}.nb-3>div:nth-child(3):last-child{grid-column:1/-1}}
+/* Casinos MX */
+.cx-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.cx-chips::-webkit-scrollbar{display:none}
+.cx-chips .pill{white-space:nowrap;padding:8px 14px;font-size:14px;min-height:36px;cursor:pointer}
+.cx-chips .pill[aria-disabled="true"]{opacity:.45}
+.cx-g{margin-bottom:12px;padding:14px 0!important}.cx-gh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:0 16px 10px}
+.cx-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cx-t{width:100%;min-width:560px;border-collapse:collapse;font-size:13.5px}
+.cx-t th{text-align:left;font-weight:600;color:var(--label-2);font-size:12px;padding:6px 10px;border-bottom:.5px solid var(--sep)}
+.cx-t td{padding:9px 10px;border-bottom:.5px solid var(--sep);vertical-align:top;white-space:nowrap}
+.cx-t td:first-child,.cx-t th:first-child{position:sticky;left:0;background:var(--card);padding-left:16px;white-space:normal;min-width:150px}
+.cx-t small{display:block;color:var(--label-2);font-size:11px}
+.cx-sel{font-weight:600}.cx-mk{color:var(--label-2);font-size:12px}
+.cx-val td{background:rgba(var(--green-rgb),.08)}.cx-val td:first-child{box-shadow:inset 3px 0 0 var(--green)}
+.cx-old td{opacity:.55}
+.cx-sp{display:block;margin-bottom:2px;color:var(--label-2)}
+.cx-more{display:block;width:calc(100% - 32px);margin:10px 16px 0;min-height:40px;border:0;border-radius:12px;background:var(--fill);color:var(--blue);font:600 14px var(--font);cursor:pointer}
+.cx-wrap .d{white-space:normal!important;overflow:visible!important}
