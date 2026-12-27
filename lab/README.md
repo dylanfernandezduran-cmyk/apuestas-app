@@ -26,7 +26,7 @@ Reglas:
 | Sofascore | ❌ 403 | — | No se usa |
 | FotMob | ❌ API firmada | — | No se usa |
 | stats.nba.com | ❌ bloquea servidores en la nube (timeout) | — | No se usa |
-| Reporte oficial de lesiones NBA (PDF) | ❌ 403 desde la nube | — | Se usan CBS y RotoWire (ya en uso) |
+| Reporte oficial de lesiones NBA (PDF) | ✅ desde el 24-dic-2026 (el 17 daba 403 desde la nube) | Estado de cada jugador, con la hora de cada cambio | `server/nba_reporte.py` |
 | NFL Next Gen Stats | ❌ 401 | — | Parte disponible vía nflverse |
 | Pro Football Reference | ❌ 403 | — | Se usa nflverse |
 | Oddspedia | ❌ Cloudflare | — | No se evade |
@@ -570,3 +570,16 @@ Detalle y límites en `docs/auditoria_motor.md`.
 - **Registro:** 111 de 627 picks llevaban las señales de otro pick del mismo partido. Corregido hacia adelante; los viejos se excluyen.
 
 Detalle y límites en `docs/evidencia_senales.md`.
+
+### Experimento 33 · motor NBA de partido completo (24-dic-2026)
+
+24 modelos (Elo, Kalman, regresiones, árboles, red neuronal, bayesianos, Monte Carlo y mezclas) con bajas publicadas, descanso y viajes. Criterios escritos antes de ver resultados en `criterios_nba_motor.md`. Orden: `nba_modelos_datos.py` → `nba_modelos.py` → `nba_comparar.py` → `nba_ablacion.py`, `nba_calibracion.py`, `nba_distribuciones.py`, `nba_minutos240.py`, `nba_mercado_propio.py` → `nba_exportar.py`; `nba_resumen.py` los junta en `resultados/nba_motor.json`.
+
+- **Contra el mercado: ninguno gana.** El mejor (logística) queda 0.0135 de log loss atrás en 4,648 partidos (IC 0.0085 a 0.0182) y 0.0293 atrás en la prueba final de 355.
+- **Contra Elo: sí mejoran.** Ridge, IC −0.0197 a −0.0111.
+- **Apuesta simulada (cuota 1.60 o más):** los 21 modelos pierden, de −10 % a −28 %.
+- **Lo que más aporta:** las bajas y la continuidad del quinteto. El momento de la temporada estorba.
+- **Simulador:** mejora a la fórmula anterior en 9 de 10 estadísticas de jugador; no está probado contra cuotas.
+- **Estado:** congelado como `nba-v1` y registrándose antes de cada partido. No genera picks.
+
+Detalle en `docs/nba_motor.md`; repositorios revisados en `docs/NBA_RESEARCH_AUDIT.md`; fuentes de momios en `docs/fuentes_momios.md`.

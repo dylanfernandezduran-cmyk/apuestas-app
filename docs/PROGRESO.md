@@ -91,6 +91,12 @@ Pruebas: `.github/workflows/pruebas.yml` corre la suite completa con dependencia
 - **Exp. 23** (`lab/ml_gbm.py`, GitHub Actions `lab-ml.yml`): XGBoost, LightGBM y SHAP habilitados gratis; peores que la apertura y el cierre de Pinnacle.
 - **Exp. 24** (`lab/suma_equipo.py`): sumar jugadores subestima los remates del equipo ~20 %; la app ahora muestra la media del equipo.
 
+## Motor NBA (24 a 26-dic-2026)
+- **Exp. 33:** 24 modelos congelados (`nba-v1`), ninguno le gana al mercado; quedan en laboratorio con registro antes de cada partido (`nba_lab`).
+- Reporte oficial de lesiones, efecto de cada ausencia, minutos a 240 y simulador con jugadores: pantalla Más → NBA.
+- Fuentes de momios corregidas y dos integraciones listas a falta de llave (`ODDSLINK_API_KEY`, `SPORTSGAMEODDS_API_KEY`).
+- Documentos: `docs/nba_motor.md`, `docs/NBA_RESEARCH_AUDIT.md`, `docs/fuentes_momios.md`.
+
 ## Registro de las 210 tareas
 `docs/registro_tareas.md` (y `.json`): identificador único T001-T210, estado, %, PR, evidencia, qué falta y tipo de pendiente.
 

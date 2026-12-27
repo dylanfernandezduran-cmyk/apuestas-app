@@ -87,6 +87,9 @@ def test_mismo_jugador():
     assert IN.same_player("D. Murray", "Dejounte Murray")
     assert IN.same_player("Jabari Smith Jr.", "Jabari Smith")
     assert not IN.same_player("Dejounte Murray", "Jamal Murray")
+    f = lambda e, c: IN.merge_status([dict(name=n, status="Out", kind="confirmado") for n in e], None, [dict(name=n, bucket="out", status="Out") for n in c])
+    r = f(["GG Jackson"], ["Gregory Jackson"]); assert len(r) == 1 and r[0]["name"] == "GG Jackson" and set(r[0]["srcs"]) == {"ESPN", "CBS"}      # una baja, un renglón
+    assert len(f(["Jalen Williams"], ["Jaylin Williams"])) == 2 and len(f(["GG Jackson", "Isaiah Jackson"], ["Isaiah Jackson"])) == 2
 
 
 def test_fuentes_que_no_coinciden_se_marcan():

@@ -996,7 +996,7 @@ async function pzRachas(d){
 }
 
 // ---------- NBA / NHL: props por casa (apertura → actual, mejor momio, justo, EV), mercados por periodo, comparador y CLV
-const PZ_PK={pts:'Puntos',reb:'Rebotes',ast:'Asistencias',fg3:'Triples',stl:'Robos',blk:'Bloqueos',tov:'Pérdidas',pr:'Pts+Reb',pa:'Pts+Ast',ar:'Ast+Reb',pra:'PRA',sb:'Robos+Bloq',
+const PZ_PK={pts:'Puntos',reb:'Rebotes',ast:'Asistencias',fg3:'Triples',stl:'Robos',blk:'Bloqueos',tov:'Pérdidas',pr:'Pts+Reb',pa:'Pts+Ast',ar:'Ast+Reb',pra:'PRA',sb:'Robos+Bloq',dd:'Doble-doble',td3:'Triple-doble',
   goals:'Gol',goals2:'2+ goles',goals3:'3+ goles',shots:'Tiros a gol',ppp:'Puntos en PP',saves:'Atajadas',blk_shots:'Tiros bloqueados'};
 const pzAmS=a=>a==null?'—':(a>0?'+':'')+a;
 async function pzNbaNhl(d, tab, mk){
