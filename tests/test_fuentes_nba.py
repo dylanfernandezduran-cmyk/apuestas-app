@@ -241,3 +241,8 @@ def test_phi_rapida_es_identica():
     from server import simjug
     z = np.random.default_rng(7).standard_normal((500, 4)); v = 0.5 * (1 + np.vectorize(math.erf)(z / math.sqrt(2)))
     assert (simjug._phi(z) == v).all()
+
+
+def test_partido_terminado_no_pide_un_tablero_que_no_se_publica():
+    raiz = Path(__file__).parents[1]; js = (raiz / "static" / "pizarra.js").read_text(encoding="utf-8"); b = (raiz / "scripts" / "build_static.py").read_text(encoding="utf-8")
+    assert "STATIC&&d.game.state==='post'" in js and 'l in ("nba", "nhl") and g["state"] != "post"' in b      # la app y la publicación usan la misma condición

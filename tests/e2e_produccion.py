@@ -9,7 +9,7 @@ from playwright.async_api import async_playwright
 
 URL = (sys.argv[1] if len(sys.argv) > 1 else "https://dylanfernandezduran-cmyk.github.io/apuestas-app/").rstrip("/") + "/"
 RUTAS = ["", "picks", "picks/manana", "picks/clasica", "partidos", "partidos/nba", "partidos/nfl", "partidos/nhl", "partidos/futbol", "partidos/tenis", "escaner", "mas", "retos", "alertas", "avisos",
-         "cuenta", "laboratorio", "precios", "confianza", "sistemas", "fuentes", "errores", "movimientos", "rendimiento", "record", "record/total", "record/metricas", "record/cal", "info", "ia"]
+         "cuenta", "laboratorio", "precios", "confianza", "sistemas", "fuentes", "errores", "movimientos", "nba", "casinos", "rendimiento", "record", "record/total", "record/metricas", "record/cal", "info", "ia"]
 NORMAL = re.compile(r"/data/(game|props|alineacion)/")      # partido a más de 48 h: la app enseña a propósito una vista previa (lo juzga lo que se ve, no el 404)
 PERFILES = (("webkit", "iPhone 15", "dark"), ("chromium", "Desktop Chrome", "light"))
 MIRA = r"""(()=>{ const vw=document.documentElement.clientWidth, t=document.body.innerText||'', A=document.getElementById('app');
@@ -19,6 +19,27 @@ MIRA = r"""(()=>{ const vw=document.documentElement.clientWidth, t=document.body
 
 def datos(f):
     with urllib.request.urlopen(f"{URL}data/{f}?_={int(time.time())}", timeout=30) as r: return json.load(r)
+
+
+def props_sin_ficha(muestra=80):
+    """Cada prop de las listas debe abrir su ficha (issue #119: sólo se generaba una parte). Muestra repartida entre los partidos de las próximas 30 h."""
+    from concurrent.futures import ThreadPoolExecutor
+    def pide(f):
+        try: return datos(f)
+        except Exception: return {}
+    def existe(f):
+        for _ in (1, 2):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(URL + "data/" + f, method="HEAD"), timeout=20): return True
+            except Exception as e: r = getattr(e, "code", None) != 404      # sólo un 404 cuenta como ficha que falta
+        return r
+    ya, G = time.time(), []
+    with ThreadPoolExecutor(12) as x:
+        for l, d in zip(("nba", "nfl", "nhl", "eng.1", "esp.1"), x.map(pide, [f"games@league_{l}.json" for l in ("nba", "nfl", "nhl", "eng.1", "esp.1")])):
+            G += [f"{l}/{g['id']}" for g in d.get("games") or [] if g.get("state") == "pre" and __import__("calendar").timegm(time.strptime(g["date"][:16], "%Y-%m-%dT%H:%M")) < ya + 30 * 3600]
+        P = [f"prop/{g}/{pl['id']}/{p['key']}@hist_10.json" for g, d in zip(G, x.map(pide, [f"props/{g}.json" for g in G])) for pl in d.get("players") or [] for p in pl.get("props") or []]
+        S = P[::max(1, -(-len(P) // muestra))]; F = [f for f, ok in zip(S, x.map(existe, S)) if not ok]
+    print(f"fichas de props: {len(S) - len(F)} de {len(S)} abren ({len(P)} publicados)"); return [f"{len(F)} de {len(S)} props sin ficha, p. ej. {F[0]}"] if F else []
 
 
 def contrato():
@@ -65,7 +86,7 @@ async def perfil(p, motor, equipo, tema):
     for h in sorted(links):
         m = re.match(r"#/juego/([^/]+)/[^/?]+$", h)
         if m: una.setdefault(m[1], h[2:])
-    await asyncio.gather(*[limitada(r) for r in una.values()]); prop = next((h[2:] for h in sorted(links) if h.startswith("#/prop/")), None)
+    await asyncio.gather(*[limitada(r) for r in una.values()], *[limitada(h[2:]) for h in [x for x in sorted(links) if x.startswith("#/nba/juego/")][:1]]); prop = next((h[2:] for h in sorted(links) if h.startswith("#/prop/")), None)
     if prop: await ver(prop)
     # el asistente contesta, y la página no se recarga sola con la pregunta puesta (fallo del 24-dic-2026)
     pg = await ctx.new_page(); cargas = []; pg.on("load", lambda _: cargas.append(1))
@@ -76,13 +97,13 @@ async def perfil(p, motor, equipo, tema):
         if len(cargas) > 1: malos["asistente"] = [f"la página se recargó {len(cargas) - 1} vez"]
         elif not await pg.evaluate("document.querySelector('#nia .nia-msgs').innerText.includes('ROI')"): malos["asistente"] = ["la respuesta desapareció"]
     except Exception as e: malos["asistente"] = [type(e).__name__ + ": " + str(e)[:140]]
-    await b.close(); n = len(RUTAS) + len(una) + bool(prop) + 1
+    await b.close(); n = len(RUTAS) + len(una) + any(h.startswith("#/nba/juego/") for h in links) + bool(prop) + 1
     print(f"{equipo} ({tema}): {n - len(malos)} de {n} bien", malos or ""); return [f"{equipo} · {k}: {'; '.join(v)}" for k, v in malos.items()]
 
 
 async def main():
     async with async_playwright() as p: R = await asyncio.gather(*[perfil(p, *x) for x in PERFILES])
-    m = [x for r in R for x in r] + contrato()
+    m = [x for r in R for x in r] + props_sin_ficha() + contrato()
     print("contrato y publicación: " + ("; ".join(m[-5:]) if m else "bien"))
     if m: open("/tmp/e2e.txt" if sys.platform != "win32" else "e2e.txt", "w", encoding="utf-8").write("\n".join(m)[:3000]); sys.exit(1)
 

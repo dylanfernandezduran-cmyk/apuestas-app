@@ -1000,7 +1000,7 @@ const PZ_PK={pts:'Puntos',reb:'Rebotes',ast:'Asistencias',fg3:'Triples',stl:'Rob
   goals:'Gol',goals2:'2+ goles',goals3:'3+ goles',shots:'Tiros a gol',ppp:'Puntos en PP',saves:'Atajadas',blk_shots:'Tiros bloqueados'};
 const pzAmS=a=>a==null?'—':(a>0?'+':'')+a;
 async function pzNbaNhl(d, tab, mk){
-  const el=document.getElementById('pznh'); if(!el||!d||!d.game||!['nba','nhl'].includes(d.game.league)) return;
+  const el=document.getElementById('pznh'); if(!el||!d||!d.game||!['nba','nhl'].includes(d.game.league)||(STATIC&&d.game.state==='post')) return;      // el tablero sólo se publica mientras el partido no termina
   let b; try{ b=await v4get(`/api/nbanhl/${d.game.league}/${d.game.id}`,300000); }catch(e){ return; }
   if(!b||(!(b.props||[]).length&&!Object.keys(b.game||{}).length)) return;
   tab=tab||'props';
