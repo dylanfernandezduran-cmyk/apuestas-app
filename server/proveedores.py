@@ -8,7 +8,8 @@ from . import history
 from . import cache as HC
 
 CDMX = ZoneInfo("America/Mexico_City")
-STALE_MIN = 180          # una fuente que respondió hace más de 3 h se marca como vieja
+STALE_MIN = 180          # una fuente que se consulta en cada corrida y lleva más de 3 h sin responder se marca como vieja
+HOLGURA = 1.6            # las que se consultan cada N horas se marcan viejas sólo si pasó 1.6 veces ese intervalo (y al menos 3 h)
 DIFF_PP = 2.0            # dos fuentes que difieren más de 2 pp en la misma casa y el mismo lado: desfase
 MAX_GAP_MIN = 60       # si nuestro primer dato llegó más de 1 h DESPUÉS, no es comparable
 ACTIVE_H = 36            # partidos con cuotas en las últimas 36 h = cobertura actual
@@ -44,6 +45,16 @@ PROVIDERS = [
          key="BETTINGDATA_API_KEY", ext=True,
          gives="Ganador de NFL, NBA y MLB en casas grandes de EE. UU. (Pinnacle, props e histórico sólo en el plan de $99).",
          limit="Plan gratis 25 consultas/día · tope propio 20 al día, cada 6 h", rights="Términos de exhibición por verificar."),
+    dict(id="oddslink", name="OddsLink", kind="Pinnacle + 60 casas por vía autorizada", hosts=["oddslink.app"], books=[],
+         key="ODDSLINK_API_KEY", ext=True,
+         gives="Ganador, hándicap y total de NBA, NFL, NHL y MLB en todas sus casas, incluida Pinnacle, con una sola consulta por liga.",
+         limit="Plan gratis 1,000 consultas/mes, sin tarjeta ni cobros extra · tope propio 30 al día y 900 al mes, cada 3 h",
+         rights="Sus términos permiten mostrar los datos en una app propia; no permiten revenderlos ni publicarlos como otra API."),
+    dict(id="sportsgameodds", name="SportsGameOdds", kind="Props de NBA en 4 casas", hosts=["api.sportsgameodds.com"], books=[],
+         key="SPORTSGAMEODDS_API_KEY", ext=True,
+         gives="Puntos, rebotes y asistencias por jugador en FanDuel, DraftKings, BetMGM y Caesars (el plan gratis se actualiza cada 10 min).",
+         limit="Plan gratis 2,500 partidos/mes y 10 consultas/min · tope propio 75 al día y 2,300 al mes, cada 4 h",
+         rights="Se puede mostrar dentro de una app propia con valor adicional; no se puede revender ni publicar como descarga o API."),
     dict(id="sportwizzard", name="SportWizzard", kind="Cuotas + apps de props (DFS)", hosts=["api.sportwizzard.com"], books=[],
          key="SPORTWIZZARD_API_KEY", ext=True,
          gives="Cuotas normalizadas de casas y apps de props. Esquema público incompleto: sólo se lee lo que se reconoce.",
@@ -52,7 +63,7 @@ PROVIDERS = [
 OTHERS = [("RotoWire", "rotowire.com"), ("DailyFaceoff", "dailyfaceoff.com"), ("CBS Sports", "cbssports.com"), ("Covers", "covers.com"),
           ("Open-Meteo", "open-meteo.com"), ("MLB Stats", "statsapi.mlb.com"), ("Baseball Savant", "baseballsavant.mlb.com"), ("Understat", "understat.com")]
 # OddsPapi slug -> id de casa de Action Network en `lines` (mismas casas, fuentes independientes)
-CROSS_BOOKS = {"draftkings": "an68", "fanduel": "an69", "betmgm": "an75", "bet365": "an79", "caesars": "an123", "betrivers": "an71", "fanatics": "an2988"}
+CROSS_BOOKS = {"draftkings": "an68", "fanduel": "an69", "bet365": "an79", "caesars": "an123", "betrivers": "an71", "fanatics": "an2988"}
 _persisted = {}
 
 
@@ -135,13 +146,26 @@ def _state(p, agg, hist, now, extra=None):
     if extra and extra.get("cap_reached"):
         return "tope", "Tope del día alcanzado a propósito; vuelve a revisar mañana."
     last_ok = max(agg["last_ok"] or 0, hist["last_ok"] or 0) or None
+    bu = (extra or {}).get("blocked_until")
+    if bu and bu > now:
+        por = "se acabó el cupo gratis de este proveedor" if (extra or {}).get("blocked_why") == "cupo" else "el proveedor pidió ir más lento"
+        return "pausa", f"En pausa: {por}. Se vuelve a intentar después de las {_hora(bu, now)}."
     if agg["fail"] and not agg["ok"]:
         return "error", f"Falló en esta corrida: {agg['last_err'] or 'sin respuesta'}."
-    if last_ok and now - last_ok <= STALE_MIN * 60:
-        return "ok", "Respondiendo."
+    if extra and extra.get("espera"):
+        return "en_espera", extra["espera"]
+    cada = (extra or {}).get("every_h") or 0
+    if last_ok and now - last_ok <= max(STALE_MIN * 60, cada * 3600 * HOLGURA):
+        prox = (extra or {}).get("next_run")
+        return "ok", "Respondiendo." + (f" Se consulta cada {cada} h; la siguiente toca hacia las {_hora(max(prox, now), now)}." if cada > 1 and prox else "")
     if last_ok:
-        return "viejo", f"Última respuesta hace {round((now - last_ok) / 3600, 1)} h."
+        return "viejo", f"Última respuesta hace {round((now - last_ok) / 3600, 1)} h" + (f" (se consulta cada {cada} h)." if cada else ".")
     return "sin_datos", "Todavía sin consultas registradas."
+
+
+def _hora(ts, now):
+    d = datetime.fromtimestamp(ts, CDMX)
+    return d.strftime("%H:%M") + ("" if d.date() == datetime.fromtimestamp(now, CDMX).date() else f" del {d.day}/{d.month}")
 
 
 def coverage(now=None):
@@ -221,7 +245,7 @@ def cross_check(now=None):
         seen = set()
         for prov, lg, eid, book, mk, side, line, price, ts in ext:
             bid = CX.AN_OF.get(book)
-            if not bid or (prov, lg, eid, book, mk, side) in seen: continue
+            if not bid or bid == "an75" or (prov, lg, eid, book, mk, side) in seen: continue          # an75 (BetMGM) llega con lados cambiados y no se usa: no es un desfase
             seen.add((prov, lg, eid, book, mk, side))
             r = c.execute("SELECT price, line, ts FROM lines WHERE league=? AND eid=? AND book=? AND market=? AND side=? AND ts<=? ORDER BY ts DESC LIMIT 1",
                           (lg, eid, bid, mk, side, ts)).fetchone()
@@ -252,7 +276,10 @@ def panel(now=None):
                 from . import cuotas_ext as CX
                 u = CX.status(now)[p["id"]]
                 extra = dict(used_day=u["used_day"], cap_day=u["cap_day"], used_month=u["used_month"], cap_month=u["cap_month"],
-                             free_month=u["free_month"] or u["cap_month"], unit=u["unit"], remaining=u["remaining"], sin_creditos=u["sin_creditos"],
+                             free_month=u["free_month"] or u["cap_month"], unit=u["unit"], remaining=u["remaining"], remaining_ts=u["remaining_ts"],
+                             used_official=u["used_official"], sin_creditos=u["sin_creditos"], every_h=u["every_h"],
+                             next_run=(u["last_run"] + u["every_h"] * 3600) if u["last_run"] and u["every_h"] else None,
+                             blocked_until=u["blocked_until"], blocked_why=u["blocked_why"],
                              cap_reached=u["used_day"] >= u["cap_day"] and not agg["fail"])
             except Exception:
                 extra = {}
@@ -261,7 +288,7 @@ def panel(now=None):
                 from . import mascasas as MC
                 b = MC.budget(now)
                 extra = dict(used_day=b["day"], cap_day=MC.MAX_DAY, used_month=b["month"], cap_month=MC.MAX_MONTH, free_month=250,
-                             cap_reached=b["day"] >= MC.MAX_DAY and not agg["fail"])
+                             cap_reached=b["day"] >= MC.MAX_DAY and not agg["fail"], espera=MC.espera(now))
             except Exception:
                 pass
         else:
@@ -269,7 +296,11 @@ def panel(now=None):
             for h in p["hosts"]:
                 cap = HC._budget_of(h) or cap
             if cap: extra = dict(used_run=sum(HC._budget_used.get(h, 0) for h in p["hosts"]), cap_run=cap)
+            motivo = next((m for m in (HC.pausado(h, now) for h in p["hosts"]) if m), None)
+            if motivo: extra["pausa_run"] = motivo
         st, note = _state(p, agg, hist, now, extra)
+        if extra.get("pausa_run") and st == "ok":
+            note = f"Respondió, pero después negó el acceso ({extra['pausa_run']}) y se dejó de consultar por esta corrida. Se muestra lo último guardado, con su hora."
         last_ok = max(agg["last_ok"] or 0, hist["last_ok"] or 0) or None
         provs.append(dict(id=p["id"], name=p["name"], kind=p["kind"], gives=p["gives"], limit=p["limit"], rights=p["rights"],
                           key_name=p.get("key"), key_ok=has_key(p.get("key")) if p.get("key") else None, state=st, note=note,
@@ -285,7 +316,7 @@ def panel(now=None):
     except Exception: cov = []
     try: cx = cross_check(now)
     except Exception: cx = dict(pairs=0, agree=0, items=[])
-    ODDS = ("pinnacle", "actionnetwork", "oddspapi", "propline", "theoddsapi", "therundown", "sportwizzard", "betstack", "bettingdata")
+    ODDS = ("pinnacle", "actionnetwork", "oddspapi", "propline", "theoddsapi", "therundown", "sportwizzard", "betstack", "bettingdata", "oddslink", "sportsgameodds")
     active = [p for p in provs if p["id"] in ODDS and p["state"] in ("ok", "tope")]
     return dict(updated=int(now), providers=provs, others=others, coverage=cov, cross=cx, odds_sources_active=len(active), odds_sources_total=len(ODDS),
                 note="Las llaves se guardan como secretos de GitHub Actions y sólo se usan en el servidor de publicación; la app nunca las recibe.")

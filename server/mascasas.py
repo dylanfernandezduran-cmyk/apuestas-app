@@ -77,6 +77,23 @@ def budget(now=None):
     return dict(day=day, month=month)
 
 
+def espera(now=None):
+    """¿Hoy no hay nada que preguntar? Frase para el panel si la revisión de hoy ya corrió y no hubo consultas (sin partidos de sus ligas); si no, None."""
+    now = now or time.time()
+    d = datetime.fromtimestamp(now, CDMX)
+    with history._lock:
+        c = _c()
+        if c is None: return None
+        done = c.execute("SELECT v FROM oddspapi_cache WHERE k='last_day'").fetchone()
+        ult = c.execute("SELECT MAX(day) FROM oddspapi_calls WHERE n>0").fetchone()[0]
+    if budget(now)["day"]: return None
+    u = f" Última consulta: {ult}." if ult else ""
+    if done and json.loads(done[0]) == d.strftime("%Y-%m-%d"):
+        return "En espera: hoy no quedan partidos de las ligas de fútbol que revisa, así que no gasta consultas." + u
+    if budget(now)["month"] >= MAX_MONTH: return "En espera: tope propio del mes alcanzado, para no pasar del plan gratis. Vuelve el día 1." + u
+    return ("En espera: la primera revisión del día es a las 9:00." + u) if d.hour < 9 else None
+
+
 def _spend(now=None):
     d = datetime.fromtimestamp(now or time.time(), CDMX).strftime("%Y-%m-%d")
     with history._lock:

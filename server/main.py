@@ -442,7 +442,29 @@ async def alineacion(league: str, eid: str):
         return r
     x = await IMP.contexto(); g = next((g for g in x["juegos"] if str(g["id"]) == eid), None)
     if not g: raise HTTPException(404, "Partido no disponible (ya empezó o es dentro de más de 48 h)")
-    return IMP.juego(x["H"], g, x["planteles"])
+    return IMP.juego(x["H"], g, x["planteles"], oficial=(x.get("oficial") or {}).get(eid))
+
+@app.get("/api/nba")
+async def nba_portada():
+    """Centro NBA: partidos próximos, lesiones, equipos, jugadores, los 24 modelos en laboratorio y calidad de datos."""
+    from . import nba_app as NB
+    return NB.portada(await NB.preparar())
+
+@app.get("/api/nba/juego/{eid}")
+async def nba_juego(eid: str):
+    """Un partido: modelos, escenarios de lesiones, rotación a 240 minutos, efecto de cada ausencia y simulación."""
+    from . import nba_app as NB
+    r = NB.juego(await NB.preparar(), eid) if eid.isdigit() else None
+    if not r: raise HTTPException(404, "Partido no disponible (ya empezó, es dentro de más de 48 h o falta historial)")
+    return r
+
+@app.get("/api/nba/equipo/{tid}")
+async def nba_equipo(tid: str):
+    """Plantel con la línea de cada partido, para la ficha interactiva del jugador."""
+    from . import nba_app as NB
+    st = await NB.preparar()
+    if tid not in NB.ABB or tid not in st["H"].eq: raise HTTPException(404, "Equipo no disponible")
+    return NB.equipo(st, tid)
 
 @app.get("/api/retos")
 async def retos():

@@ -10,7 +10,7 @@ Sin precio justo no hay EV: nunca se extrapola a otra línea.
 """
 from __future__ import annotations
 
-import asyncio, json, statistics, time
+import asyncio, json, statistics, time, zlib
 from . import contrato as CT, history
 
 LEAGUES = ("nba", "nhl")
@@ -19,7 +19,28 @@ DIFF_LINE = {"nba": 1.0, "nhl": 0.5}     # diferencia de línea entre casas que 
 DIFF_PP = 5.0                            # misma línea, probabilidad distinta en ≥ 5 pp
 BOOK_NAMES = {"dk": "DraftKings", "draftkings": "DraftKings", "pin": "Pinnacle", "pinnacle": "Pinnacle", "fanduel": "FanDuel", "bovada": "Bovada",
               "unibet": "Unibet", "prizepicks": "PrizePicks", "underdog": "Underdog", "betmgm": "BetMGM", "caesars": "Caesars", "espnbet": "ESPN BET"}
-SRC_NAMES = {"espn": "ESPN (DraftKings)", "pinnacle": "Pinnacle", "propline": "PropLine"}
+SRC_NAMES = {"espn": "ESPN (DraftKings)", "pinnacle": "Pinnacle", "propline": "PropLine", "sportsgameodds": "SportsGameOdds"}
+BOOK_NAMES.update({"betrivers": "BetRivers", "betparx": "betPARX", "ballybet": "Bally Bet", "hardrock": "Hard Rock", "thescorebet": "theScore Bet", "fanatics": "Fanatics",
+                   "bet99": "Bet99", "tonybet": "TonyBet", "onexbet": "1xBet", "sbobet": "SBOBET", "bet105": "bet105", "heritage": "Heritage", "jazzsports": "Jazz Sports",
+                   "stoiximan": "Stoiximan", "superbet_ro": "Superbet", "sleeper": "Sleeper", "dabble": "Dabble", "pick6": "Pick6", "parlayplay": "ParlayPlay",
+                   "novig": "Novig", "prophetx": "ProphetX", "kalshi": "Kalshi", "polymarket_us": "Polymarket", "smarkets": "Smarkets", "fliff": "Fliff"})
+# Qué es cada «casa» de PropLine. Sólo una casa de apuestas con cuota propia puede dar «mejor precio» o votar en el precio justo.
+# · fantasía: se eligen 2+ jugadores a premio fijo. PrizePicks y Pick6 mandan SIEMPRE +100: no es una cuota (salían ventajas falsas de +31 %).
+# · intercambio: precios de otros usuarios, a veces con centavos de liquidez (hasta +49900).   · sorteo: juegan con monedas de la app, no con dinero.
+FANTASIA = {"prizepicks", "pick6", "underdog", "sleeper", "dabble", "parlayplay", "betr", "dst_propbuilder"}
+INTERCAMBIO = {"novig", "prophetx", "kalshi", "polymarket", "polymarket_us", "smarkets", "sxbet", "betfair"}
+SORTEO = {"fliff", "rebet", "sportzino", "thrillzz", "onyx", "courtside", "elabet"}
+# Casas que publican la MISMA cuota (medido el 24-dic-2026 en 8 partidos, 1,500-3,900 props: 86-96 % idénticas): valen un solo voto.
+FAMILIA = {"unibet": "kambi", "betparx": "kambi", "betrivers": "kambi", "ballybet": "kambi"}
+VIVO_H = {"sportsgameodds": 7}           # horas que sirve la última foto de una fuente (las demás: 3 h)
+
+
+def tipo(book):
+    return "fantasia" if book in FANTASIA else "intercambio" if book in INTERCAMBIO else "sorteo" if book in SORTEO else "casa"
+
+
+def familia(book):
+    return FAMILIA.get(book, book)
 
 
 def norm(name):
@@ -91,6 +112,7 @@ def _c():
     c.execute("""CREATE TABLE IF NOT EXISTS prop_odds(league TEXT, eid TEXT, src TEXT, book TEXT, player TEXT, pkey TEXT, aid TEXT, key TEXT,
                  side TEXT, line REAL, price INTEGER, ts INTEGER)""")
     c.execute("CREATE INDEX IF NOT EXISTS ix_prop_odds ON prop_odds(league, eid)")
+    c.execute("CREATE TABLE IF NOT EXISTS prop_vivos(league TEXT, eid TEXT, src TEXT, ts INTEGER, claves BLOB, PRIMARY KEY(league, eid, src))")
     return c
 
 
@@ -106,10 +128,28 @@ def store(league, eid, src, rows, ts=None):
         if _last.get(k) == int(r["price"]): continue
         _last[k] = int(r["price"])
         ins.append((league, str(eid), src, r["book"], r["player"], pk, r.get("aid"), r["key"], r["side"], float(r["line"]), int(r["price"]), ts))
-    if ins:
+    if ins or rows:
         with history._lock:
-            c = _c(); c.executemany("INSERT INTO prop_odds VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ins); c.commit()
+            c = _c()
+            if ins: c.executemany("INSERT INTO prop_odds VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", ins)
+            # qué props seguía publicando la fuente en esta foto: lo que falte quedó retirado o suspendido y ya no es un precio vigente
+            viv = "\n".join(sorted({_clave(r["book"], norm(r["player"]), r["key"], r["side"], r["line"]) for r in rows
+                                    if r.get("price") is not None and r.get("line") is not None}))
+            c.execute("INSERT OR REPLACE INTO prop_vivos VALUES(?,?,?,?,?)", (league, str(eid), src, ts, zlib.compress(viv.encode(), 6)))
+            c.execute("DELETE FROM prop_vivos WHERE ts<?", (ts - 4 * 86400,)); c.commit()
     return len(ins)
+
+
+def _clave(book, pk, key, side, line): return f"{book}|{pk}|{key}|{side}|{float(line):g}"
+
+
+def _vivos(league, eid):
+    """{fuente: (hora de la última foto, claves publicadas en ella)}."""
+    with history._lock:
+        c = _c()
+        if c is None: return {}
+        rs = c.execute("SELECT src, ts, claves FROM prop_vivos WHERE league=? AND eid=?", (league, str(eid))).fetchall()
+    return {src: (ts, set(zlib.decompress(z).decode().split("\n"))) for src, ts, z in rs}
 
 
 def _rows(league, eid):
@@ -186,62 +226,80 @@ def _series(rows, start_ts, now):
     return dict(open=first[8], now=last[8], close=close[8] if close else None, ts=last[9], n=len(rows))
 
 
+def _justo(rows):
+    """Precio justo del Más: Pinnacle sin margen; si no hay, mediana de casas de verdad con UN voto por casa o familia (mínimo 3). -> (p, texto)."""
+    dos = [r for r in rows if r.get("over") and r.get("under")]
+    pin = max((r for r in dos if r["book"] == "pinnacle"), key=lambda r: r["over"]["ts"], default=None)
+    if pin: return _nv(pin["over"]["now"], pin["under"]["now"]), "Pinnacle"
+    votos = {}
+    for r in dos:
+        if r["tipo"] != "casa": continue
+        p = _nv(r["over"]["now"], r["under"]["now"])
+        if p is not None: votos.setdefault(familia(r["book"]), []).append(p)
+    if len(votos) < 3: return None, None
+    return statistics.median(statistics.median(v) for v in votos.values()), f"consenso de {len(votos)} casas"
+
+
+def _mejor(rows, side, fair):
+    """Mejor cuota con la misma regla que los picks (contrato.elegir): sólo casas de verdad, y el precio debe respaldarlo otra casa.
+    El EV sólo se calcula si hay precio justo; `respaldo` False = ninguna otra casa confirma esa cuota (la pantalla lo dice)."""
+    p = fair if side == "over" else (1 - fair if fair is not None else None)
+    of = []
+    for r in rows:
+        if not r.get(side) or r["tipo"] != "casa" or r["book"] == "pinnacle": continue
+        d = am_dec(r[side]["now"])
+        if d and (p is None or abs(1 / d - p) <= CT.BRECHA_MAX): of.append((r[side]["now"], r["name"]))
+    e = CT.elegir(of)
+    if not e: return None
+    d = am_dec(e["price"])
+    return dict(book=e["book"].split(" (")[0], price=e["price"], ev=round((p * d - 1) * 100, 2) if p else None, fair=dec_am(1 / p) if p else None, respaldo=e["respaldo"])
+
+
 def props_view(league, eid, start_ts=None, now=None):
     now = now or time.time()
-    by = {}
+    viv = _vivos(league, eid) if not start_ts or now < start_ts else {}       # ya empezado: se muestran apertura y cierre, no precios vigentes
+    by, retirados = {}, 0
     for r in _rows(league, eid):
         src, book, player, pk, aid, key, side, line, price, ts = r
         by.setdefault((pk, key, line), {}).setdefault((src, book), {}).setdefault(side, []).append(r)
     players = {}
     for (pk, key, line), books in by.items():
-        P = players.setdefault((pk, key), dict(player=None, aid=None, key=key, lines={}))
-        L = P["lines"].setdefault(line, [])
         for (src, book), sides in books.items():
+            if src in viv:
+                foto, claves = viv[src]
+                sides = {sd: rs for sd, rs in sides.items() if now - foto <= VIVO_H.get(src, 3) * 3600 and _clave(book, pk, key, sd, line) in claves}
+                if not sides: retirados += 1; continue
+            P = players.setdefault((pk, key), dict(player=None, aid=None, key=key, lines={}))
             any_r = next(iter(sides.values()))[0]
             P["player"] = P["player"] or any_r[2]; P["aid"] = P["aid"] or any_r[4]
-            row = dict(src=src, book=book, name=BOOK_NAMES.get(book, book))
+            row = dict(src=src, book=book, name=BOOK_NAMES.get(book, book), tipo=tipo(book))
             for side, rs in sides.items(): row[side] = _series(rs, start_ts, now)
-            L.append(row)
+            P["lines"].setdefault(line, []).append(row)
     out = []
     for (pk, key), P in players.items():
-        # línea principal: la que más casas tienen con los dos lados (si no, la que más casas tienen)
+        # línea principal: la que más casas distintas tienen con los dos lados (si no, la que más casas tienen)
         def score(item):
-            line, rows = item
-            both = sum(1 for r in rows if r.get("over") and r.get("under"))
-            return (both, len(rows))
+            _, rows = item
+            f = lambda q: len({familia(r["book"]) for r in q if r["tipo"] == "casa"})
+            return (f(r for r in rows if r.get("over") and r.get("under")), f(rows), len(rows))
         main_line, rows = max(P["lines"].items(), key=score)
-        fair, fair_src = None, None
-        pin = next((r for r in rows if r["book"] == "pinnacle" and r.get("over") and r.get("under")), None)
-        if pin:
-            fair, fair_src = _nv(pin["over"]["now"], pin["under"]["now"]), "Pinnacle"
-        else:
-            nvs = [_nv(r["over"]["now"], r["under"]["now"]) for r in rows if r.get("over") and r.get("under") and r["book"] != "betstack"]
-            nvs = [x for x in nvs if x is not None]
-            if len({(r["book"]) for r in rows if r.get("over") and r.get("under")}) >= 3 and len(nvs) >= 3:
-                fair, fair_src = statistics.median(nvs), f"consenso de {len(nvs)} casas"
-        best = {}
-        for side in ("over", "under"):
-            cands = [(am_dec(r[side]["now"]), r) for r in rows if r.get(side) and r["book"] != "pinnacle"]
-            cands = [c for c in cands if c[0]]
-            if cands:
-                d, r = max(cands, key=lambda x: x[0])
-                p = fair if side == "over" else (1 - fair if fair is not None else None)
-                best[side] = dict(book=r["name"], price=r[side]["now"], ev=round((p * d - 1) * 100, 2) if p else None,
-                                  fair=dec_am(1 / p) if p else None)
+        fair, fair_src = _justo(rows)
+        best = {sd: b for sd in ("over", "under") for b in [_mejor(rows, sd, fair)] if b}
         alts = []
         for line, rs in sorted(P["lines"].items()):
             if line == main_line: continue
-            o = [(am_dec(r["over"]["now"]), r) for r in rs if r.get("over")]
+            o = [(am_dec(r["over"]["now"]), r) for r in rs if r.get("over") and r["tipo"] == "casa"]
             o = [x for x in o if x[0]]
             if o:
                 d, r = max(o, key=lambda x: x[0])
-                alts.append(dict(line=line, book=r["name"], over=r["over"]["now"], n_books=len(rs)))
+                alts.append(dict(line=line, book=r["name"], over=r["over"]["now"], n_books=len({familia(x["book"]) for x in rs if x["tipo"] == "casa"})))
         mv = None
-        ref = next((r for r in rows if r.get("over") and r["over"]["n"] > 1), None)
+        ref = next((r for r in rows if r.get("over") and r["over"]["n"] > 1 and r["tipo"] == "casa"), None)
         if ref: mv = dict(book=ref["name"], open=ref["over"]["open"], now=ref["over"]["now"])
         out.append(dict(player=P["player"], aid=P["aid"], key=key, line=main_line, books=rows, fair=round(fair, 4) if fair is not None else None,
-                        fair_src=fair_src, best=best, alts=alts[:8], move=mv, n_books=len(rows)))
-    out.sort(key=lambda x: (-(max([b.get("ev") or -99 for b in x["best"].values()] or [-99])), x["player"] or ""))
+                        fair_src=fair_src, best=best, alts=alts[:8], move=mv, n_books=len({familia(r["book"]) for r in rows if r["tipo"] == "casa"})))
+    pes = lambda b: (b["ev"] if b["ev"] is not None else -99) - (0 if b["respaldo"] else 50)          # primero lo que otra casa confirma
+    out.sort(key=lambda x: (-max([pes(b) for b in x["best"].values()] or [-999]), x["player"] or ""))
     return out
 
 
@@ -252,7 +310,7 @@ def discrepancies(league, view):
     for x in view:
         # misma línea, distinta probabilidad
         nv = [(b["name"] + ("" if b["src"] != "propline" else " (PropLine)"), _nv(b["over"]["now"], b["under"]["now"]))
-              for b in x["books"] if b.get("over") and b.get("under")]
+              for b in x["books"] if b.get("over") and b.get("under") and b["tipo"] == "casa"]
         nv = [(n, p) for n, p in nv if p is not None]
         if len(nv) >= 2:
             hi, lo = max(nv, key=lambda t: t[1]), min(nv, key=lambda t: t[1])
@@ -273,7 +331,7 @@ def line_shopping(league, eid):
     rows = _rows(league, eid)
     last = {}
     for src, book, player, pk, aid, key, side, line, price, ts in rows:
-        if side != "over": continue
+        if side != "over" or tipo(book) != "casa": continue
         last.setdefault((pk, key), {}).setdefault((src, book), {})[line] = (player, price)
     out = []
     for (pk, key), books in last.items():
@@ -323,6 +381,7 @@ def game_view(league, eid, start_ts=None, now=None):
         if book in ("an15", "an30"): continue
         if not CT.dudosa(book): add("partido", mk, side, AN_NAMES.get(book, book), line, am_dec(price), ts)
     for prov, book, mk, side, line, price, ts in E:
+        if tipo(book) != "casa": continue
         per, _, m = mk.partition(":") if ":" in mk else ("partido", "", mk)
         add(per, m, side, (BOOK_NAMES.get(book, book) + ("" if prov == "propline" else f" ({prov})")), line, price, ts)
     res = {}
@@ -386,5 +445,6 @@ async def view(league, eid):
     return dict(league=league, eid=str(eid), start_ts=start, props=pv, discrepancies=disc[:40], game=game_view(league, eid, start),
                 clv=props_clv(league, eid, start), sources=[SRC_NAMES.get(s, s) for s in srcs], periods=PERIODS.get(league, []),
                 period_names=PER_ES, market_names=GAME_MK, updated=int(time.time()),
-                note=("Precio justo = Pinnacle sin margen a la misma línea; si no hay, consenso sin margen de 3+ casas (rotulado). "
-                      "Sin precio justo no se calcula EV. Apertura y cierre = primera y última foto propia antes del inicio."))
+                note=("Precio justo = Pinnacle sin margen a la misma línea; si no hay, consenso sin margen de 3+ casas distintas (rotulado). "
+                      "Sin precio justo no se calcula EV; «sin respaldo» = ninguna otra casa confirma esa cuota. Apps de fantasía (PrizePicks, Underdog…), "
+                      "de sorteo y de intercambio no cuentan como casa. Apertura y cierre = primera y última foto propia antes del inicio."))

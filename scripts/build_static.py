@@ -64,7 +64,7 @@ async def main_():
     tr = httpx.ASGITransport(app=main.app)
     async with httpx.AsyncClient(transport=tr, base_url="http://nrnm", timeout=180) as c:
         sem = asyncio.Semaphore(6)
-        async def get(path, save=True):
+        async def get(path, save=True, como=None):        # como: guardar con el nombre de otra ruta
             async with sem:
                 try: r = await c.get(path)
                 except Exception as e:
@@ -73,7 +73,7 @@ async def main_():
                 STATS["err"] += 1; STATS["errors"].append(f"{path}: HTTP {r.status_code}"); return None
             STATS["ok"] += 1
             if save:
-                fn = os.path.join(OUT, key_for(path)); os.makedirs(os.path.dirname(fn), exist_ok=True)
+                fn = os.path.join(OUT, key_for(como or path)); os.makedirs(os.path.dirname(fn), exist_ok=True)
                 open(fn, "wb").write(r.content); STATS["files"] += 1
             return r
         # 1) calificar lo pendiente primero (récord al día)
@@ -130,7 +130,14 @@ async def main_():
             except Exception: continue
         PMAX = int(os.environ.get("PROP_DET_MAX", "700"))
         await asyncio.gather(*[get(f"/api/prop/{l}/{e}/{a}/{k}?hist=10") for l, e, a, k in want[:PMAX]])
-        print(f"detalle de props: {min(len(want), PMAX)} de {len(want)}")
+        # el resto, sin la línea que tuvo en sus 10 partidos anteriores (es lo caro): antes no se publicaban y su enlace abría una página de error (issue #119)
+        async def ligeros(resto, seg):
+            t1, n = time.time(), 0
+            while n < len(resto) and time.time() - t1 < seg:
+                q = resto[n:n + 60]; await asyncio.gather(*[get(f"/api/prop/{l}/{e}/{a}/{k}?hist=0", como=f"/api/prop/{l}/{e}/{a}/{k}?hist=10") for l, e, a, k in q]); n += len(q)
+            return f"{n} de {len(resto)} sin historia de líneas ({time.time() - t1:.0f} s)"
+        PSEG = float(os.environ.get("PROP_DET_SEG", "120"))
+        print(f"detalle de props: {min(len(want), PMAX)} completos y", await ligeros(want[PMAX:], PSEG))
         try:
             from server import ratings as RT
             print("ratings:", {k: f"{v['n']} ({v['fuente']})" for k, v in RT.BUILD_LOG.items()})
@@ -160,7 +167,16 @@ async def main_():
         await get("/api/cuotas_ext")
         # NBA / NHL: fotos propias de props (DraftKings vía ESPN + Pinnacle) y tablero por partido
         await get("/api/nbanhl/snap", save=False)
-        await asyncio.gather(*[get(f"/api/nbanhl/{l}/{g['id']}") for l, g in jobs if l in ("nba", "nhl") and g["state"] != "post"])
+        nh = [(l, str(g["id"])) for l, g in jobs if l in ("nba", "nhl") and g["state"] != "post"]; ya = len(want); cerca = {(l, str(g["id"])) for l, g in pjobs}
+        for (l, e), r in zip(nh, await asyncio.gather(*[get(f"/api/nbanhl/{l}/{e}") for l, e in nh])):
+            for x in (r.json().get("props") or []) if r and (l, e) in cerca else []:
+                if x.get("aid"): add(l, e, x["aid"], x["key"])
+        print("detalle de props del comparador NBA/NHL:", await ligeros(want[ya:], PSEG / 2))
+        # centro NBA (laboratorio): si falla, el resto del sitio sale igual
+        r = await get("/api/nba")
+        if r:
+            b = r.json(); await asyncio.gather(*[get(f"/api/nba/juego/{x['eid']}") for x in b.get("partidos") or []], *[get(f"/api/nba/equipo/{x['id']}") for x in b.get("equipos") or []])
+            print("NBA:", {k: b.get(k) for k in ("reporte", "registro")}, "partidos", len(b.get("partidos") or []))
         await get("/api/sistemas")
         await get("/api/rachas")
         await get("/api/precios")

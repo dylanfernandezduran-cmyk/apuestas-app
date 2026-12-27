@@ -29,6 +29,13 @@ def same_player(a, b):
     return ta[0][0] == tb[0][0] and (len(ta[0]) == 1 or len(tb[0]) == 1 or ta[0] == tb[0])
 
 
+def _iniciales(a, b):
+    """'GG Jackson' ~ 'Gregory Jackson': nombre de dos letras contra el nombre completo, mismo apellido y misma inicial. Sólo dentro de un mismo equipo."""
+    ta, tb = norm_name(a).split(), norm_name(b).split()
+    if len(ta) < 2 or len(tb) < 2 or ta[-1] != tb[-1] or ta[0][0] != tb[0][0]: return False
+    return (len(ta[0]) == 2) != (len(tb[0]) == 2)
+
+
 def _match_team(cands, team, abbr_key="abbr", name_key="name"):
     ab = (team.get("abbr") or "").upper()
     for c in cands:
@@ -79,9 +86,9 @@ def merge_status(espn_list, rw_side, cbs_list):
     def add(name, src, bucket, label):
         if not name or not bucket: return
         for r in rows:
-            if same_player(r["name"], name):
+            if same_player(r["name"], name) or (src not in r["srcs"] and _iniciales(r["name"], name)):
                 r["srcs"][src] = label; r["b"][src] = bucket
-                if len(name) > len(r["name"]) and "." not in name: r["name"] = name
+                if len(name) > len(r["name"]) and "." not in name and same_player(r["name"], name): r["name"] = name
                 return
         rows.append(dict(name=name, srcs={src: label}, b={src: bucket}))
     for i in espn_list or []:

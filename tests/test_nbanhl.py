@@ -33,7 +33,7 @@ def test_sin_justo_no_hay_ev_y_consenso_con_3_casas(tmp_path, monkeypatch):
     NH.store("nhl", "5", "propline", [r("draftkings", "over", -115), r("draftkings", "under", -105)])
     x = NH.props_view("nhl", "5")[0]
     assert x["fair"] is None and x["best"]["over"]["ev"] is None
-    NH.store("nhl", "5", "propline", [r("fanduel", "over", -110), r("fanduel", "under", -110), r("bovada", "over", +100), r("bovada", "under", -130)])
+    NH.store("nhl", "5", "propline", [r("draftkings", "over", -115), r("draftkings", "under", -105), r("fanduel", "over", -110), r("fanduel", "under", -110), r("bovada", "over", -105), r("bovada", "under", -115)])
     x = NH.props_view("nhl", "5")[0]
     assert x["fair_src"].startswith("consenso de 3") and x["best"]["over"]["book"] == "Bovada"
 
@@ -42,8 +42,7 @@ def test_comparador_precio_y_proveedor(tmp_path, monkeypatch):
     _fresh(tmp_path, monkeypatch)
     r = lambda b, s, p, l=24.5: dict(book=b, player="Luka Doncic", aid="1", key="ast", side=s, line=l, price=p)
     NH.store("nba", "7", "espn", [r("draftkings", "over", -110), r("draftkings", "under", -110)])
-    NH.store("nba", "7", "propline", [r("draftkings", "over", +120), r("draftkings", "under", -150)])
-    NH.store("nba", "7", "propline", [r("fanduel", "over", -110, 26.5), r("fanduel", "under", -110, 26.5)])
+    NH.store("nba", "7", "propline", [r("draftkings", "over", +120), r("draftkings", "under", -150), r("fanduel", "over", -110, 26.5), r("fanduel", "under", -110, 26.5)])
     d = NH.discrepancies("nba", NH.props_view("nba", "7"))
     kinds = {x["kind"] for x in d}
     assert "proveedor" in kinds and "precio" in kinds

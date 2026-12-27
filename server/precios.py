@@ -21,7 +21,7 @@ BOOKS = {"an68": "DraftKings", "an69": "FanDuel", "an123": "Caesars", "an71": "B
 MAX_GAP = 0.12
 NICE = {"draftkings": "DraftKings", "fanduel": "FanDuel", "betmgm": "BetMGM", "caesars": "Caesars", "betrivers": "BetRivers", "bovada": "Bovada",
         "betonline": "BetOnline", "lowvig": "LowVig", "espnbet": "ESPN BET", "bet365": "bet365", "fanatics": "Fanatics", "unibet": "Unibet"}
-PROV = {"theoddsapi": "The Odds API", "betstack": "BetStack", "bettingdata": "Betting Data", "propline": "PropLine", "therundown": "TheRundown"}
+PROV = {"theoddsapi": "The Odds API", "oddslink": "OddsLink", "sportwizzard": "SportWizzard", "betstack": "BetStack", "bettingdata": "Betting Data", "propline": "PropLine", "therundown": "TheRundown"}
 SKIP_EXT = ("pinnacle", "betstack")      # Pinnacle es la referencia; «betstack» es consenso, no una casa
 MOVE_PP = 2.0
 MAX_AGE = CT.EDAD_MAX    # s: después de esto el precio ya no se usa
