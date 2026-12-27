@@ -121,7 +121,9 @@ def analizar(H, g, planteles, L, now, oficial=None):
     baj = sorted([(p, t) for t in (h, a) for p in Z[t]["fuera"] if (H.papel(p, ts) or {"min": 0})["min"] >= FUERTE and (H.equipo_de(p) == t) and (p in Z[t]["lesiones"])], key=lambda k: -H.papel(k[0], ts)["min"])[:8]
     ind += [dict(id=p, equipo=t, nombre=I._nom(H, p, Z[t]), estado=(Z[t]["lesiones"].get(p) or {}).get("status") or "Out", min=round(H.papel(p, ts)["min"], 1), juega=con({p: 0.0}), falta=dict(p=preds_n[PROPIO][0], mu=round(preds[PROPIO]["mu"], 1), total=round(tot, 1))) for p, t in baj]
     lec = lectura(preds, mk, esc, Z, now, ts); r3 = lambda v: round(v, 3); rot = lambda s, t: sorted(p for p in s if (H.papel(p, ts) or {"min": 0})["min"] >= U.MIN_ROT and H.equipo_de(p) == t)      # sólo los de hoy: un traspasado no es una baja
-    ins = {t: dict(fuera=rot(Z[t]["fuera"], t), duda=rot(Z[t]["duda"], t), titulares=sorted(Z[t]["titulares"]) if Z[t]["titulares"] else None, reporte=Z[t]["reporte_ts"], entregado=Z[t]["entregado"], ultimo=Z[t]["ultimo"][1] if Z[t]["ultimo"] else None) for t in (h, a)}
+    # «baja» = sigue en el plantel (o en el reporte) y no juega. Quien ya no es del equipo tampoco juega, pero va aparte: no es una baja
+    es = lambda t, p: not planteles.get(t) or p in planteles[t] or p in Z[t]["lesiones"]; F = {t: rot(Z[t]["fuera"], t) for t in (h, a)}
+    ins = {t: dict(fuera=[p for p in F[t] if es(t, p)], ya_no=[p for p in F[t] if not es(t, p)], duda=rot(Z[t]["duda"], t), titulares=sorted(Z[t]["titulares"]) if Z[t]["titulares"] else None, reporte=Z[t]["reporte_ts"], entregado=Z[t]["entregado"], ultimo=Z[t]["ultimo"][1] if Z[t]["ultimo"] else None) for t in (h, a)}
     var = {k: r3(x[k]) for k in ("elo_d", "kal_d", "bay_d", "net_d", "talento_d", "vmin_d", "vval_d", "desc_d", "b2b_h", "b2b_a", "viaje_a", "huso_a", "altura", "casa_d", "l10_d", "cont_d", "tit_d")}
     return dict(eid=eid, ts=now, start_ts=ts, h=h, a=a, preds=preds_n, total=[round(tot, 1), round(sdt, 1)], mercado=mk, escenarios=esc, impacto=ind, lectura=lec, insumos=ins, variables=var, _Z=Z, _q=q)
 
@@ -190,7 +192,7 @@ def hechos(H, f, cierre=None):
         if ab is not None and ab > VIEJO_H * 3600: out.append(("reporte_viejo", f"El reporte tenía {ab / 3600:.0f} h"))
         if i.get("reporte") and not i.get("entregado"): out.append(("sin_reporte", "Al registrar todavía no estaba"))
         jug = {p for p, r in B[t].items() if r["min"] > 0}; act = {p for g in [g for g in H.eq.get(t, []) if g[0] < ts][-3:] for p, r in H.box[(t, g[1])].items() if r["min"] > 0}
-        nb = [p for p in act - jug - set(i["fuera"]) - set(i["duda"]) if pap(p) >= FUERTE and H.estado(t, e, p) == "fuera"]; al = [p for p in jug & set(i["fuera"]) if pap(p) >= FUERTE]
+        nb = [p for p in act - jug - set(i["fuera"]) - set(i["duda"]) - set(i.get("ya_no") or []) if pap(p) >= FUERTE and H.estado(t, e, p) == "fuera"]; al = [p for p in jug & set(i["fuera"]) if pap(p) >= FUERTE]
         if nb: out.append(("baja_posterior", ", ".join(map(n, nb))))
         if al: out.append(("alta_posterior", ", ".join(map(n, al))))
         cor = [p for p in jug if pap(p) >= 24 and B[t][p]["min"] < .5 * pap(p)]

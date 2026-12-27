@@ -182,6 +182,12 @@ def test_registro_agrega_versiones_y_la_original_no_cambia(H, partido):
     v = L.evaluar(); assert v["partidos"] == 1 and all(m["veredicto"] == "muestra insuficiente" for m in v["modelos"])   # con un partido no se concluye nada
 
 
+def test_quien_ya_no_es_del_equipo_no_cuenta_como_baja(H, partido):
+    ts, eid, opp, g = partido; Z = I.situacion(H, ORL, eid, ts, None); F = [p for p in Z["fuera"] if (H.papel(p, ts) or {"min": 0})["min"] >= U.MIN_ROT and H.equipo_de(p) == ORL]; assert len(F) >= 2
+    plantel = {p: H.nombre[p] for (t, p) in H.pos if t == ORL and p != F[0]}; r = L.analizar(H, g, {ORL: plantel}, [], ts - 7200)["insumos"][ORL]
+    assert F[0] in r["ya_no"] and F[0] not in r["fuera"] and F[1] in r["fuera"]
+
+
 def test_escenarios_separan_juega_y_no_juega(H, partido):
     ts, eid, opp, g = partido; w = max((p for p in H.box[(ORL, eid)] if H.papel(p, ts)), key=lambda p: H.papel(p, ts)["min"]); of = _of({H.nombre[w]: "questionable"}); of["equipos"][opp] = {}; of["entregado"][opp] = True
     r = L.analizar(H, g, {}, [], ts - 7200, of); assert [e["k"] for e in r["escenarios"]] == ["A", "B", "C"]
