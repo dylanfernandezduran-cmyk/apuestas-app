@@ -2,7 +2,7 @@
 
 Se leyó el código de los nueve antes de decidir nada. **No se ejecutó ningún archivo, modelo guardado ni programa de ellos**: los `.pkl` pueden correr código al abrirse y `cmunch1` trae un `chromedriver.exe`. Tampoco se dio acceso a secretos.
 
-**Regla de licencias.** Un repositorio sin licencia no se puede copiar, aunque sea público. De siete de los nueve sólo se tomaron ideas generales (qué variables o modelos probar) y todo se escribió desde cero. Los únicos con licencia MIT son `NBA_AI`, `Pirkn` y `nba_api`; tampoco se copió código de ellos.
+**Regla de licencias.** Un repositorio sin licencia no se puede copiar, aunque sea público. De los seis que no tienen licencia sólo se tomaron ideas generales (qué variables o modelos probar) y todo se escribió desde cero. Los únicos con licencia MIT son `NBA_AI`, `Pirkn` y `nba_api`; tampoco se copió código de ellos.
 
 ## Resumen
 

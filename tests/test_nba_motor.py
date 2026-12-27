@@ -53,6 +53,8 @@ def test_lee_el_reporte_oficial_de_la_liga():
     assert [(x["partido"], x["equipo"], x["nombre"], x["estado"]) for x in R["filas"]] == [("CHA@ORL", ORL, "Franz Wagner", "out"), ("CHA@ORL", ORL, "Jalen Suggs", "questionable")]
     assert R["filas"][0]["fecha"] == "2026-12-23" and R["sin_entregar"] == [("2026-12-23", "CHA@ORL", CHA)]
     with pytest.raises(ValueError): REP.leer(_pdf([(50, 560, "Otra cosa")]))
+    g = REP.leer(_reporte(filas=(("Magic", "Orlando Magic", "Jackson- Davis, Trayce", "Out", "Injury/Illness - Low Back; Spasms"),)))["filas"][0]["nombre"]; assert g == "Trayce Jackson-Davis"      # apellido partido en dos renglones
+    v = NB._of(dict(oficial={"1": dict(nombre="Trayce Jackson- Davis", estado="out", razon="", motivo="otro", historia=[])}), {}, None, ORL); assert v[0]["nombre"] == "Trayce Jackson-Davis"        # y lo ya guardado se muestra bien
 
 
 def test_reporte_guarda_cada_cambio_y_no_mira_el_futuro(db):

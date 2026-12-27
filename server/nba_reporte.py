@@ -94,7 +94,7 @@ def leer(pdf):
             if "NOT YET SUBMITTED" in por:
                 sin.append((fecha, partido, equipo)); continue
             if e in ESTADOS and "," in n:
-                ap_, no = n.split(",", 1); filas.append(dict(fecha=fecha, hora=hora_j, partido=partido, equipo=EQ.get(equipo), nombre=f"{no.strip()} {ap_.strip()}", estado=ESTADOS[e], razon=por[:120], motivo=motivo(por)))
+                ap_, no = n.split(",", 1); filas.append(dict(fecha=fecha, hora=hora_j, partido=partido, equipo=EQ.get(equipo), nombre=re.sub(r"-\s+", "-", f"{no.strip()} {ap_.strip()}"), estado=ESTADOS[e], razon=por[:120], motivo=motivo(por)))
     return dict(hora=hora.astimezone(timezone.utc).isoformat(timespec="seconds"), ts=int(hora.timestamp()), filas=filas, sin_entregar=[(f, p, EQ.get(e)) for f, p, e in sin])
 
 

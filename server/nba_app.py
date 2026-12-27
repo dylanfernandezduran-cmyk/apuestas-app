@@ -119,7 +119,7 @@ def revisados(H, n=20):
 
 # ------------------------------------------------------------------ partido
 def _of(Z, planteles, H, t):
-    return sorted([dict(id=p, nombre=x["nombre"], estado=x["estado"], razon=x["razon"], motivo=x["motivo"], cambios=[[a, b] for a, b in x["historia"]][-5:]) for p, x in Z["oficial"].items()], key=lambda d: ("out doubtful questionable probable available retirado".split().index(d["estado"]), d["nombre"]))
+    return sorted([dict(id=p, nombre=x["nombre"].replace("- ", "-"), estado=x["estado"], razon=x["razon"], motivo=x["motivo"], cambios=[[a, b] for a, b in x["historia"]][-5:]) for p, x in Z["oficial"].items()], key=lambda d: ("out doubtful questionable probable available retirado".split().index(d["estado"]), d["nombre"]))
 
 
 def juego(st, eid):
@@ -132,7 +132,7 @@ def juego(st, eid):
         ef = [e for p in sorted(im, key=lambda p: -H.papel(p, ts)["min"])[:6] if (e := U.efecto(H, p, t, o, ts, l == "home", Z, R))]
         for e in ef: e.update(estado=(Z["lesiones"].get(e["id"]) or {}).get("status") or "Out", detalle=(Z["lesiones"].get(e["id"]) or {}).get("detail"), nombre=I._nom(H, e["id"], Z))
         ju = [z for z in H.eq.get(t, []) if z[0] < ts]; ult = H.box.get((t, ju[-1][1]), {}) if ju else {}
-        E.append(dict(id=t, abbr=g[l].get("abbr") or ABB.get(t), nombre=g[l].get("name"), local=l == "home", confirmada=Z["confirmada"], quinteto=[dict(id=p, nombre=nom(p)) for p in (sorted(Z["titulares"]) if Z["titulares"] else [p for p, b in ult.items() if b["tit"]])], entregado=Z["entregado"], reporte_ts=Z["reporte_ts"],
+        E.append(dict(id=t, abbr=g[l].get("abbr") or ABB.get(t), nombre=g[l].get("name"), local=l == "home", confirmada=Z["confirmada"], quinteto=[dict(id=p, nombre=nom(p), fuera=not Z["titulares"] and p in Z["fuera"]) for p in (sorted(Z["titulares"]) if Z["titulares"] else [p for p, b in ult.items() if b["tit"]])], entregado=Z["entregado"], reporte_ts=Z["reporte_ts"],
                       reporte=_of(Z, st["planteles"], H, t), rotacion=[dict(id=p, nombre=nom(p), min=round(m[p], 1), si_juega=round(R[p][1]["minutos"], 1), antes=round(R[p][0]["mu_min"], 1), sd=round(R[p][0]["min_sd"], 1), tit=round(100 * R[p][0]["tit_w"]), entra=round(S.entra(H, p, t, ts), 2), duda=p in Z["duda"], pts=round(R[p][1]["stats"]["pts"]["mu"], 1), reb=round(R[p][1]["stats"]["reb"]["mu"], 1), ast=round(R[p][1]["stats"]["ast"]["mu"], 1), n=R[p][0]["n_prev"]) for p in sorted(m, key=lambda p: -m[p]) if m[p] >= 1],
                       sin_asignar=round(libre, 1), ausencias=ef, quintetos=U.quintetos(H, t, ts), b2b=bool(r["variables"]["b2b_h" if l == "home" else "b2b_a"])))
     inv = [f"Que se confirme si juega {j['nombre']}" for j in r["impacto"] if j["id"] in r["insumos"][j["equipo"]]["duda"]] + [f"Que cambie el quinteto de {e['abbr']} (aún sin confirmar)" for e in E if not e["confirmada"]] + [f"Que {e['abbr']} entregue su reporte oficial" for e in E if not e["entregado"]] + ["Que la cuota baje de la que se usó aquí"]
