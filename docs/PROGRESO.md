@@ -95,6 +95,7 @@ Pruebas: `.github/workflows/pruebas.yml` corre la suite completa con dependencia
 - **Exp. 33:** 24 modelos congelados (`nba-v1`), ninguno le gana al mercado; quedan en laboratorio con registro antes de cada partido (`nba_lab`).
 - Reporte oficial de lesiones, efecto de cada ausencia, minutos a 240 y simulador con jugadores: pantalla Más → NBA.
 - Fuentes de momios corregidas y dos integraciones listas a falta de llave (`ODDSLINK_API_KEY`, `SPORTSGAMEODDS_API_KEY`).
+- En vivo desde el 27-dic (UTC): #120, #121 y #122. Todas las fichas de props se generan (#119 cerrado) y el vigía diario revisa NBA, Casinos y una muestra de fichas.
 - Documentos: `docs/nba_motor.md`, `docs/NBA_RESEARCH_AUDIT.md`, `docs/fuentes_momios.md`.
 
 ## Registro de las 210 tareas
