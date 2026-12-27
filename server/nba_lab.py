@@ -147,7 +147,7 @@ def _cambios(H, a, b):
     m = []
     for t in b:
         x, y = a.get(t) or {}, b[t]; f = lambda k: (set(x.get(k) or []), set(y.get(k) or [])); (u, v), (d, e) = f("fuera"), f("duda"); n = lambda p: H.nombre.get(p) or p
-        m += [f"Nueva baja: {n(p)}" for p in sorted(v - u)] + [f"Disponible: {n(p)}" for p in sorted((u - v - e) | (d - e - v))] + [f"En duda: {n(p)}" for p in sorted(e - d)]
+        m += [f"Nueva baja: {n(p)}" for p in sorted(v - u)] + [f"Disponible: {n(p)}" for p in sorted(((u - v - e) | (d - e - v)) - set(y.get("ya_no") or []))] + [f"En duda: {n(p)}" for p in sorted(e - d)]
         if y.get("titulares") and y["titulares"] != x.get("titulares"): m.append("Quinteto confirmado" if not x.get("titulares") else "Cambió el quinteto")
         if y.get("ultimo") != x.get("ultimo"): m.append("Un equipo jugó otro partido")
         if y.get("entregado") and not x.get("entregado"): m.append("El equipo entregó su reporte oficial")

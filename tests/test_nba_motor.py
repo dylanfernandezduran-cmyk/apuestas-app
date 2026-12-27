@@ -186,6 +186,7 @@ def test_quien_ya_no_es_del_equipo_no_cuenta_como_baja(H, partido):
     ts, eid, opp, g = partido; Z = I.situacion(H, ORL, eid, ts, None); F = [p for p in Z["fuera"] if (H.papel(p, ts) or {"min": 0})["min"] >= U.MIN_ROT and H.equipo_de(p) == ORL]; assert len(F) >= 2
     plantel = {p: H.nombre[p] for (t, p) in H.pos if t == ORL and p != F[0]}; r = L.analizar(H, g, {ORL: plantel}, [], ts - 7200)["insumos"][ORL]
     assert F[0] in r["ya_no"] and F[0] not in r["fuera"] and F[1] in r["fuera"]
+    a = {ORL: dict(r, fuera=r["fuera"] + [F[0]], ya_no=[])}; assert L._cambios(H, a, {ORL: r}) == [] and L._cambios(H, a, {ORL: dict(r, ya_no=[])}) == [f"Disponible: {H.nombre[F[0]]}"]      # lo soltaron: no es «disponible»
 
 
 def test_escenarios_separan_juega_y_no_juega(H, partido):
