@@ -1,6 +1,7 @@
 """Fuentes de cuotas (F4): estados del panel según el horario de cada proveedor, 403/429/tiempo agotado, saldo oficial que caduca,
 OddsLink y SportsGameOdds con respuestas de ejemplo de su documentación pública, y una casa = un voto."""
 import asyncio, json, time
+from pathlib import Path
 import httpx, pytest
 from server import cache as HC, cuotas_ext as CX, history, mascasas as MC, nbanhl as NH, proveedores as PV
 
@@ -221,3 +222,22 @@ def test_precio_que_nadie_mas_paga_no_es_el_mejor(db):
     NH.store("nba", "1", "propline", _par("draftkings", -110, -110) + _par("fanduel", -112, -108) + _par("bovada", -108, -112) + _par("bet99", 130, -160), NOW)
     b = NH.props_view("nba", "1", now=NOW)[0]["best"]["over"]
     assert b["book"] == "Bovada" and b["respaldo"] is True
+
+
+# ---------------------------------------------------------------- enlaces a props que no existían (issue #119)
+def test_todo_prop_publicado_lleva_a_una_ficha(monkeypatch):
+    """Sólo se generaban 700 fichas y el 26-dic-2026 había 2,591 props con enlace: el 73 % abría una página de error. El resto va sin historia de líneas."""
+    s = (Path(__file__).resolve().parents[1] / "scripts/build_static.py").read_text(encoding="utf-8")
+    assert "ligeros(want[PMAX:]" in s and "ligeros(want[ya:]" in s and "hist=0" in s
+    import importlib.util, sys
+    raiz = Path(__file__).resolve().parents[1]; monkeypatch.setattr(sys, "argv", ["x", "site", "48"]); monkeypatch.syspath_prepend(str(raiz / "scripts")); monkeypatch.syspath_prepend(str(raiz))
+    m = importlib.util.spec_from_file_location("bs", raiz / "scripts/build_static.py"); bs = importlib.util.module_from_spec(m); m.loader.exec_module(bs)
+    assert bs.key_for("/api/prop/nba/1/2/pts?hist=10") == "data/prop/nba/1/2/pts@hist_10.json"          # el nombre que pide la página
+
+
+def test_phi_rapida_es_identica():
+    import math
+    import numpy as np
+    from server import simjug
+    z = np.random.default_rng(7).standard_normal((500, 4)); v = 0.5 * (1 + np.vectorize(math.erf)(z / math.sqrt(2)))
+    assert (simjug._phi(z) == v).all()
