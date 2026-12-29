@@ -96,3 +96,9 @@ def test_backend_envia_mercado_y_probabilidad_del_registro():
     blk = s[s.index('r["recorded"] = dict('):][:600]
     for k in ("market=", "selection=", "line=", "p_final=", "ev="):
         assert k in blk
+
+
+def test_evitar_dice_que_se_movio():
+    from server import reporte as R
+    assert R._motivo_contra("movimiento").startswith("Pinnacle bajó")
+    assert "dinero" in R._motivo_contra("rlm")

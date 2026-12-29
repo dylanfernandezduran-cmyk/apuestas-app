@@ -110,6 +110,12 @@ def seg_view(key, filas=None):
     return dict(record=f"{w}-{l}", n=n, units=round(u, 1), roi=(round(100 * u / n, 1) if n else None), estado=estado)
 
 
+def _motivo_contra(k):
+    """Texto de «Evitar»: dice qué se movió. «movimiento» = Pinnacle bajó la probabilidad de este lado;
+    «rlm» = el % de dinero va al otro lado (o la línea se mueve contra el lado público), aunque el precio no se haya movido."""
+    return "Pinnacle bajó su probabilidad desde la apertura" if k == "movimiento" else "el dinero profesional va al otro lado"
+
+
 # ------------------------------------------------------------------ opciones del partido
 def _main_options(out):
     from . import quality as Q
@@ -317,7 +323,7 @@ def build(out):
     avoid = []
     for o in main:
         why = []
-        if o["market_against"]: why.append("el mercado se movió en contra")
+        if o["market_against"]: why.append(_motivo_contra(o["market_against"]))
         if not o["probable"] and (o.get("p_nv") or 0) < 0.45: why.append(f"el mercado le da {round(100 * (o.get('p_nv') or 0))}%")
         if o["segment"]["estado"] == "negativo": why.append(f"ese tipo de apuesta va {o['segment']['record']} ({o['segment']['units']:+}u)")
         if why: avoid.append(dict(label=o["label"], price=o["price"], why=" · ".join(why)))
