@@ -270,7 +270,7 @@ function dRecent(d){
 function dInj(d){
   const f=d.injuries_full, g=d.game; if(!f||f.tennis) return '';
   const any=['home','away'].some(s=>f.sides[s]&&((f.sides[s].entries||[]).length||(f.sides[s].returning||[]).length));
-  if(!any) return '';
+  if(!any) return dInjVacio(d);
   const cls=e=>/suspend|suspen/i.test((e.status||'')+(e.status_es||''))?['Suspendido','out']:e.bucket==='out'?['Baja','out']:e.bucket==='doubt'?['Dudoso','dbt']:['Duda leve','dtd'];
   const ab=T=>(T.abbr||T.short||T.name||'').toUpperCase();
   const row=(e,T)=>{ const c=cls(e); const det=[ab(T),e.pos||'',e.detail||e.status_es||''].filter(Boolean).map(x=>esc(x)).join(' • ');
@@ -284,6 +284,17 @@ function dInj(d){
   const since=f.tracking_since?` Seguimiento propio desde ${esc(fmtDMH(f.tracking_since))} CDMX: «Regresa» = el jugador salió del reporte de ESPN o mejoró de estado en los últimos 10 días (no confirma que jugará).`:'';
   return ds('inj','Lesiones y suspensiones',body,{right:f.fetched?tag2('ESPN · '+esc(fmtHMS(f.fetched))):'', info:'Baja = Out / reserva de lesionados / suspendido · Dudoso · Duda leve = cuestionable / día a día. ★ = líder estadístico del equipo.'+since});
 }
+
+// Sin bajas en la ficha: se dice por qué, en vez de esconder la sección (antes desaparecía y parecía que no funcionaba).
+function dInjVacio(d){
+  const f=d.injuries_full||{};
+  const msg=f.supported===false
+    ? 'ESPN no publica reporte de lesiones para esta liga y no hay otra fuente gratuita y autorizada conectada. Las bajas se muestran como «—»: no se inventan ni cuentan a favor o en contra.'
+    : 'Ninguno de los dos equipos tiene jugadores en el reporte de lesiones de ESPN.';
+  return ds('inj','Lesiones y suspensiones',`<p class="sub">${msg}</p>`,{right:f.fetched?tag2('ESPN · '+esc(fmtHMS(f.fetched))):''});
+}
+// Pestaña propia en la ficha del partido (antes sólo estaba dentro de «Más análisis»).
+function dInjTab(d){ try{ return dInj(d); }catch(e){ return ''; } }
 
 // ---- 13. Clima del estadio: cancha cenital en SVG con flecha de viento
 const GR1='#2f8f4a', GR2='#2a8243';
