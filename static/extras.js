@@ -1,7 +1,8 @@
 /* Piezas nuevas: en vivo, lesiones, clima, alineaciones, resumen del día y auto-actualización.
    Se carga antes que app.js; usa sus ayudantes (esc, fmtTime, pct…) sólo cuando se llaman. Todo dato viene del servidor (ESPN / Open-Meteo): si falta algo se muestra "Sin dato". */
 const fmtHMS = t => new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(t*1000));
-const fmtDM = t => new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'short'}).format(new Date(typeof t==='number'?t*1000:t));
+// Una fecha sin hora ("2027-01-07", como el regreso estimado de ESPN) es un día del calendario: no se convierte de zona, o saldría un día antes.
+const fmtDM = t => { const solo=typeof t==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t); return new Intl.DateTimeFormat('es-MX',{timeZone:solo?'UTC':'America/Mexico_City',day:'numeric',month:'short'}).format(new Date(typeof t==='number'?t*1000:(solo?t+'T12:00:00Z':t))); };
 const fmtDMH = t => new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(typeof t==='number'?t*1000:t));
 const updTag = (ts,live) => ts ? `<span class="upd sub mono" id="upd" title="Hora de la última consulta a las fuentes">${live?'<i class="dot"></i>':''}${esc(typeof agoTxt==='function'?agoTxt(ts):('Actualizado '+fmtHMS(ts)+' CDMX'))}${live?' · auto cada 25 s':''}</span>` : '';
 

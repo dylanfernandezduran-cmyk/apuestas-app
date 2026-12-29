@@ -465,6 +465,7 @@ if(typeof detailSections==='function' && !window.__pzDS){
       ['mk','💲 Mercado', '<div id="pzmc"></div>'+ex+mb+none],
       ['sis','📐 Sistemas', '<div id="pzsis"></div><div id="pzrac"></div><div id="pzcc"></div><div id="pzpm"></div>'+none],
       nh?['nh',d.game.league==='nba'?'🏀 NBA':'🏒 NHL','<div id="pznh"></div>'+none]:null,
+      ['inj','🩹 Lesiones', (typeof dInjTab==='function'&&dInjTab(d))||none],
       ['clave','🔑 Claves', info||none],
       d.sim?['sim','🎲 Simulación', gxSim(d.sim)]:null,
       d.fut_jugadores?['fj','👟 Jugadores (modelo)', gxFutJug(d.fut_jugadores)]:null,
@@ -1045,7 +1046,7 @@ function gxTopics(id, defs, def){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('.gx-tbar button'); if(!b) return;
-  const w=b.closest('.gx-topics'), k=b.dataset.k;
+  const w=b.closest('.gx-topics'), k=b.dataset.k; if(!w) return;   // el Centro NBA usa la misma barra con su propio manejador
   w.querySelectorAll(':scope > .gx-tbar button').forEach(x=>x.classList.toggle('on',x===b));
   w.querySelectorAll(':scope > .gx-pane').forEach(p=>{ p.hidden=p.dataset.k!==k; });
   try{ sessionStorage.setItem('gxt:'+w.dataset.gxt,k); }catch(err){}
