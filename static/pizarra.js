@@ -753,10 +753,18 @@ async function pzLivePoll(paths){
     });
   }
 }
+const PZ_ESPN={nba:'basketball/nba',nfl:'football/nfl',nhl:'hockey/nhl',mlb:'baseball/mlb',atp:'tennis/atp',wta:'tennis/wta'};
+function pzEspnPath(lg){ return PZ_ESPN[lg] || (/^[a-z]+\.[a-z0-9_.]+$/.test(lg||'')?'soccer/'+lg:null); }
 async function pzLiveSection(){
   const box=document.getElementById('pzlive'); if(!box) return;
   let d; try{ d=await v4get('/api/live',30000); }catch(e){ d=null; }
-  const G=((d&&d.games)||[]).filter(g=>PZ.sp==='todos'||pzSpOf(g)===PZ.sp);
+  const G0=(d&&d.games)||[], have=new Set(G0.map(g=>String(g.id)));
+  // La foto publicada tarda ~15-20 min: un partido que empezó después de ella seguía como «programado».
+  // Se agrega aquí con la hora de inicio ya pasada y el marcador sale directo de ESPN (pzLivePoll).
+  let H=null; try{ H=await v4get('/api/home',60000); }catch(e){}
+  const now=Date.now(), extra=((H&&H.today)||[]).filter(g=>g.state==='pre'&&!have.has(String(g.id))&&g.date&&Date.parse(g.date)<=now+60000&&now-Date.parse(g.date)<4*3600e3)
+    .map(g=>Object.assign({}, g, {path:pzEspnPath(g.league), rec:[], live:{text:'Empezando…'}}));
+  const G=G0.concat(extra).filter(g=>g.path&&(PZ.sp==='todos'||pzSpOf(g)===PZ.sp));
   if(!G.length){ box.innerHTML=''; return; }
   box.innerHTML=`<div class="pz-sec"><span><i class="pz-dot"></i>En vivo</span><span class="m">${G.length}</span></div>${G.map(pzLiveRow).join('')}`;
   const paths=[...new Set(G.map(g=>g.path).filter(Boolean))];
